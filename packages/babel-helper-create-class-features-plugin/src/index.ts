@@ -165,22 +165,6 @@ export function createClassFeaturePlugin({
           );
         }
 
-        const isPublicClassFieldsTransformRequired = isRequired(
-          "public_class_fields",
-          targets,
-          { compatData },
-        );
-        if (
-          !isPublicClassFieldsTransformRequired &&
-          body
-            .get("body")
-            .every(
-              element => element.isClassMethod() || element.isClassProperty(),
-            )
-        ) {
-          return;
-        }
-
         for (const path of body.get("body")) {
           if (
             // check path.node.computed is enough, but ts will complain
@@ -240,6 +224,19 @@ export function createClassFeaturePlugin({
         }
 
         if (!props.length) return;
+
+        const isPublicClassFieldsTransformRequired = isRequired(
+          "public_class_fields",
+          targets,
+          { compatData },
+        );
+        if (
+          !isPublicClassFieldsTransformRequired &&
+          !props.some(prop => prop.isPrivate()) &&
+          !file.get("@babel/plugin-class-features/hasLegacyDecoratedField")
+        ) {
+          return;
+        }
 
         const innerBinding = path.node.id;
         let ref: t.Identifier | null;
