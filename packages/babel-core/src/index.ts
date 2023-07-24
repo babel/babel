@@ -48,6 +48,8 @@ export {
   loadPartialConfig,
   loadPartialConfigAsync,
   loadPartialConfigSync,
+  loadResolvedConfigAsync,
+  loadResolvedConfigSync,
 } from "./config/index.ts";
 import { loadOptionsSync } from "./config/index.ts";
 import type {
@@ -94,6 +96,9 @@ export {
   transformFromAst,
   transformFromAstAsync,
   transformFromAstSync,
+  transformFromAstWithResolvedConfig,
+  transformFromAstWithResolvedConfigAsync,
+  transformFromAstWithResolvedConfigSync,
 } from "./transform-ast.ts";
 export { parse, parseAsync, parseSync } from "./parse.ts";
 
