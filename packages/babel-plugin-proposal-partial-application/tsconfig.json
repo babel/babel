@@ -12,7 +12,16 @@
   ],
   "references": [
     {
+      "path": "../../packages/babel-helper-compilation-targets"
+    },
+    {
+      "path": "../../packages/babel-helper-optional-chaining"
+    },
+    {
       "path": "../../packages/babel-helper-plugin-utils"
+    },
+    {
+      "path": "../../packages/babel-helper-skip-transparent-expression-wrappers"
     },
     {
       "path": "../../packages/babel-plugin-syntax-partial-application"
