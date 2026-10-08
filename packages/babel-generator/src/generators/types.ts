@@ -1,5 +1,9 @@
 import type Printer from "../printer.ts";
-import { isAssignmentPattern, isIdentifier } from "@babel/types";
+import {
+  isArgumentPlaceholder,
+  isAssignmentPattern,
+  isIdentifier,
+} from "@babel/types";
 import type * as t from "@babel/types";
 import jsesc from "jsesc";
 import * as charCodes from "charcodes";
@@ -40,19 +44,7 @@ export function ArgumentPlaceholder(
   node: t.ArgumentPlaceholder,
 ) {
   this.token("?");
-  const jsescOpts = this.format.jsescOption;
-  const numberFormat = jsescOpts.numbers;
-  if (numberFormat) {
-    // Ensure the ordinal is printed as a decimal number
-    jsescOpts.numbers = "decimal";
-    try {
-      this.print(node.ordinal);
-    } finally {
-      jsescOpts.numbers = numberFormat;
-    }
-  } else {
-    this.print(node.ordinal);
-  }
+  this.print(node.ordinal);
 }
 
 export function RestPlaceholder(this: Printer) {
@@ -180,7 +172,11 @@ export function NullLiteral(this: Printer) {
   this.word("null");
 }
 
-export function NumericLiteral(this: Printer, node: t.NumericLiteral) {
+export function NumericLiteral(
+  this: Printer,
+  node: t.NumericLiteral,
+  parent: t.Node | null,
+) {
   const raw = this.getPossibleRaw(node);
   const opts = this.format.jsescOption;
   const value = node.value;
@@ -200,9 +196,21 @@ export function NumericLiteral(this: Printer, node: t.NumericLiteral) {
     this.token(")");
     return;
   }
-  // Only integers can use a non-decimal radix:
-  // Workaround for https://github.com/mathiasbynens/jsesc/issues/79
-  if (
+  if (isArgumentPlaceholder(parent)) {
+    // Placeholder ordinals must be decimal integer literals, so neither
+    // `jsescOption.numbers` nor the exponent form of large numbers applies
+    this.number(
+      raw ??
+        (Number.isInteger(value)
+          ? BigInt(value).toString()
+          : value === Infinity
+            ? "1e999"
+            : value + ""),
+      value,
+    );
+  } else if (
+    // Only integers can use a non-decimal radix:
+    // Workaround for https://github.com/mathiasbynens/jsesc/issues/79
     opts.numbers &&
     Number.isFinite(value) &&
     (opts.numbers === "decimal" || Number.isInteger(value))
