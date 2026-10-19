@@ -117,6 +117,19 @@ const NodePath_Final = class NodePath {
     listKey?: string | null;
     key: string | number;
   }): NodePath_Final {
+    return NodePath._get(hub, parentPath, parent, container, listKey, key);
+  }
+
+  // Positional variant of `get`, used by the traversal itself to avoid
+  // allocating an options object for every visited node.
+  static _get(
+    hub: HubInterface | undefined,
+    parentPath: NodePath_Final | null | undefined,
+    parent: t.Node,
+    container: t.Node | t.Node[],
+    listKey: string | null | undefined,
+    key: string | number,
+  ): NodePath_Final {
     if (!hub && parentPath) {
       hub = parentPath.hub;
     }

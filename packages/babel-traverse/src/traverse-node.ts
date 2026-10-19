@@ -13,9 +13,13 @@ function _visitPaths(
 ): boolean {
   // set queue
   ctx.queue = paths;
-  ctx.priorityQueue = [];
+  ctx._priorityQueue = null;
 
-  const visited = new Set();
+  // Visited nodes are tracked so that a node re-queued into this queue is
+  // not visited twice. Most containers hold a single path, so the set is
+  // only created once a second path is visited.
+  let visited: Set<t.Node | null> | null = null;
+  let firstVisitedNode: t.Node | null = null;
   let stop = false;
   let visitIndex = 0;
 
@@ -40,17 +44,28 @@ function _visitPaths(
 
     // ensure we don't visit the same node twice
     const { node } = path;
-    if (visited.has(node)) continue;
-    if (node) visited.add(node);
+    if (visited === null && visitIndex === 1) {
+      firstVisitedNode = node;
+    } else {
+      if (visited === null) {
+        visited = new Set();
+        if (firstVisitedNode) visited.add(firstVisitedNode);
+      }
+      if (visited.has(node)) continue;
+      if (node) visited.add(node);
+    }
 
     if (_visit(ctx, path)) {
       stop = true;
       break;
     }
 
-    if (ctx.priorityQueue.length) {
-      stop = _visitPaths(ctx, ctx.priorityQueue);
-      ctx.priorityQueue = [];
+    // Filled by visitors, through `maybeQueue`
+    const priorityQueue = ctx._priorityQueue as
+      NodePath<t.Node | null>[] | null | undefined;
+    if (priorityQueue != null && priorityQueue.length > 0) {
+      stop = _visitPaths(ctx, priorityQueue);
+      ctx._priorityQueue = null;
       ctx.queue = paths;
       if (stop) break;
     }
@@ -160,30 +175,11 @@ export function traverseNode<S = unknown>(
       if (!prop.length) continue;
       const paths = [];
       for (let i = 0; i < prop.length; i++) {
-        const childPath = NodePath.get({
-          parentPath: path,
-          parent: node,
-          container: prop,
-          key: i,
-          listKey: key,
-          hub,
-        });
-        paths.push(childPath);
+        paths.push(NodePath._get(hub, path, node, prop, key, i));
       }
       if (_visitPaths(ctx, paths)) return true;
     } else {
-      if (
-        _visitPaths(ctx, [
-          NodePath.get({
-            parentPath: path,
-            parent: node,
-            container: node,
-            key,
-            listKey: null,
-            hub,
-          }),
-        ])
-      ) {
+      if (_visitPaths(ctx, [NodePath._get(hub, path, node, node, null, key)])) {
         return true;
       }
     }
