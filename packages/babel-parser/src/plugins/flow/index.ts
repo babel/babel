@@ -3290,6 +3290,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       node: Undone<N.ArrowFunctionExpression>,
       params:
         (N.Expression | N.SpreadElement)[] | (N.Expression | N.RestElement)[],
+      trailingCommaLoc?: Position | null,
     ): void {
       if (
         this.state.noArrowParamsConversionAt.includes(
@@ -3298,7 +3299,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       ) {
         node.params = params as N.ArrowFunctionExpression["params"];
       } else {
-        super.setArrowFunctionParameters(node, params);
+        super.setArrowFunctionParameters(node, params, trailingCommaLoc);
       }
     }
 
