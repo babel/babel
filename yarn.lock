@@ -914,7 +914,6 @@ __metadata:
   resolution: "@babel/helper-member-expression-to-functions@workspace:packages/babel-helper-member-expression-to-functions"
   dependencies:
     "@babel/helper-optional-chaining": "workspace:^"
-    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
     "@babel/traverse": "workspace:^"
     "@babel/types": "workspace:^"
   languageName: unknown

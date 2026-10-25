@@ -30,7 +30,6 @@ import type * as t from "@babel/types";
 import {
   isTransparentExprWrapper,
   skipTransparentExprWrapperNodes,
-  skipTransparentExprWrappers,
 } from "@babel/helper-skip-transparent-expression-wrappers";
 
 export type OptionalChain =
@@ -65,7 +64,7 @@ export interface TransformOptionalChainOptions {
   /**
    * Transforms the fully evaluated chain. It defaults to `.bind`ing the
    * member when it is the callee of a parenthesized call `(a?.b)()` or the
-   * tag of a template literal `(a?.b)\`\``.
+   * tag of a tagged template.
    */
   wrapLast?: (value: t.Expression) => t.Expression;
   /**
@@ -76,23 +75,6 @@ export interface TransformOptionalChainOptions {
    * `(_a$b = a?.b) == null ? void 0 : _a$b.#c?.d`.
    */
   onlyNearestOptional?: boolean;
-}
-
-/**
- * Test if there are parentheses around `path` or around one of the
- * transparent expression wrappers up to `outermost`.
- */
-function isParenthesized(path: NodePath, outermost: NodePath): boolean {
-  for (;;) {
-    if (
-      isParenthesizedExpression(path.node) ||
-      path.node.extra?.parenthesized
-    ) {
-      return true;
-    }
-    if (path === outermost) return false;
-    path = path.parentPath!;
-  }
 }
 
 /**
@@ -196,6 +178,70 @@ function findOptionalChainEnd(
   }
 }
 
+/**
+ * Return the expression that the optional chain of `path` cannot be
+ * separated from: the parent of the chain when it deletes, assigns to, calls
+ * or tags it (`delete a?.b`, `a?.b = c`, `(a?.b)()`, `` (a?.b)`` ``),
+ * otherwise the outermost transparent expression wrapper of the chain.
+ * Moving the chain without that parent to another function would change
+ * what is deleted or assigned, or the `this` of the call.
+ *
+ * @example
+ * // returns NodePath("(a?.b.c)()")
+ * findOptionalChainContext(NodePath("(a?.b.c)()").get("callee.object"));
+ */
+export function findOptionalChainContext(
+  path: NodePath<OptionalChain>,
+): NodePath<t.Expression> {
+  const chain = findOutermostTransparentParent(
+    findOptionalChainRoot(path),
+  ) as NodePath<t.Expression>;
+  const { parentPath } = chain;
+  if (
+    parentPath.isUnaryExpression({ operator: "delete" }) ||
+    parentPath.isAssignmentExpression({ left: chain.node }) ||
+    parentPath.isCallExpression({ callee: chain.node }) ||
+    parentPath.isTaggedTemplateExpression({ tag: chain.node })
+  ) {
+    return parentPath;
+  }
+  return chain;
+}
+
+/**
+ * Test if there are parentheses around `path` or around one of the
+ * transparent expression wrappers up to `outermost`.
+ */
+function isParenthesized(path: NodePath, outermost: NodePath): boolean {
+  for (;;) {
+    if (
+      isParenthesizedExpression(path.node) ||
+      path.node.extra?.parenthesized
+    ) {
+      return true;
+    }
+    if (path === outermost) return false;
+    path = path.parentPath!;
+  }
+}
+
+/**
+ * Test if the value of `path` is discarded, so that `a == null || a.b` can
+ * be used instead of `a == null ? void 0 : a.b`.
+ */
+function isValueIgnored(path: NodePath): boolean {
+  const maybeWrapped = findOutermostTransparentParent(path);
+  const { parent, node } = maybeWrapped;
+  if (isExpressionStatement(parent)) {
+    return !maybeWrapped.isCompletionRecord();
+  }
+  if (isSequenceExpression(parent)) {
+    const { expressions } = parent;
+    return expressions[expressions.length - 1] !== node;
+  }
+  return false;
+}
+
 function isSimpleMemberExpression(
   expression: t.Expression | t.Super,
 ): expression is t.Identifier | t.Super | t.MemberExpression {
@@ -229,31 +275,6 @@ function isStaticForNullishCheck(
     return pureGetters || scope.hasBinding(node.name);
   }
   return scope.isStatic(node);
-}
-
-/**
- * Test if a given optional chain `path` needs to be memoized
- */
-function needsMemoize(path: NodePath<OptionalChain>, pureGetters: boolean) {
-  let optionalPath: NodePath<t.Expression> = path;
-  const { scope } = path;
-  while (
-    optionalPath.isOptionalMemberExpression() ||
-    optionalPath.isOptionalCallExpression()
-  ) {
-    const { node } = optionalPath;
-    const childPath = skipTransparentExprWrappers(
-      optionalPath.isOptionalMemberExpression()
-        ? optionalPath.get("object")
-        : optionalPath.get("callee"),
-    );
-    if (node.optional) {
-      return !isStaticForNullishCheck(scope, childPath.node, pureGetters);
-    }
-
-    optionalPath = childPath;
-  }
-  return false;
 }
 
 /**
@@ -326,33 +347,60 @@ function generateUidIdentifierBasedOnSource(
 }
 
 /**
- * Build the `wrapLast` function used when the chain is the callee of a
- * parenthesized call `(a?.b)()` or the tag of a tagged template, so that
- * the call has the proper `this`:
- * `(a?.b)()` is transformed to `(a == null ? undefined : a.b.bind(a))()`.
+ * Where the temporary variables of a chain that is being lowered are
+ * declared, and whether they can be avoided by evaluating a getter again.
  */
-function buildBindWrapper(scope: Scope, pureGetters: boolean) {
-  return (replacement: t.Expression) => {
-    const member = replacement as t.MemberExpression;
-    // object must not be Super as super?.foo is invalid
-    const object = skipTransparentExprWrapperNodes(
-      member.object,
-    ) as t.Expression;
-    let baseRef: t.Identifier | null = null;
-    if (!pureGetters || !isSimpleMemberExpression(object)) {
-      // memoize the context object when getters are not always pure
-      // or the object is not a simple member expression
-      // `(a?.b.c)()` to `(a == null ? undefined : (_a$b = a.b).c.bind(_a$b))()`
-      if (!scope.isStatic(object)) {
-        baseRef = generateUidIdentifierBasedOnSource(scope, object);
-        scope.push({ id: cloneNode(baseRef) });
-        member.object = assignmentExpression("=", baseRef, object);
-      }
-    }
-    return callExpression(memberExpression(member, identifier("bind")), [
-      cloneNode(baseRef ?? object),
-    ]);
-  };
+interface Temporaries {
+  scope: Scope;
+  pureGetters: boolean;
+}
+
+/**
+ * Create a temporary variable to memoise `node` in.
+ */
+function memoise(temps: Temporaries, node: t.Expression): t.Identifier {
+  const id = generateUidIdentifierBasedOnSource(temps.scope, node);
+  temps.scope.push({ id: cloneNode(id) });
+  return id;
+}
+
+/**
+ * Return the `this` of a call of `member`, memoising the object of `member`
+ * when it cannot be evaluated again:
+ * `a.b.c` becomes `(_a$b = a.b).c`, and `_a$b` is returned.
+ */
+function memoiseReceiver(
+  temps: Temporaries,
+  member: t.MemberExpression | t.OptionalMemberExpression,
+): t.Expression {
+  const object = skipTransparentExprWrapperNodes(member.object);
+  if (isSuper(object)) return thisExpression();
+  if (
+    temps.scope.isStatic(object) ||
+    // The object is read again after the key, which can change it:
+    // `o[(o = p, "m")]?.()` calls the method of the old `o` on the old `o`.
+    (temps.pureGetters &&
+      isSimpleMemberExpression(object) &&
+      (!member.computed || temps.scope.isPure(member.property)))
+  ) {
+    return cloneNode(object);
+  }
+  const ref = memoise(temps, object);
+  member.object = assignmentExpression("=", ref, object);
+  return cloneNode(ref);
+}
+
+/**
+ * `.bind` the lowered member to its object, when the chain is the callee of
+ * a parenthesized call `(a?.b)()` or the tag of a tagged template, so that
+ * the call has the proper `this`:
+ * `(a?.b)()` is transformed to `(a == null ? void 0 : a.b.bind(a))()`.
+ */
+function bindReceiver(temps: Temporaries, member: t.Expression): t.Expression {
+  const receiver = memoiseReceiver(temps, member as t.MemberExpression);
+  return callExpression(memberExpression(member, identifier("bind")), [
+    receiver,
+  ]);
 }
 
 /**
@@ -363,6 +411,68 @@ function isCallOfKeptMember(link: OptionalChain): boolean {
   if (link.type !== "OptionalCallExpression") return false;
   const callee = skipTransparentExprWrapperNodes(link.callee);
   return callee.type === "OptionalMemberExpression" && !callee.optional;
+}
+
+interface ChainContext {
+  /** The path that is replaced with the lowered chain */
+  replacementPath: NodePath<t.Expression>;
+  ifNullish: t.Expression | undefined;
+  /** Whether the lowered chain is `.bind`ed to its object */
+  bind: boolean;
+}
+
+/**
+ * Detect how the optional chain `path` is used, unless the caller already
+ * specified where the lowered chain goes.
+ */
+function resolveContext(
+  path: NodePath<OptionalChain>,
+  { replacementPath, ifNullish, wrapLast }: TransformOptionalChainOptions,
+): ChainContext {
+  if (replacementPath) {
+    return { replacementPath, ifNullish, bind: false };
+  }
+
+  const contextPath = findOptionalChainContext(path);
+
+  if (contextPath.isUnaryExpression()) {
+    // `delete a?.b` evaluates to `true` when `a` is nullish
+    return {
+      replacementPath: contextPath,
+      ifNullish: ifNullish ?? booleanLiteral(true),
+      bind: false,
+    };
+  }
+
+  if (contextPath.isAssignmentExpression()) {
+    // `a?.b = c`, from the optional chaining assignment proposal
+    if (!ifNullish && isParenthesized(path, contextPath.get("left"))) {
+      // `(a?.b) = c` throws when `a` is nullish, after evaluating `c`
+      ifNullish = callExpression(
+        path.hub.addHelper("nullishReceiverError"),
+        [],
+      );
+      if (contextPath.node.operator === "=") {
+        ifNullish = sequenceExpression([
+          cloneNode(contextPath.node.right),
+          ifNullish,
+        ]);
+      }
+    }
+    return { replacementPath: contextPath, ifNullish, bind: false };
+  }
+
+  return {
+    replacementPath: path,
+    ifNullish,
+    // `(a?.b)()` and `` (a?.b)`` `` call `a.b` with `a` as `this`, while
+    // `(a?.b())()` has no `this` to keep.
+    bind:
+      !wrapLast &&
+      (contextPath.isCallExpression() ||
+        contextPath.isTaggedTemplateExpression()) &&
+      path.isOptionalMemberExpression(),
+  };
 }
 
 interface NullishCheck {
@@ -403,7 +513,7 @@ export function transformOptionalChain(
   { noDocumentAll, pureGetters }: OptionalChainAssumptions,
   options: TransformOptionalChainOptions = {},
 ): boolean {
-  const { onlyNearestOptional } = options;
+  const { onlyNearestOptional, wrapLast } = options;
   // With `onlyNearestOptional`, only the links from the nearest `?.` of
   // `path` up to the next `?.` above it are lowered. The links above stay an
   // optional chain in the result: `a?.#b.c?.d` becomes
@@ -411,87 +521,32 @@ export function transformOptionalChain(
   const lowered = onlyNearestOptional ? findOptionalChainEnd(path, true) : null;
   path = findOptionalChainRoot(path);
   const { scope } = path;
-  let { replacementPath, ifNullish, wrapLast } = options;
-  let isDelete = false;
 
-  if (!replacementPath) {
-    // maybeWrapped points to the outermost transparent expression wrapper
-    // or the path itself
-    const maybeWrapped = findOutermostTransparentParent(path);
-    const { parentPath } = maybeWrapped;
-
-    if (parentPath.isUnaryExpression({ operator: "delete" })) {
-      replacementPath = parentPath;
-      isDelete = true;
-    } else if (parentPath.isAssignmentExpression({ left: maybeWrapped.node })) {
-      // `a?.b = c`, from the optional chaining assignment proposal
-      replacementPath = parentPath;
-      if (!ifNullish && isParenthesized(path, maybeWrapped)) {
-        // `(a?.b) = c` throws when `a` is nullish, after evaluating `c`
-        ifNullish = callExpression(
-          path.hub.addHelper("nullishReceiverError"),
-          [],
-        );
-        if (parentPath.node.operator === "=") {
-          ifNullish = sequenceExpression([
-            cloneNode(parentPath.node.right),
-            ifNullish,
-          ]);
-        }
-      }
-    } else {
-      replacementPath = path;
-      if (
-        (parentPath.isCallExpression({ callee: maybeWrapped.node }) ||
-          parentPath.isTaggedTemplateExpression({ tag: maybeWrapped.node })) &&
-        // The chain is a member expression: if it were a call, its parent would
-        // be an OptionalCallExpression and not a plain CallExpression.
-        path.isOptionalMemberExpression()
-      ) {
-        // `(a?.b)()` and `` (a?.b)`` `` call `a.b` with `a` as `this`
-        wrapLast ??= buildBindWrapper(scope, pureGetters);
-      }
-    }
-  }
-
-  // Replace `function (a, x = a.b?.c) {}` to `function (a, x = (() => a.b?.c)() ){}`
-  // so the temporary variable can be injected in correct scope
-  if (scope.path.isPattern() && needsMemoize(lowered ?? path, pureGetters)) {
-    replacementPath.replaceWith(
-      callExpression(arrowFunctionExpression([], replacementPath.node), []),
-    );
-    // The injected optional chain will be queued and eventually transformed when visited
-    return true;
-  }
-
+  // The links of the chain to lower, from the outermost one to the innermost
   const chain: OptionalChain[] = [];
+  // The links that are `optional`, i.e. that have a `?.`
   const optionals: OptionalChain[] = [];
-
-  let optionalPath: NodePath<t.Expression> = lowered ?? path;
+  let link: t.Expression = (lowered ?? path).node;
   for (;;) {
-    if (optionalPath.isOptionalMemberExpression()) {
-      chain.push(optionalPath.node);
-      if (optionalPath.node.optional) optionals.push(optionalPath.node);
-      optionalPath = skipTransparentExprWrappers(optionalPath.get("object"));
-    } else if (optionalPath.isOptionalCallExpression()) {
-      chain.push(optionalPath.node);
-      if (optionalPath.node.optional) optionals.push(optionalPath.node);
-      optionalPath = skipTransparentExprWrappers(optionalPath.get("callee"));
-    } else {
-      break;
-    }
-    // The object of the nearest `?.` is kept as is, even if it is an
-    // optional chain itself. The exception is `a?.b.c?.()`, which calls
-    // `c` with `a?.b` as `this`: it can only be memoised if `.c` is a
-    // regular member, since `(_a$b = a?.b).c` would not stop at a nullish
-    // `a`. In that case, lower the next `?.` too.
     if (
-      onlyNearestOptional &&
-      optionals.length > 0 &&
-      !isCallOfKeptMember(optionals[optionals.length - 1])
+      link.type !== "OptionalMemberExpression" &&
+      link.type !== "OptionalCallExpression"
     ) {
       break;
     }
+    chain.push(link);
+    if (link.optional) {
+      optionals.push(link);
+      // The object of the nearest `?.` is kept as is, even if it is an
+      // optional chain itself. The exception is `a?.b.c?.()`, which calls
+      // `c` with `a?.b` as `this`: it can only be memoised if `.c` is a
+      // regular member, since `(_a$b = a?.b).c` would not stop at a nullish
+      // `a`. In that case, lower the next `?.` too.
+      if (onlyNearestOptional && !isCallOfKeptMember(link)) break;
+    }
+    link = skipTransparentExprWrapperNodes(
+      link.type === "OptionalMemberExpression" ? link.object : link.callee,
+    );
   }
 
   if (optionals.length === 0) {
@@ -499,6 +554,30 @@ export function transformOptionalChain(
     // with no actual optional elements.
     return false;
   }
+
+  const { replacementPath, ifNullish, bind } = resolveContext(path, options);
+
+  if (scope.path.isPattern()) {
+    // The chain needs a temporary variable unless the object of the
+    // outermost `?.` is static, since the inner links are memoised in it.
+    const outermost = optionals[0];
+    const base = skipTransparentExprWrapperNodes(
+      outermost.type === "OptionalCallExpression"
+        ? outermost.callee
+        : outermost.object,
+    );
+    if (!isStaticForNullishCheck(scope, base, pureGetters)) {
+      // Replace `function (a, x = a.b?.c) {}` to `function (a, x = (() => a.b?.c)() ){}`
+      // so the temporary variable can be injected in correct scope
+      replacementPath.replaceWith(
+        callExpression(arrowFunctionExpression([], replacementPath.node), []),
+      );
+      // The injected optional chain will be queued and eventually transformed when visited
+      return true;
+    }
+  }
+
+  const temps: Temporaries = { scope, pureGetters };
 
   for (const node of chain) {
     // @ts-expect-error Converting the optional chain in place
@@ -508,14 +587,11 @@ export function transformOptionalChain(
         : "CallExpression";
   }
 
-  // `delete a?.b` evaluates to `true` when `a` is nullish
   const nullish =
     ifNullish ??
-    (isDelete
-      ? booleanLiteral(true)
-      : willPathCastToBoolean(replacementPath)
-        ? booleanLiteral(false)
-        : buildUndefinedNode());
+    (willPathCastToBoolean(replacementPath)
+      ? booleanLiteral(false)
+      : buildUndefinedNode());
   const ifNullishBoolean = isBooleanLiteral(nullish);
   const ifNullishFalse = ifNullishBoolean && nullish.value === false;
   const ifNullishVoid =
@@ -535,35 +611,24 @@ export function transformOptionalChain(
     const chainWithTypes = (isCall ? node.callee : node.object) as t.Expression;
     const chain = skipTransparentExprWrapperNodes(chainWithTypes);
 
-    let ref: t.Expression;
-    let check: t.Expression;
     if (isCall && isIdentifier(chain, { name: "eval" })) {
-      check = cloneNode(chain);
-      ref = chain;
       // `eval?.()` is an indirect eval call transformed to `(0,eval)()`
       node.callee = sequenceExpression([numericLiteral(0), chain]);
-    } else if (pureGetters && isCall && isSimpleMemberExpression(chain)) {
+      checks.push({ check: cloneNode(chain), ref: chain });
+    } else if (
       // If we assume getters are pure (avoiding a Function#call) and we are at the call,
       // we can avoid a needless memoize. We only do this if the callee is a simple member
       // expression, to avoid multiple calls to nested call expressions.
-      check = cloneNode(chainWithTypes);
-      ref = chainWithTypes;
-    } else if (isStaticForNullishCheck(scope, chain, pureGetters)) {
-      check = cloneNode(chainWithTypes);
-      ref = chainWithTypes;
+      (pureGetters && isCall && isSimpleMemberExpression(chain)) ||
+      isStaticForNullishCheck(scope, chain, pureGetters)
+    ) {
+      checks.push({ check: cloneNode(chainWithTypes), ref: chainWithTypes });
     } else {
       // We cannot reuse the tmpVar for calls, because we need to
       // store both the method and the receiver.
       if (!tmpVar || isCall) {
-        tmpVar = generateUidIdentifierBasedOnSource(scope, chain);
-        scope.push({ id: cloneNode(tmpVar) });
+        tmpVar = memoise(temps, chain);
       }
-      ref = tmpVar;
-      // Here `chainWithTypes` MUST NOT be cloned because it could be
-      // updated when generating the memoised context of a call
-      // expression.
-      check = assignmentExpression("=", cloneNode(tmpVar), chainWithTypes);
-
       const memoised = cloneNode(tmpVar);
       if (isCall) {
         node.callee = memoised;
@@ -580,42 +645,25 @@ export function transformOptionalChain(
       ) {
         // We need to memoize the context object, and change the call into a Function#call.
         // `a.?b.?()` translates roughly to `(_b = _a.b) != null && _b.call(_a)`
-        const { object } = chain;
-        let context: t.Expression;
-        if (isSuper(object)) {
-          context = thisExpression();
-        } else {
-          let memoized: t.Identifier | null = null;
-          if (!scope.isStatic(object)) {
-            memoized = generateUidIdentifierBasedOnSource(scope, object);
-            scope.push({ id: cloneNode(memoized) });
-          }
-          if (memoized) {
-            context = memoized;
-            chain.object = assignmentExpression("=", memoized, object);
-          } else {
-            context = object;
-          }
-        }
-
-        node.arguments.unshift(cloneNode(context));
+        node.arguments.unshift(memoiseReceiver(temps, chain));
         node.callee = memberExpression(memoised, identifier("call"));
       }
-    }
 
-    checks.push({ check, ref });
+      // `chainWithTypes` is not cloned: it has been detached from the chain
+      // and it may contain the memoised context of a call expression.
+      checks.push({
+        check: assignmentExpression("=", cloneNode(tmpVar), chainWithTypes),
+        ref: tmpVar,
+      });
+    }
   }
 
   let result = replacementPath.node;
-  if (wrapLast) result = wrapLast(result);
-
-  const isEvaluationValueIgnored =
-    (isExpressionStatement(replacementPath.parent) &&
-      !replacementPath.isCompletionRecord()) ||
-    (isSequenceExpression(replacementPath.parent) &&
-      replacementPath.parent.expressions[
-        replacementPath.parent.expressions.length - 1
-      ] !== replacementPath.node);
+  if (wrapLast) {
+    result = wrapLast(result);
+  } else if (bind) {
+    result = bindReceiver(temps, result);
+  }
 
   const logicalOp = ifNullishFalse ? "&&" : "||";
 
@@ -629,7 +677,7 @@ export function transformOptionalChain(
   }
 
   replacementPath.replaceWith(
-    ifNullishBoolean || (ifNullishVoid && isEvaluationValueIgnored)
+    ifNullishBoolean || (ifNullishVoid && isValueIgnored(replacementPath))
       ? logicalExpression(logicalOp, test, result)
       : conditionalExpression(test, nullish, result),
   );
