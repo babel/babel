@@ -3467,6 +3467,7 @@ __metadata:
   resolution: "@babel/plugin-transform-spread@workspace:packages/babel-plugin-transform-spread"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/helper-optional-chaining": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
     "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
