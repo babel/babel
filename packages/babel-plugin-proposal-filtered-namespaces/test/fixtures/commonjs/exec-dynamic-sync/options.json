@@ -1,0 +1,8 @@
+{
+  "sourceType": "script",
+  "plugins": [
+    "proposal-filtered-namespaces",
+    "proposal-import-sync",
+    "transform-modules-commonjs"
+  ]
+}
