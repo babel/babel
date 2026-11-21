@@ -1651,6 +1651,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@babel/plugin-proposal-import-sync@workspace:packages/babel-plugin-proposal-import-sync":
+  version: 0.0.0-use.local
+  resolution: "@babel/plugin-proposal-import-sync@workspace:packages/babel-plugin-proposal-import-sync"
+  dependencies:
+    "@babel/core": "workspace:^"
+    "@babel/helper-plugin-test-runner": "workspace:^"
+    "@babel/helper-plugin-utils": "workspace:^"
+    "@babel/plugin-transform-dynamic-import": "workspace:^"
+    "@babel/plugin-transform-modules-amd": "workspace:^"
+    "@babel/plugin-transform-modules-commonjs": "workspace:^"
+    "@babel/plugin-transform-modules-systemjs": "workspace:^"
+    "@babel/plugin-transform-modules-umd": "workspace:^"
+  peerDependencies:
+    "@babel/core": ^8.0.0
+  languageName: unknown
+  linkType: soft
+
 "@babel/plugin-proposal-import-wasm-source@workspace:packages/babel-plugin-proposal-import-wasm-source":
   version: 0.0.0-use.local
   resolution: "@babel/plugin-proposal-import-wasm-source@workspace:packages/babel-plugin-proposal-import-wasm-source"
