@@ -1651,7 +1651,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@babel/plugin-proposal-import-sync@workspace:packages/babel-plugin-proposal-import-sync":
+"@babel/plugin-proposal-import-sync@workspace:^, @babel/plugin-proposal-import-sync@workspace:packages/babel-plugin-proposal-import-sync":
   version: 0.0.0-use.local
   resolution: "@babel/plugin-proposal-import-sync@workspace:packages/babel-plugin-proposal-import-sync"
   dependencies:
@@ -3994,6 +3994,7 @@ __metadata:
     "@babel/plugin-proposal-function-bind": "workspace:^"
     "@babel/plugin-proposal-function-sent": "workspace:^"
     "@babel/plugin-proposal-import-defer": "workspace:^"
+    "@babel/plugin-proposal-import-sync": "workspace:^"
     "@babel/plugin-proposal-optional-chaining-assign": "workspace:^"
     "@babel/plugin-proposal-pipeline-operator": "workspace:^"
     "@babel/plugin-proposal-throw-expressions": "workspace:^"
