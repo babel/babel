@@ -91,6 +91,7 @@ import transformUnicodeRegex from "@babel/plugin-transform-unicode-regex";
 import transformExplicitResourceManagement from "@babel/plugin-transform-explicit-resource-management";
 import proposalImportDefer from "@babel/plugin-proposal-import-defer";
 import proposalFilteredNamespaces from "@babel/plugin-proposal-filtered-namespaces";
+import proposalImportSync from "@babel/plugin-proposal-import-sync";
 export {
   externalHelpers,
   syntaxDecorators,
@@ -181,6 +182,7 @@ export {
   transformExplicitResourceManagement,
   proposalImportDefer,
   proposalFilteredNamespaces,
+  proposalImportSync,
 };
 export const all: Record<string, any> = {
   "external-helpers": externalHelpers,
@@ -273,4 +275,5 @@ export const all: Record<string, any> = {
   "transform-explicit-resource-management": transformExplicitResourceManagement,
   "proposal-import-defer": proposalImportDefer,
   "proposal-filtered-namespaces": proposalFilteredNamespaces,
+  "proposal-import-sync": proposalImportSync,
 };
