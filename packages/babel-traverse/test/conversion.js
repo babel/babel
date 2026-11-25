@@ -66,6 +66,31 @@ describe("conversion", function () {
       expect(generateCode(rootPath)).toBe("for (;;) {\n  true;\n}");
     });
 
+    it("keeps the paths of a loop body without registering it again", function () {
+      const rootPath = getPath("for (;;) a; let a;");
+      const body = rootPath.get("body");
+      const reference = body.get("expression");
+      rootPath.ensureBlock();
+      expect(rootPath.get("body.body.0")).toBe(body);
+      expect(body.parent).toBe(rootPath.node.body);
+      expect(body.scope).toBe(rootPath.get("body").scope);
+      expect(body.get("expression")).toBe(reference);
+      expect(rootPath.scope.getBinding("a").referencePaths).toEqual([
+        reference,
+      ]);
+    });
+
+    it("keeps the paths of an arrow function body without registering it again", function () {
+      const rootPath = getPath("let a; () => a")
+        .getSibling(1)
+        .get("expression");
+      const body = rootPath.get("body");
+      rootPath.ensureBlock();
+      expect(rootPath.get("body.body.0.argument")).toBe(body);
+      expect(body.parent).toBe(rootPath.node.body.body[0]);
+      expect(rootPath.scope.getBinding("a").referencePaths).toEqual([body]);
+    });
+
     it("preserves for loop body's context", function () {
       const rootPath = getPath("for (;;) true;");
       const body = rootPath.get("body");

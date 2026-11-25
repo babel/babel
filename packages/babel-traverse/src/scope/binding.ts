@@ -125,6 +125,22 @@ export default class Binding {
   }
 }
 
+/**
+ * Update `binding` when its identifier is declared by a new declaration,
+ * e.g. after the old one was replaced.
+ */
+export function redeclareBinding(
+  binding: Binding,
+  kind: BindingKind,
+  path: NodePath,
+) {
+  binding.path = path;
+  binding.kind = kind;
+  if ((kind === "var" || kind === "hoisted") && isInitInLoop(path)) {
+    binding.reassign(path);
+  }
+}
+
 function isInitInLoop(path: NodePath) {
   const isFunctionDeclarationOrHasInit =
     !path.isVariableDeclarator() || path.node.init;

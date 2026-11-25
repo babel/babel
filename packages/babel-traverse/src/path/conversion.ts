@@ -44,7 +44,8 @@ import template from "@babel/template";
 import { environmentVisitor, explode } from "../visitors.ts";
 import type NodePath from "./index.ts";
 import type { Visitor } from "../types.ts";
-import { setup } from "./context.ts";
+import { setScope, setup } from "./context.ts";
+import { getOrCreateCachedPaths } from "../cache.ts";
 import type Scope from "../scope/index.ts";
 
 export function ensureBlock(
@@ -71,38 +72,38 @@ export function ensureBlock(
     return bodyNode;
   }
 
-  const statements: t.Statement[] = [];
+  const statement = body.isStatement()
+    ? body.node
+    : this.isFunction()
+      ? returnStatement(body.node)
+      : expressionStatement(body.node);
 
-  let stringPath = "body";
-  let key;
-  let listKey;
-  if (body.isStatement()) {
-    listKey = "body";
-    key = 0;
-    statements.push(body.node);
-  } else {
-    stringPath += ".body.0";
-    if (this.isFunction()) {
-      key = "argument";
-      statements.push(returnStatement(body.node));
-    } else {
-      key = "expression";
-      statements.push(expressionStatement(body.node));
-    }
+  // The block is empty when its path is set up, which crawls its scope: the
+  // body keeps its path, and the paths of its descendants, so that their
+  // scope information is not registered again through new paths.
+  const block = blockStatement([]);
+  this.node.body = block;
+  const blockPath = this.get("body") as NodePath<t.BlockStatement>;
+  block.body.push(statement);
+
+  let parentPath: NodePath = blockPath;
+  if (statement !== bodyNode) {
+    parentPath = blockPath.get("body.0");
   }
-
-  this.node.body = blockStatement(statements);
-  const parentPath = this.get(stringPath) as NodePath;
-  setup.call(
-    body,
-    parentPath,
-    listKey
-      ? // @ts-expect-error listKey must present in parent path
-        parentPath.node[listKey]
-      : parentPath.node,
-    listKey,
-    key,
-  );
+  getOrCreateCachedPaths(parentPath.node, parentPath).set(bodyNode, body);
+  (body as NodePath).parent = parentPath.node;
+  if (statement === bodyNode) {
+    setup.call(body, parentPath, block.body, "body", 0);
+  } else {
+    setup.call(
+      body,
+      parentPath,
+      statement,
+      null,
+      statement.type === "ReturnStatement" ? "argument" : "expression",
+    );
+  }
+  setScope.call(body);
 
   // @ts-expect-error TS throws because ensureBlock returns the body node path
   // however, we don't use the return value and treat it as a transform and
