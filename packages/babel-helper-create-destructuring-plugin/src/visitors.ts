@@ -11,7 +11,6 @@ import {
 import {
   collectForXHeadScopeInfo,
   collectScopeInfo,
-  forgetReferences,
   pushHoistedVars,
   registerReplacement,
   trackDeclaredBindings,
@@ -391,18 +390,7 @@ function transformExportNamedDeclaration(
   // Split the declaration and export list into two declarations so that the variable
   // declaration can be split up later without needing to worry about not being a
   // top-level statement.
-  // The export declaration is registered as a reference of the exported
-  // bindings, and its path is reused for the variable declaration: the
-  // specifiers of the new export declaration are the references now.
-  const { node, scope } = path;
-  const names = Object.keys(declaration.getOuterBindingIdentifiers());
-  const nodes = new Set([node]);
-  for (const name of names) {
-    const binding = scope.getBinding(name);
-    if (binding) forgetReferences(binding, nodes);
-  }
   path.splitExportDeclaration();
-  registerReplacement([path.getNextSibling() as NodePath], scope);
 }
 
 /**

@@ -240,7 +240,7 @@ function forgetScopeInfo(path: NodePath) {
 }
 
 /** Remove the paths of `nodes` from the references of `binding`. */
-export function forgetReferences(binding: Binding, nodes: ReadonlySet<t.Node>) {
+function forgetReferences(binding: Binding, nodes: ReadonlySet<t.Node>) {
   // The same node may have been registered through different paths, e.g. by
   // a crawl of a nested scope after it was moved.
   const removed = removePaths(binding.referencePaths, nodes);

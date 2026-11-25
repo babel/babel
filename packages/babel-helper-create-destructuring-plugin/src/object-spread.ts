@@ -8,11 +8,7 @@ import {
   pushHoistedVars,
   registerScopeInfo,
 } from "./scope.ts";
-import {
-  getExtendsHelper,
-  getLiteralKeyString,
-  wrapBodyInBlock,
-} from "./util.ts";
+import { getExtendsHelper, getLiteralKeyString } from "./util.ts";
 
 function hasSpread(node: t.ObjectExpression): boolean {
   return node.properties.some(prop => t.isSpreadElement(prop));
@@ -103,21 +99,6 @@ export function finishObjectSpreadLoop(path: NodePath<t.Loop>) {
   const replacements = refs
     .map(ref => ref.replacement)
     .filter(replacement => !replacement.removed);
-  // `scope.push` would wrap a body that is not a block in a new block, whose
-  // scope is crawled again through new paths.
-  if (!path.get("body").isBlockStatement()) {
-    const bodyPath = path.get("body");
-    wrapBodyInBlock(path);
-    // The paths from the body to the replacements still have the scope of
-    // the loop, which their children would get.
-    for (const replacement of replacements) {
-      const ancestors: NodePath[] = [];
-      for (let p = replacement; p !== bodyPath; p = p.parentPath!) {
-        ancestors.push(p);
-      }
-      for (const p of ancestors.reverse()) p.setContext(p.context);
-    }
-  }
   const program = path.scope.getProgramParent();
   for (const { id } of refs) {
     path.scope.push({ id, kind: "let" });
