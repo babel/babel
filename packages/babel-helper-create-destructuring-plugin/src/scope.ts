@@ -19,58 +19,19 @@ type Binding = Scope["bindings"][string];
 
 /**
  * Register the bindings declared by a freshly inserted variable declaration.
- * Bindings that already existed (the declaration was created by lowering a
- * destructuring pattern that declared the same identifiers) keep their
- * references and constant violations: a `let` or `const` binding is moved to
- * the new declaration, a `var` one is created again, which makes it
- * non-constant when it is declared in a loop.
+ * The bindings of the identifiers moved from a lowered pattern keep their
+ * references and constant violations: `registerDeclaration` moves them to the
+ * new declaration.
  */
 function registerLoweredDeclaration(
   declPath: NodePath<t.VariableDeclaration>,
   scope: Scope,
 ) {
-  const { kind } = declPath.node;
   const registerScope =
-    kind === "var"
+    declPath.node.kind === "var"
       ? scope.getFunctionParent() || scope.getProgramParent()
       : scope;
-
-  for (const declarator of declPath.get("declarations")) {
-    const recreated: Binding[] = [];
-    let declaresNewNames = false;
-    forEachAssignedIdentifier(declarator.node.id, id => {
-      const old = scope.getBinding(id.name);
-      if (old?.identifier !== id) {
-        declaresNewNames = true;
-      } else if (kind === "var") {
-        old.scope.removeOwnBinding(id.name);
-        recreated.push(old);
-        declaresNewNames = true;
-      } else {
-        if (old.scope !== registerScope) {
-          old.scope.moveBindingTo(id.name, registerScope);
-        }
-        old.kind = kind as Binding["kind"];
-        old.path = declarator;
-      }
-    });
-    // It skips the names whose binding is already the moved one
-    if (declaresNewNames) {
-      registerScope.registerBinding(
-        kind as "var" | "let" | "const",
-        declarator,
-      );
-    }
-    for (const old of recreated) {
-      const binding = registerScope.getOwnBinding(old.identifier.name)!;
-      binding.referencePaths = old.referencePaths;
-      binding.references = old.references;
-      binding.referenced = old.referenced;
-      for (const violation of old.constantViolations) {
-        binding.reassign(violation);
-      }
-    }
-  }
+  registerScope.registerDeclaration(declPath);
 }
 
 /** Register the scope information of the nodes replacing a lowered node. */
@@ -544,72 +505,14 @@ function adoptMovedChild(
   }
 }
 
-/**
- * `ensureBlock` for an arrow with an expression body, keeping the path of the
- * body: `ensureBlock` moves it under a new return statement without caching
- * it there, so the next traversal creates other paths for it (and crawls its
- * nested scopes again).
- */
-function ensureArrowBlock(arrow: NodePath<t.ArrowFunctionExpression>) {
-  const bodyPath = arrow.get("body") as NodePath<t.Expression>;
-  const body = bodyPath.node;
-  arrow.node.body = t.blockStatement([t.returnStatement(body)]);
-  adoptMovedPaths(arrow.get("body"), new Map([[body, bodyPath]]));
-}
-
-/**
- * Declare `ids` as uninitialized `var`s of the enclosing function, like
- * `scope.push` does, but registered in the function scope (where a crawl
- * would register them) rather than in the scope of the block declaring them.
- */
+/** Declare `ids` as uninitialized `var`s of the enclosing function. */
 export function pushHoistedVars(scope: Scope, ids: t.Identifier[]) {
   if (ids.length === 0) return;
-  const functionScope = scope.getFunctionParent() ?? scope.getProgramParent();
-  let { path: target } = scope.getBlockParent();
-  // `scope.push` would wrap the body of a loop in a block, whose new scope is
-  // crawled: the references of the nodes being lowered would be registered
-  // again, through stale paths. Declare them in the function instead.
-  if (target.isLoop() && !(target.get("body") as NodePath).isBlockStatement()) {
-    scope = functionScope;
-    target = functionScope.path;
+  const { path } = scope.getBlockParent();
+  // Declare them in the function rather than wrapping the body of the loop in
+  // a new block.
+  if (path.isLoop() && !(path.get("body") as NodePath).isBlockStatement()) {
+    scope = scope.getFunctionParent() || scope.getProgramParent();
   }
-  if (
-    target.isArrowFunctionExpression() &&
-    !target.get("body").isBlockStatement()
-  ) {
-    ensureArrowBlock(target);
-  }
-  for (const id of ids) {
-    scope.push({ id });
-    const binding = findPushedBinding(scope, functionScope, id.name);
-    if (binding && binding.scope !== functionScope) {
-      binding.scope.moveBindingTo(id.name, functionScope);
-    }
-  }
-}
-
-/**
- * Find the binding registered by `scope.push`: in a scope between `scope`
- * and `functionScope`, or in the body of a loop, catch clause or function
- * among them.
- */
-function findPushedBinding(scope: Scope, functionScope: Scope, name: string) {
-  for (
-    let current: Scope | undefined = scope;
-    current;
-    current = current.parent
-  ) {
-    const binding = current.getOwnBinding(name);
-    if (binding) return binding;
-    const { path } = current;
-    if (path.isLoop() || path.isCatchClause() || path.isFunction()) {
-      const body = path.get("body");
-      const binding = body.isBlockStatement()
-        ? body.scope.getOwnBinding(name)
-        : undefined;
-      if (binding) return binding;
-    }
-    if (current === functionScope) break;
-  }
-  return undefined;
+  for (const id of ids) scope.push({ id });
 }
