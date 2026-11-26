@@ -76,7 +76,7 @@ jobs:
       - ensure-npm-packages-exist
     if: github.event_name == 'workflow_dispatch'
     outputs:
-      branch: ${{ steps.branch-name.outputs.branch }}
+      tag: ${{ steps.tag-name.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -94,17 +94,21 @@ jobs:
           make new-version-checklist
           yarn release-tool version ${{ inputs.force-release-all && '--all' || '-f @babel/standalone' }} --yes "$VERSION"
 
-      - name: Compute temporary branch name
-        id: branch-name
+      - name: Get the new tag name
+        id: tag-name
         run: |
-          branch="release/temp/$(git describe --abbrev=0)"
-          echo "$branch"
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          tag="$(git describe --exact-match)"
+          echo "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      # Push the release commit before building and publishing, so that if the
+      # branch has moved since this workflow started, the push is rejected as
+      # non-fast-forward and the release fails before anything reaches npm.
+      # --atomic makes sure that the tag is only created if the branch is updated.
       - name: Push to GitHub
         env:
-          BRANCH: ${{ steps.branch-name.outputs.branch }}
-        run: git push --follow-tags origin "HEAD:refs/heads/$BRANCH"
+          TAG: ${{ steps.tag-name.outputs.tag }}
+        run: git push --atomic origin "HEAD:$GITHUB_REF" "refs/tags/$TAG"
 
   npm-release:
     name: Build, Test and Publish
@@ -125,7 +129,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.git-version.outputs.branch }}
+          ref: ${{ needs.git-version.outputs.tag }}
           persist-credentials: false
           fetch-depth: 0
       - name: Use Node.js latest
@@ -188,11 +192,11 @@ jobs:
         with:
           name: main
 
-      - name: Checkout the temporary branch
+      - name: Checkout the new tag
         if: needs.git-version.result == 'success'
         env:
-          BRANCH: ${{ needs.git-version.outputs.branch }}
-        run: git checkout "$BRANCH"
+          TAG: ${{ needs.git-version.outputs.tag }}
+        run: git checkout "$TAG"
 
       - name: Get tag info
         id: tags
@@ -220,7 +224,7 @@ jobs:
   github-push:
     permissions:
       contents: write # for Git to git push
-    name: Push release commit to "main"
+    name: Push CHANGELOG.md to "main"
     runs-on: ubuntu-latest
     needs:
       - npm-release
@@ -233,10 +237,11 @@ jobs:
       needs.github-release.result == 'success' &&
       needs.github-release.outputs.is-main == 'true'
     steps:
+      # The release commit and tag are already on GitHub, so this job only adds
+      # the CHANGELOG.md commit on top of the current "main".
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.git-version.outputs.branch }}
-          fetch-depth: 0
+          ref: main
 
       - name: Update CHANGELOG.md
         uses: babel/actions/update-changelog@v2
@@ -248,18 +253,23 @@ jobs:
         env:
           VERSION: ${{ needs.github-release.outputs.version }}
         run: |
+          # Not `git -c`: the push step may need the identity to rebase this commit
+          git config user.name "Babel Bot"
+          git config user.email "babel-bot@users.noreply.github.com"
           git add CHANGELOG.md
-          git -c user.name="Babel Bot" -c user.email="babel-bot@users.noreply.github.com" \
-            commit -m "Add $VERSION to CHANGELOG.md [skip ci]" --no-verify --quiet
+          git commit -m "Add $VERSION to CHANGELOG.md [skip ci]" --no-verify --quiet
 
+      # "main" may have moved since the checkout. The CHANGELOG.md commit is not
+      # tagged, so it is safe to rebase it on top of the new commits.
       - name: Push to GitHub
-        run: git push --follow-tags origin HEAD:refs/heads/main
-
-      - name: Delete temporary branch from GitHub
-        if: needs.git-version.result == 'success'
-        env:
-          BRANCH: ${{ needs.git-version.outputs.branch }}
-        run: git push origin --delete "$BRANCH"
+        run: |
+          for _ in 1 2 3; do
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            git pull --rebase origin main
+          done
+          exit 1
 
   types-docs-updates:
     name: Update Babel types docs
