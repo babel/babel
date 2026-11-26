@@ -231,9 +231,16 @@ export default (superClass: typeof Parser) =>
     parseLiteral<T extends N.Literal>(value: any, type: T["type"]): T {
       const node = super.parseLiteral<T>(value, type);
       // @ts-expect-error mutating AST types
-      node.raw = super.getLiteralRaw(node);
+      node.raw = node.extra.raw;
       delete node.extra;
 
+      return node;
+    }
+
+    parsePlaceholderOrdinal(): N.PlaceholderOrdinal {
+      const node = super.parsePlaceholderOrdinal();
+      // ESTree's PlaceholderOrdinal has only a `value`
+      delete node.extra;
       return node;
     }
 
@@ -656,12 +663,5 @@ export default (superClass: typeof Parser) =>
       const result = super.finishNode(node, type);
       this.fillOptionalPropertiesForTSESLint(result);
       return result;
-    }
-
-    /* ============================================================ *
-     * parser/util.ts                                               *
-     * ============================================================ */
-    getLiteralRaw(node: N.NumericLiteral): string {
-      return (node as unknown as N.EstreeLiteral).raw;
     }
   };
