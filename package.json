@@ -107,7 +107,9 @@
     "interpret@npm:^1.0.0": "patch:interpret@npm%3A3.1.1#~/.yarn/patches/interpret-npm-3.1.1-715bac2bd7.patch",
     "interpret@npm:^3.1.1": "patch:interpret@npm%3A3.1.1#~/.yarn/patches/interpret-npm-3.1.1-715bac2bd7.patch",
     "@typescript-eslint/eslint-plugin@npm:8.70.0": "patch:@typescript-eslint/eslint-plugin@npm%3A8.70.0#~/.yarn/patches/@typescript-eslint-eslint-plugin-npm-8.70.0-2fa0e44725.patch",
-    "@codspeed/core@npm:^6.1.1": "patch:@codspeed/core@npm%3A6.1.1#~/.yarn/patches/@codspeed-core-npm-6.1.1-b785452183.patch"
+    "@codspeed/core@npm:^6.1.1": "patch:@codspeed/core@npm%3A6.1.1#~/.yarn/patches/@codspeed-core-npm-6.1.1-b785452183.patch",
+    "@jridgewell/sourcemap-codec": "npm:1.6.0",
+    "@jridgewell/trace-mapping": "patch:@jridgewell/trace-mapping@npm%3A0.3.31#~/.yarn/patches/@jridgewell-trace-mapping-npm-0.3.31-1ae81d75ac.patch"
   },
   "engines": {
     "typescript": ">=5.0",
