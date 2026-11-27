@@ -1,0 +1,93 @@
+name: Abort release
+
+# Undoes the `git-version` job of release.yml for a release whose staged
+# packages are not correct, or whose tag-triggered run failed and cannot be
+# fixed by re-running it. Releasing the next version instead would skip the
+# packages of the failed one, because only the packages modified in the
+# release commit are published. Nothing reaches npm before its staged packages
+# are approved, so a release can be aborted until then.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of the last release (e.g. v8.1.4). Do not approve its staged packages.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  abort-release:
+    name: Abort the last release
+    runs-on: ubuntu-latest
+    # Holds the credentials of the release GitHub App
+    environment: release
+    permissions:
+      contents: read
+      actions: read # to list the workflow runs of the tag
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          # Otherwise the persisted GITHUB_TOKEN is used instead of the token in the push URL
+          persist-credentials: false
+
+      - name: Check that the tag is the last release
+        run: |
+          # The revert is pushed to the ref that this workflow runs on
+          if [ "$GITHUB_REF_TYPE" != "branch" ]; then
+            echo "::error::Run this workflow from the branch that $TAG was released from, not from a tag"
+            exit 1
+          fi
+          last="$(git describe --abbrev=0 --match "v*")"
+          if [ "$TAG" != "$last" ]; then
+            echo "::error::\"$TAG\" is not the last release on \"$GITHUB_REF_NAME\", which is $last"
+            exit 1
+          fi
+
+      # Such a run could still stage the release after it has been aborted
+      - name: Check that no workflow run is releasing the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          active="$(
+            gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --event push --branch "$TAG" \
+              --json status,url --jq '.[] | select(.status != "completed") | .url'
+          )"
+          if [ -n "$active" ]; then
+            echo "::error::Cancel the workflow run that is releasing $TAG first: $active"
+            exit 1
+          fi
+
+      - name: Revert the release commit
+        run: |
+          git config user.name "Babel Bot"
+          git config user.email "babel-bot@users.noreply.github.com"
+          commit="$(git rev-parse "$TAG^{commit}")"
+          git revert --no-commit "$commit"
+          git commit -m "Revert \"$TAG\" [skip ci]" -m "This reverts commit $commit." --no-verify --quiet
+
+      - name: Generate release GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # If the branch has moved since this workflow started, the push is
+      # rejected as non-fast-forward and nothing is aborted. The push is
+      # atomic, so the tag is never deleted without the revert.
+      - name: Push to GitHub
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git push --atomic "https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:"${GITHUB_REF}" ":refs/tags/${TAG}"
+          # `git fetch` neither deletes this tag from a clone that already has
+          # it, nor updates it when the version is released again
+          echo "::notice::$TAG has been deleted. Do not approve its staged packages. If you have already fetched it, run \"git tag -d $TAG\" before the next release."

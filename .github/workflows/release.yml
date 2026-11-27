@@ -166,6 +166,18 @@ jobs:
           # Remove once `chalk` is bumped to 4.0.
           FORCE_COLOR: true
 
+      # This run may have been started, or re-run, for a release that has been
+      # aborted since: the checkout still finds its commit after the tag is gone.
+      - name: Check that the release has not been aborted
+        run: |
+          # Not in a pipeline, which would hide a failure of `git ls-remote`
+          refs="$(git ls-remote origin "$GITHUB_REF" "$GITHUB_REF^{}")"
+          tagged="$(tail -n 1 <<< "$refs" | cut -f 1)"
+          if [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::$GITHUB_REF_NAME no longer points to $GITHUB_SHA on GitHub"
+            exit 1
+          fi
+
       # The packages are staged rather than published: a maintainer has to
       # approve them on npm (`npm stage approve <stage-id>`, with 2FA) before
       # they are released.
@@ -189,8 +201,9 @@ jobs:
   github-release:
     name: Create GitHub release draft
     runs-on: ubuntu-latest
+    # After publishing, so that a release that is aborted has no draft
     needs:
-      - ensure-npm-packages-exist
+      - npm-release
     # A workflow_dispatch run only creates and pushes the tag, see git-version
     if: github.event_name == 'push'
     outputs:
