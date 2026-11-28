@@ -228,6 +228,18 @@ const getSuperCallsVisitor = environmentVisitor<{
   },
 });
 
+function isClassFieldPath(
+  path: NodePath,
+): path is NodePath<
+  t.ClassProperty | t.ClassPrivateProperty | t.ClassAccessorProperty
+> {
+  return (
+    path.isClassProperty() ||
+    path.isClassPrivateProperty() ||
+    path.isClassAccessorProperty()
+  );
+}
+
 /**
  * Given a function, traverse its contents, and if there are references to "this", "arguments", "super",
  * or "new.target", ensure that these references reference the parent environment around this function.
@@ -255,13 +267,13 @@ function hoistFunctionEnvironment(
     return (
       p.isFunction() ||
       p.isProgram() ||
-      ((p.isClassProperty() || p.isClassPrivateProperty()) && fromValue) ||
+      (isClassFieldPath(p) && fromValue) ||
       p.isStaticBlock()
     );
   }) as NodePath<t.Function>;
   const inConstructor = thisEnvFn.isClassMethod({ kind: "constructor" });
 
-  if (thisEnvFn.isClassProperty() || thisEnvFn.isClassPrivateProperty()) {
+  if (isClassFieldPath(thisEnvFn)) {
     if (arrowParent) {
       thisEnvFn = arrowParent;
     } else if (allowInsertArrow) {

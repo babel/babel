@@ -1,0 +1,6 @@
+{
+  "parserOpts": {
+    "plugins": ["decoratorAutoAccessors"]
+  },
+  "throws": "Unable to transform arrow inside class property"
+}
