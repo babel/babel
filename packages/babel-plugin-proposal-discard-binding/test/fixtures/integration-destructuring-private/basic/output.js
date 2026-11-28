@@ -3,7 +3,7 @@ class C {
   static #p;
   static #x;
   static {
-    var _ref7;
+    var _ref7, _2;
     function f0(x, _ref, _ref2) {
       let {} = _ref;
       let [z,,] = _ref2;
@@ -33,10 +33,7 @@ class C {
     for ({
       valueOf: _2,
       ...rest
-    } in {}) {
-      var _2;
-      ;
-    }
+    } in {});
     [, _ref7] = [0, {
       p: 1,
       q: 2,
