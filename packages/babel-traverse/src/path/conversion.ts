@@ -321,10 +321,11 @@ function hoistFunctionEnvironment(
 
   let scopeInfo = getScopeInformation(fnPath);
   let capturedInParams = false;
+  const inDerivedConstructor = inConstructor && hasSuperClass(thisEnvFn);
 
   if (
     (scopeInfo.thisPaths.length > 0 ||
-      !noNewArrows ||
+      (!noNewArrows && !inDerivedConstructor) ||
       scopeInfo.argumentsPaths.length > 0 ||
       scopeInfo.newTargetPaths.length > 0 ||
       scopeInfo.superProps.length > 0 ||
@@ -332,10 +333,8 @@ function hoistFunctionEnvironment(
     isInParamsOf(fnPath, thisEnvFn)
   ) {
     if (
-      inConstructor &&
-      hasSuperClass(thisEnvFn) &&
+      inDerivedConstructor &&
       (scopeInfo.thisPaths.length > 0 ||
-        !noNewArrows ||
         scopeInfo.superProps.length > 0 ||
         scopeInfo.superCalls.length > 0)
     ) {
@@ -513,7 +512,10 @@ function hoistFunctionEnvironment(
 
   // Convert all "this" references in the arrow to point at the alias.
   let thisBinding: string | null;
-  if (thisPaths.length > 0 || !noNewArrows) {
+  if (
+    thisPaths.length > 0 ||
+    (!noNewArrows && !(capturedInParams && inDerivedConstructor))
+  ) {
     thisBinding = getThisBinding(thisEnvFn, inConstructor);
 
     if (
