@@ -1,6 +1,6 @@
 import type { Position } from "../../util/location.ts";
 import ScopeHandler, { NameType, Scope } from "../../util/scope.ts";
-import { BindingFlag, ScopeFlag } from "../../util/scopeflags.ts";
+import { BindingFlag, type ScopeFlag } from "../../util/scopeflags.ts";
 import type * as N from "../../types.ts";
 import { Errors } from "../../parse-error.ts";
 
