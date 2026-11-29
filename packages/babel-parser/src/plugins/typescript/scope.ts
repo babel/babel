@@ -17,6 +17,7 @@ const enum TsNameType {
   // We need to track them anyway, to avoid "X is not defined" errors
   // when exporting them.
   ExportOnlyBindings = 1 << 4,
+  Imports = 1 << 5,
 }
 
 class TypeScriptScope extends Scope {
@@ -27,59 +28,24 @@ class TypeScriptScope extends Scope {
 // explanation of how typescript handles scope.
 
 export default class TypeScriptScopeHandler extends ScopeHandler<TypeScriptScope> {
-  importsStack: Set<string>[] = [];
-
   createScope(flags: ScopeFlag): TypeScriptScope {
-    this.importsStack.push(new Set()); // Always keep the top-level scope for export checks.
-
     return new TypeScriptScope(flags);
-  }
-
-  enter(flags: ScopeFlag): void {
-    if (flags === ScopeFlag.TS_MODULE) {
-      this.importsStack.push(new Set());
-    }
-
-    super.enter(flags);
-  }
-
-  exit() {
-    const flags = super.exit();
-
-    if (flags === ScopeFlag.TS_MODULE) {
-      this.importsStack.pop();
-    }
-
-    return flags;
-  }
-
-  hasImport(name: string, allowShadow?: boolean) {
-    const len = this.importsStack.length;
-    if (this.importsStack[len - 1].has(name)) {
-      return true;
-    }
-    if (!allowShadow && len > 1) {
-      for (let i = 0; i < len - 1; i++) {
-        if (this.importsStack[i].has(name)) return true;
-      }
-    }
-    return false;
   }
 
   declareName(name: string, bindingType: BindingFlag, loc: Position) {
     const scope = this.currentScope();
+    let type = scope.tsNames.get(name) || 0;
+
     if (bindingType & BindingFlag.FLAG_TS_IMPORT) {
-      if (this.hasImport(name, true)) {
+      if (type & TsNameType.Imports) {
         this.parser.raise(Errors.VarRedeclaration, loc, {
           identifierName: name,
         });
       }
-      this.importsStack[this.importsStack.length - 1].add(name);
+      scope.tsNames.set(name, type | TsNameType.Imports);
       this.maybeExportDefined(scope, name);
       return;
     }
-
-    let type = scope.tsNames.get(name) || 0;
 
     if (bindingType & BindingFlag.FLAG_TS_EXPORT_ONLY) {
       this.maybeExportDefined(scope, name);
@@ -147,15 +113,13 @@ export default class TypeScriptScopeHandler extends ScopeHandler<TypeScriptScope
   checkLocalExport(id: N.Identifier) {
     const { name } = id;
 
-    if (this.hasImport(name)) return;
-
     const len = this.scopeStack.length;
     for (let i = len - 1; i >= 0; i--) {
       const scope = this.scopeStack[i];
       const type = scope.tsNames.get(name)!;
       if (
-        (type & TsNameType.Types) > 0 ||
-        (type & TsNameType.ExportOnlyBindings) > 0
+        type &
+        (TsNameType.Types | TsNameType.ExportOnlyBindings | TsNameType.Imports)
       ) {
         return;
       }
