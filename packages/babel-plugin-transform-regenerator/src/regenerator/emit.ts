@@ -1096,17 +1096,8 @@ export class Emitter {
 
     switch (path.type) {
       case "MemberExpression":
-        if (
-          path.node.computed &&
-          meta.containsLeap(
-            (path as NodePath<t.MemberExpression>).node.property,
-          )
-        ) {
-          return finish(
-            self.explodeMemberExpressionReference(
-              path as NodePath<t.MemberExpression>,
-            ),
-          );
+        if (path.node.computed && meta.containsLeap(path.node.property)) {
+          return finish(self.explodeMemberExpressionReference(path));
         }
         return finish(
           t.memberExpression(
