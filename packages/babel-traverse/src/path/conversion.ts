@@ -256,6 +256,18 @@ const getSuperCallsVisitor = environmentVisitor<{
   },
 });
 
+function isClassFieldPath(
+  path: NodePath,
+): path is NodePath<
+  t.ClassProperty | t.ClassPrivateProperty | t.ClassAccessorProperty
+> {
+  return (
+    path.isClassProperty() ||
+    path.isClassPrivateProperty() ||
+    path.isClassAccessorProperty()
+  );
+}
+
 /**
  * Given a function, traverse its contents, and if there are references to "this", "arguments", "super",
  * or "new.target", ensure that these references reference the parent environment around this function.
@@ -272,7 +284,10 @@ function hoistFunctionEnvironment(
   allowInsertArrowWithRest: boolean | void = true,
 ): { thisBinding: string; fnPath: NodePath<t.Function> } {
   let arrowParent;
+  let child: NodePath = fnPath;
   let thisEnvFn: NodePath<t.Function> = fnPath.findParent(p => {
+    const fromValue = child.key === "value";
+    child = p;
     if (p.isArrowFunctionExpression()) {
       arrowParent ??= p;
       return false;
@@ -280,13 +295,13 @@ function hoistFunctionEnvironment(
     return (
       p.isFunction() ||
       p.isProgram() ||
-      p.isClassProperty({ static: false }) ||
-      p.isClassPrivateProperty({ static: false })
+      (isClassFieldPath(p) && fromValue) ||
+      p.isStaticBlock()
     );
   }) as NodePath<t.Function>;
   const inConstructor = thisEnvFn.isClassMethod({ kind: "constructor" });
 
-  if (thisEnvFn.isClassProperty() || thisEnvFn.isClassPrivateProperty()) {
+  if (isClassFieldPath(thisEnvFn)) {
     if (arrowParent) {
       thisEnvFn = arrowParent;
     } else if (allowInsertArrow) {
@@ -302,7 +317,10 @@ function hoistFunctionEnvironment(
       );
       thisEnvFn = fnPath.get("callee") as NodePath<t.ArrowFunctionExpression>;
       fnPath = thisEnvFn.get("body") as NodePath<t.FunctionExpression>;
-    } else {
+    } else if (
+      !noNewArrows ||
+      Object.values(getScopeInformation(fnPath)).some(paths => paths.length)
+    ) {
       throw fnPath.buildCodeFrameError(
         "Unable to transform arrow inside class property",
       );
