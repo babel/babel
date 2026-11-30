@@ -41,7 +41,7 @@ export default declare(api => {
     if (path.isIdentifier({ name })) return true;
     let found = false;
     path.traverse({
-      ReferencedIdentifier(p) {
+      Identifier(p) {
         if (p.node.name === name) {
           found = true;
           p.stop();
@@ -83,6 +83,8 @@ export default declare(api => {
 
       for (const [name, binding] of Object.entries(path.scope.bindings)) {
         if (binding.kind !== "let" && binding.kind !== "const") continue;
+        if (binding.kind === "const" && binding.constantViolations.length)
+          continue;
         if (
           binding.referencePaths.some(inHoistedFn) ||
           binding.constantViolations.some(inHoistedFn)
