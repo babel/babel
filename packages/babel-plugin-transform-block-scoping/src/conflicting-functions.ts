@@ -1,4 +1,10 @@
-import type { NodePath, Scope, Visitor, PluginPass } from "@babel/core";
+import type {
+  NodePath,
+  Scope,
+  Visitor,
+  VisitorBase,
+  PluginPass,
+} from "@babel/core";
 import { types as t } from "@babel/core";
 
 // Once a let/const becomes a var, a function declared with the same name in a
@@ -34,25 +40,23 @@ interface WalkState {
   missingScope: boolean;
 }
 
-// The walk does not enter expressions and declarations.
-const boundaryTypes = new Set<string>([
-  ...t.FLIPPED_ALIAS_KEYS.Expression,
-  ...t.FLIPPED_ALIAS_KEYS.Declaration,
+// The statements that can contain other statements.
+const compoundStatementTypes = new Set<string>([
+  "BlockStatement",
+  "DoWhileStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "ForStatement",
+  "IfStatement",
+  "LabeledStatement",
+  "SwitchStatement",
+  "TryStatement",
+  "WhileStatement",
+  "WithStatement",
 ]);
 
-// Whether this statement can contain other statements.
 function isCompoundStatement(statement: t.Statement) {
-  switch (statement.type) {
-    case "ExpressionStatement":
-    case "ReturnStatement":
-    case "ThrowStatement":
-    case "BreakStatement":
-    case "ContinueStatement":
-    case "EmptyStatement":
-    case "DebuggerStatement":
-      return false;
-  }
-  return !boundaryTypes.has(statement.type);
+  return compoundStatementTypes.has(statement.type);
 }
 
 function collectHoistedBindings(path: NodePath, state: WalkState) {
@@ -80,15 +84,8 @@ function visitBlock(
 }
 
 // Visits the statements only, skipping the keys that can only contain
-// expressions. The paths already have a scope from the initial crawl or from
-// the main traversal, so it is not computed again.
-const nestedFunctionsVisitor: Visitor<WalkState> = {
-  noScope: true,
-  "Expression|Declaration|ExpressionStatement|ReturnStatement|ThrowStatement|BreakStatement|ContinueStatement"(
-    path,
-  ) {
-    path.skip();
-  },
+// expressions.
+const statementsVisitor: VisitorBase<WalkState> = {
   BlockStatement: visitBlock,
   StaticBlock: visitBlock,
   SwitchStatement(path, state) {
@@ -118,10 +115,25 @@ const nestedFunctionsVisitor: Visitor<WalkState> = {
   },
 };
 
+// The walk does not enter expressions and the other statements.
+const skippedTypes = [
+  ...t.FLIPPED_ALIAS_KEYS.Expression,
+  ...t.FLIPPED_ALIAS_KEYS.Statement,
+].filter(type => !compoundStatementTypes.has(type));
+statementsVisitor[skippedTypes.join("|") as `${string}|${string}`] = path => {
+  path.skip();
+};
+
+// The paths already have a scope from the initial crawl or from the main
+// traversal, so it is not computed again.
+const nestedFunctionsVisitor: Visitor<WalkState> = {
+  ...statementsVisitor,
+  noScope: true,
+};
+
 // The same visitor, for when some paths do not have a scope yet.
 const scopedNestedFunctionsVisitor: Visitor<WalkState> = {
-  ...nestedFunctionsVisitor,
-  noScope: false,
+  ...statementsVisitor,
 };
 
 function collectNestedFunctions(path: NodePath, scope: Scope) {
@@ -230,15 +242,10 @@ function walkStatements(
 // The closest function, program or expression that contains `path`, without
 // going through another expression or declaration.
 function getStatementsRoot(path: NodePath) {
-  let root = path;
-  while (
-    root.parentPath &&
-    root.node.type !== "Program" &&
-    !boundaryTypes.has(root.node.type)
-  ) {
-    root = root.parentPath;
-  }
-  return root;
+  return path.find(
+    p =>
+      !p.parentPath || p.isProgram() || p.isExpression() || p.isDeclaration(),
+  )!;
 }
 
 // The statements that were walked, by their root node.
