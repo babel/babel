@@ -69,6 +69,9 @@ export default declare((api, options: Options) => {
   const enumerableModuleMeta =
     api.assumption("enumerableModuleMeta") ?? options.loose;
 
+  const getGlobal = (browserGlobals: Record<string, string>, name: string) =>
+    Object.hasOwn(browserGlobals, name) ? browserGlobals[name] : undefined;
+
   /**
    * Build the assignment statements that initialize the UMD global.
    */
@@ -88,7 +91,7 @@ export default declare((api, options: Options) => {
     let initAssignments = [];
 
     if (exactGlobals) {
-      const globalName = browserGlobals[moduleNameOrBasename];
+      const globalName = getGlobal(browserGlobals, moduleNameOrBasename);
 
       if (globalName) {
         initAssignments = [];
@@ -131,7 +134,7 @@ export default declare((api, options: Options) => {
   ) {
     let memberExpression: t.MemberExpression;
     if (exactGlobals) {
-      const globalRef = browserGlobals[source];
+      const globalRef = getGlobal(browserGlobals, source);
       if (globalRef) {
         memberExpression = globalRef
           .split(".")
@@ -148,7 +151,7 @@ export default declare((api, options: Options) => {
       }
     } else {
       const requireName = basename(source, extname(source));
-      const globalName = browserGlobals[requireName] || requireName;
+      const globalName = getGlobal(browserGlobals, requireName) || requireName;
       memberExpression = t.memberExpression(
         t.identifier("global"),
         t.identifier(t.toIdentifier(globalName)),
