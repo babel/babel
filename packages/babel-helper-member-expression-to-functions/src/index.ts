@@ -237,6 +237,10 @@ const handler = {
       const parentIsCall =
         parentPath.isCallExpression({ callee: node }) ||
         parentPath.isTaggedTemplateExpression({ tag: node });
+      // Only `a?.#b = c` assigns to the member: `c = a?.#b` reads it
+      const parentIsAssignment = parentPath.isAssignmentExpression({
+        left: node,
+      });
       startingOptional.replaceWith(toNonOptional(startingOptional, baseRef));
       if (isOptionalCall(parent)) {
         if (parent.optional) {
@@ -250,7 +254,7 @@ const handler = {
         member.replaceWith(this.boundGet(member));
       } else if (parentPath.isUnaryExpression({ operator: "delete" })) {
         parentPath.replaceWith(this.delete(member));
-      } else if (parentPath.isAssignmentExpression()) {
+      } else if (parentIsAssignment) {
         // `a?.#b = c` to `(a == null ? void 0 : a.#b = c)`
         handleAssignment(this, member, parentPath);
       } else {
