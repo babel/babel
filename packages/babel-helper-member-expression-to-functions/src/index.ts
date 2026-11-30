@@ -4,27 +4,20 @@ import {
   arrowFunctionExpression,
   assignmentExpression,
   binaryExpression,
-  booleanLiteral,
-  buildUndefinedNode,
   callExpression,
   cloneNode,
-  conditionalExpression,
-  identifier,
-  isMemberExpression,
-  isOptionalCallExpression,
-  isOptionalMemberExpression,
   isUpdateExpression,
   logicalExpression,
-  memberExpression,
-  nullLiteral,
-  optionalCallExpression,
-  optionalMemberExpression,
   sequenceExpression,
   updateExpression,
 } from "@babel/types";
 import type * as t from "@babel/types";
+import {
+  findOptionalChainRoot,
+  findOutermostTransparentParent,
+  transformOptionalChain,
+} from "@babel/helper-optional-chaining";
 import { isTransparentExprWrapper } from "@babel/helper-skip-transparent-expression-wrappers";
-import { willPathCastToBoolean } from "./util.ts";
 
 class AssignmentMemoiser {
   private _map: WeakMap<t.Expression, { count: number; value: t.Identifier }>;
@@ -54,37 +47,6 @@ class AssignmentMemoiser {
   set(key: t.Expression, value: t.Identifier, count: number) {
     return this._map.set(key, { count, value });
   }
-}
-
-function toNonOptional(
-  path: NodePath<t.Expression>,
-  base: t.Expression,
-): t.Expression {
-  const { node } = path;
-  if (isOptionalMemberExpression(node)) {
-    return memberExpression(base, node.property, node.computed);
-  }
-
-  if (path.isOptionalCallExpression()) {
-    const callee = path.get("callee");
-    if (path.node.optional && callee.isOptionalMemberExpression()) {
-      // object must be a conditional expression because the optional private access in object has been transformed
-      const object = callee.node.object as t.ConditionalExpression;
-      const context = path.scope.maybeGenerateMemoised(object)!;
-      callee
-        .get("object")
-        .replaceWith(assignmentExpression("=", context, object));
-
-      return callExpression(memberExpression(base, identifier("call")), [
-        context,
-        ...path.node.arguments,
-      ]);
-    }
-
-    return callExpression(base, path.node.arguments);
-  }
-
-  return path.node;
 }
 
 // Determines if the current path is in a detached tree. This can happen when
@@ -117,255 +79,62 @@ function isInDetachedTree(path: NodePath) {
 
 type Member = NodePath<t.OptionalMemberExpression | t.MemberExpression>;
 
+/**
+ * Return the expression that contains the whole optional chain that `path`
+ * belongs to and that can be moved into a function: in `a.#b?.().c`, the
+ * chain continues after the call, so that `.c` is skipped when `a.#b` is
+ * nullish. The parent of the chain is included when the chain cannot be
+ * separated from it, as in `(a.#b?.().c)()`, `delete a.#b?.().c` and
+ * `a.#b?.().c = 1`.
+ */
+function findOptionalChainContext(
+  path: NodePath<t.OptionalCallExpression>,
+): NodePath<t.Expression> {
+  const chain = findOutermostTransparentParent(
+    findOptionalChainRoot(path),
+  ) as NodePath<t.Expression>;
+  const { parentPath } = chain;
+  if (
+    parentPath.isCallExpression({ callee: chain.node }) ||
+    parentPath.isTaggedTemplateExpression({ tag: chain.node }) ||
+    parentPath.isUnaryExpression({ operator: "delete" }) ||
+    parentPath.isAssignmentExpression({ left: chain.node })
+  ) {
+    return parentPath;
+  }
+  return chain;
+}
+
 const handler = {
   memoise() {
     // noop.
   },
 
   handle(this: HandlerState, member: Member, noDocumentAll: boolean) {
+    // Transforming optional chains and assignments replaces ancestors of the
+    // member, but Babel keeps traversing the old tree. The members in the
+    // replaced tree are handled when the replacement is visited.
+    if (isInDetachedTree(member)) return;
+
     const { node, parent, parentPath, scope } = member;
 
     if (member.isOptionalMemberExpression()) {
-      // Transforming optional chaining requires we replace ancestors.
-      if (isInDetachedTree(member)) return;
-
-      // We're looking for the end of _this_ optional chain, which is actually
-      // the "rightmost" property access of the chain. This is because
-      // everything up to that property access is "optional".
-      //
-      // Let's take the case of `FOO?.BAR.baz?.qux`, with `FOO?.BAR` being our
-      // member. The "end" to most users would be `qux` property access.
-      // Everything up to it could be skipped if it `FOO` were nullish. But
-      // actually, we can consider the `baz` access to be the end. So we're
-      // looking for the nearest optional chain that is `optional: true`.
-      const endPath = member.find(({ node, parent }) => {
-        if (isOptionalMemberExpression(parent)) {
-          // We need to check `parent.object` since we could be inside the
-          // computed expression of a `bad?.[FOO?.BAR]`. In this case, the
-          // endPath is the `FOO?.BAR` member itself.
-          return parent.optional || parent.object !== node;
-        }
-        if (isOptionalCallExpression(parent)) {
-          // Checking `parent.callee` since we could be in the arguments, eg
-          // `bad?.(FOO?.BAR)`.
-          // Also skip `FOO?.BAR` in `FOO?.BAR?.()` since we need to transform the optional call to ensure proper this
-          return (
-            // In FOO?.#BAR?.(), endPath points the optional call expression so we skip FOO?.#BAR
-            (node !== member.node && parent.optional) || parent.callee !== node
-          );
-        }
-        return true;
-      }) as NodePath<t.OptionalMemberExpression>;
-
-      // Replace `function (a, x = a.b?.#c) {}` to `function (a, x = (() => a.b?.#c)() ){}`
-      // so the temporary variable can be injected in correct scope
-      // This can be further optimized to avoid unnecessary IIFE
-      if (scope.path.isPattern()) {
-        endPath.replaceWith(
-          // The injected member will be queued and eventually transformed when visited
-          callExpression(arrowFunctionExpression([], endPath.node), []),
-        );
+      // Lower the `?.` that the private member depends on, so that it becomes
+      // a regular member expression that is handled when the lowered chain is
+      // requeued and visited again. For example, `a?.#b.c?.d` is transformed
+      // to `a == null ? void 0 : a.#b.c?.d`, and then `a.#b` is handled. The
+      // other `?.`s are kept, in case optional chaining is not transformed.
+      if (
+        transformOptionalChain(
+          member,
+          { noDocumentAll, pureGetters: false },
+          { onlyNearestOptional: true },
+        )
+      ) {
         return;
       }
-
-      const willEndPathCastToBoolean = willPathCastToBoolean(endPath);
-
-      const rootParentPath = endPath.parentPath;
-      if (rootParentPath.isUpdateExpression({ argument: node })) {
-        throw member.buildCodeFrameError(`can't handle update expression`);
-      }
-      const isAssignment = rootParentPath.isAssignmentExpression({
-        left: endPath.node,
-      });
-      const isDeleteOperation = rootParentPath.isUnaryExpression({
-        operator: "delete",
-      });
-      if (
-        isDeleteOperation &&
-        endPath.isOptionalMemberExpression() &&
-        endPath.get("property").isPrivateName()
-      ) {
-        // @babel/parser will throw error on `delete obj?.#x`.
-        // This error serves as fallback when `delete obj?.#x` is constructed from babel types
-        throw member.buildCodeFrameError(
-          `can't delete a private class element`,
-        );
-      }
-
-      // Now, we're looking for the start of this optional chain, which is
-      // optional to the left of this member.
-      //
-      // Let's take the case of `foo?.bar?.baz.QUX?.BAM`, with `QUX?.BAM` being
-      // our member. The "start" to most users would be `foo` object access.
-      // But actually, we can consider the `bar` access to be the start. So
-      // we're looking for the nearest optional chain that is `optional: true`,
-      // which is guaranteed to be somewhere in the object/callee tree.
-      let startingOptional: NodePath<t.Expression> = member;
-      for (;;) {
-        if (startingOptional.isOptionalMemberExpression()) {
-          if (startingOptional.node.optional) break;
-          startingOptional = startingOptional.get("object");
-          continue;
-        } else if (startingOptional.isOptionalCallExpression()) {
-          if (startingOptional.node.optional) break;
-          startingOptional = startingOptional.get("callee");
-          continue;
-        }
-        // prevent infinite loop: unreachable if the AST is well-formed
-        throw new Error(
-          `Internal error: unexpected ${startingOptional.node.type}`,
-        );
-      }
-
-      const startingNode = startingOptional.isOptionalMemberExpression()
-        ? startingOptional.node.object
-        : startingOptional.node.callee;
-      const baseNeedsMemoised = scope.maybeGenerateMemoised(startingNode);
-      const baseRef = baseNeedsMemoised ?? startingNode;
-
-      // Compute parentIsOptionalCall before `startingOptional` is replaced
-      // as `node` may refer to `startingOptional.node` before replaced.
-      const parentIsOptionalCall = parentPath.isOptionalCallExpression({
-        callee: node,
-      });
-      // here we use a function to wrap `parentIsOptionalCall` to get type
-      // for parent, do not use it anywhere else
-      // See https://github.com/microsoft/TypeScript/issues/10421
-      const isOptionalCall = (_: t.Node): _ is t.OptionalCallExpression =>
-        parentIsOptionalCall;
-      // if parentIsCall is true, it implies that node.extra.parenthesized is always true
-      const parentIsCall =
-        parentPath.isCallExpression({ callee: node }) ||
-        parentPath.isTaggedTemplateExpression({ tag: node });
-      // Only `a?.#b = c` assigns to the member: `c = a?.#b` reads it
-      const parentIsAssignment = parentPath.isAssignmentExpression({
-        left: node,
-      });
-      startingOptional.replaceWith(toNonOptional(startingOptional, baseRef));
-      if (isOptionalCall(parent)) {
-        if (parent.optional) {
-          parentPath.replaceWith(this.optionalCall(member, parent.arguments));
-        } else {
-          parentPath.replaceWith(this.call(member, parent.arguments));
-        }
-      } else if (parentIsCall) {
-        // `(a?.#b)()` to `(a == null ? void 0 : a.#b.bind(a))()`
-        // `(a?.#b)``  to `(a == null ? void 0 : a.#b.bind(a))``
-        member.replaceWith(this.boundGet(member));
-      } else if (parentPath.isUnaryExpression({ operator: "delete" })) {
-        parentPath.replaceWith(this.delete(member));
-      } else if (parentIsAssignment) {
-        // `a?.#b = c` to `(a == null ? void 0 : a.#b = c)`
-        handleAssignment(this, member, parentPath);
-      } else {
-        member.replaceWith(this.get(member));
-      }
-
-      let regular: t.Expression = member.node;
-      for (let current: NodePath = member; current !== endPath;) {
-        const parentPath = current.parentPath as NodePath<t.Expression>;
-        // skip transforming `Foo.#BAR?.call(FOO)`
-        if (
-          parentPath === endPath &&
-          isOptionalCall(parent) &&
-          parent.optional
-        ) {
-          regular = parentPath.node;
-          break;
-        }
-        regular = toNonOptional(parentPath, regular);
-        current = parentPath;
-      }
-
-      let context: t.Identifier | undefined;
-      const endParentPath = endPath.parentPath as NodePath<t.Expression>;
-      if (
-        isMemberExpression(regular) &&
-        endParentPath.isOptionalCallExpression({
-          callee: endPath.node,
-          optional: true,
-        })
-      ) {
-        const { object } = regular;
-        context = member.scope.maybeGenerateMemoised(object)!;
-        if (context) {
-          regular.object = assignmentExpression(
-            "=",
-            context,
-            // object must not be Super when `context` is an identifier
-            object as t.Expression,
-          );
-        }
-      }
-
-      let replacementPath: NodePath = endPath;
-      if (isDeleteOperation || isAssignment) {
-        replacementPath = endParentPath;
-        regular = endParentPath.node;
-      }
-
-      const baseMemoised = baseNeedsMemoised
-        ? assignmentExpression(
-            "=",
-            // When base needs memoised, the baseRef must be an identifier
-            cloneNode(baseRef as t.Identifier),
-            cloneNode(startingNode),
-          )
-        : cloneNode(baseRef);
-
-      if (willEndPathCastToBoolean) {
-        let nonNullishCheck;
-        if (noDocumentAll) {
-          nonNullishCheck = binaryExpression("!=", baseMemoised, nullLiteral());
-        } else {
-          nonNullishCheck = logicalExpression(
-            "&&",
-            binaryExpression("!==", baseMemoised, nullLiteral()),
-            binaryExpression("!==", cloneNode(baseRef), buildUndefinedNode()),
-          );
-        }
-        replacementPath.replaceWith(
-          logicalExpression("&&", nonNullishCheck, regular),
-        );
-      } else {
-        let nullishCheck;
-        if (noDocumentAll) {
-          nullishCheck = binaryExpression("==", baseMemoised, nullLiteral());
-        } else {
-          nullishCheck = logicalExpression(
-            "||",
-            binaryExpression("===", baseMemoised, nullLiteral()),
-            binaryExpression("===", cloneNode(baseRef), buildUndefinedNode()),
-          );
-        }
-
-        replacementPath.replaceWith(
-          conditionalExpression(
-            nullishCheck,
-            isDeleteOperation ? booleanLiteral(true) : buildUndefinedNode(),
-            regular,
-          ),
-        );
-      }
-
-      // context and isDeleteOperation can not be both truthy
-      if (context) {
-        const endParent = endParentPath.node as t.OptionalCallExpression;
-        endParentPath.replaceWith(
-          optionalCallExpression(
-            optionalMemberExpression(
-              endParent.callee,
-              identifier("call"),
-              false,
-              true,
-            ),
-            [cloneNode(context), ...endParent.arguments],
-            false,
-          ),
-        );
-      }
-
-      return;
+      // Malformed AST: there was an OptionalMemberExpression node with no
+      // actual optional elements. Handle it as a regular member expression.
     }
 
     // MEMBER++   ->   _set(MEMBER, (ref = _get(MEMBER), ref2 = ref++, ref)), ref2
@@ -452,12 +221,10 @@ const handler = {
       // so the temporary variable can be injected in correct scope
       // This can be further optimized to avoid unnecessary IIFE
       if (scope.path.isPattern()) {
-        calleeParentPath.replaceWith(
+        const wrapped = findOptionalChainContext(calleeParentPath);
+        wrapped.replaceWith(
           // The injected member will be queued and eventually transformed when visited
-          callExpression(
-            arrowFunctionExpression([], calleeParentPath.node),
-            [],
-          ),
+          callExpression(arrowFunctionExpression([], wrapped.node), []),
         );
         return;
       }

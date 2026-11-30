@@ -1,0 +1,4 @@
+{
+  "plugins": ["transform-optional-chaining", "transform-class-properties"],
+  "externalHelpers": false
+}
