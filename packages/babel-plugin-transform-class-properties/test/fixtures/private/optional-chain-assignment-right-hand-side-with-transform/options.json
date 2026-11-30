@@ -1,3 +1,4 @@
 {
-  "plugins": ["transform-optional-chaining", "transform-class-properties"]
+  "plugins": ["transform-optional-chaining", "transform-class-properties"],
+  "minNodeVersion": "15.0.0"
 }
