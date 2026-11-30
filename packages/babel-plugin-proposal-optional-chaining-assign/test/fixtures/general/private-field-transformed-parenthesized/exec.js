@@ -19,7 +19,8 @@ class A {
 
 let a = new A();
 expect(A.add(a, a)).toBe(5);
-expect(A.add(a, null)).toBe(5);
+// `(o?.#x) += 4` throws when `o` is nullish, like `(o?.x) += 4`
+expect(() => A.add(a, null)).toThrow(TypeError);
 a = new A();
 expect(A.assign(a, a)).toBe(4);
 a = new A();
