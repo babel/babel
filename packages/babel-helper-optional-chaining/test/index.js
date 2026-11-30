@@ -1,4 +1,4 @@
-import { willPathCastToBoolean } from "../lib/util.js";
+import { willPathCastToBoolean } from "../lib/index.js";
 import { parseSync, traverse } from "@babel/core";
 
 function getPath(input, parserOpts) {

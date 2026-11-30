@@ -4,6 +4,7 @@ class Foo {
     return this;
   }
   static test() {
+    var _o$Foo;
     const o = {
       Foo: Foo
     };
@@ -18,19 +19,19 @@ class Foo {
     function fnDeep() {
       return deep;
     }
-    function f(o, r = (_o$Foo => o === null || o === void 0 ? void 0 : babelHelpers.assertClassBrand(Foo, _o$Foo = o.Foo, _m)._.call(_o$Foo))()) {
+    function f(o, r = o === null || o === void 0 ? void 0 : babelHelpers.assertClassBrand(Foo, _o$Foo = o.Foo, _m)._.call(_o$Foo)) {
       return r;
     }
-    function g(o, r = (() => o === null || o === void 0 ? void 0 : babelHelpers.assertClassBrand(Foo, babelHelpers.assertClassBrand(Foo, o.Foo, _self)._.getSelf(), _m)._)()?.()) {
+    function g(o, r = o === null || o === void 0 ? void 0 : (_babelHelpers$assertC => babelHelpers.assertClassBrand(Foo, _babelHelpers$assertC = babelHelpers.assertClassBrand(Foo, o.Foo, _self)._.getSelf(), _m)._?.call(_babelHelpers$assertC))()) {
       return r;
     }
     function h(fnDeep, r = (_fnDeep$very$o$Foo => (_fnDeep$very$o$Foo = fnDeep?.().very.o?.Foo) === null || _fnDeep$very$o$Foo === void 0 ? void 0 : babelHelpers.assertClassBrand(Foo, _fnDeep$very$o$Foo, _m)._.call(_fnDeep$very$o$Foo))()) {
       return r;
     }
-    function i(fn, r = ((_getSelf, _getSelf$self) => (_getSelf = (() => fn === null || fn === void 0 ? void 0 : babelHelpers.assertClassBrand(Foo, fn().Foo, _self)._)()?.getSelf()) === null || _getSelf === void 0 ? void 0 : babelHelpers.assertClassBrand(Foo, _getSelf$self = _getSelf.self, _m)._.call(_getSelf$self))()) {
+    function i(fn, r = fn === null || fn === void 0 ? void 0 : ((_getSelf, _getSelf$self) => (_getSelf = babelHelpers.assertClassBrand(Foo, fn().Foo, _self)._?.getSelf()) === null || _getSelf === void 0 ? void 0 : babelHelpers.assertClassBrand(Foo, _getSelf$self = _getSelf.self, _m)._.call(_getSelf$self))()) {
       return r;
     }
-    function j(fn, r = (_babelHelpers$assertC => babelHelpers.assertClassBrand(Foo, _babelHelpers$assertC = babelHelpers.assertClassBrand(Foo, fn().Foo, _self)._.getSelf().self, _m)._?.call(_babelHelpers$assertC))()) {
+    function j(fn, r = (_babelHelpers$assertC2 => babelHelpers.assertClassBrand(Foo, _babelHelpers$assertC2 = babelHelpers.assertClassBrand(Foo, fn().Foo, _self)._.getSelf().self, _m)._?.call(_babelHelpers$assertC2))()) {
       return r;
     }
     f(o);

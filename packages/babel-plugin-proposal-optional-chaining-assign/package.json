@@ -17,10 +17,10 @@
     "babel-plugin"
   ],
   "dependencies": {
+    "@babel/helper-optional-chaining": "workspace:^",
     "@babel/helper-plugin-utils": "workspace:^",
     "@babel/helper-skip-transparent-expression-wrappers": "workspace:^",
-    "@babel/plugin-syntax-optional-chaining-assign": "workspace:^",
-    "@babel/plugin-transform-optional-chaining": "workspace:^"
+    "@babel/plugin-syntax-optional-chaining-assign": "workspace:^"
   },
   "peerDependencies": {
     "@babel/core": "^8.0.0"
