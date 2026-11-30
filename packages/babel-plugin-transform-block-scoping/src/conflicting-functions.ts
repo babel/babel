@@ -20,6 +20,11 @@ import { types as t } from "@babel/core";
 //
 // Hoisted bindings are function declarations, or the vars that
 // @babel/plugin-transform-block-scoped-functions replaced them with.
+//
+// The walk does not enter expressions, but
+// @babel/plugin-proposal-do-expressions can move the statements of a do
+// expression to the statements around it after they were walked. The
+// functions in a do expression are checked when it is entered instead.
 
 // A hoisted binding of a nested block.
 interface NestedFunction {
@@ -176,10 +181,15 @@ function renameFunction({ scope, name }: NestedFunction) {
   if (scope.getOwnBinding(name)?.kind === "hoisted") scope.rename(name);
 }
 
-// A declaration that was already converted to a var.
-interface Converted {
-  scope: Scope;
-  names: string[];
+// The names of the let/const declarations that were converted to a var, by
+// the block nodes of their scopes: their bindings are now vars.
+type Converted = Map<t.Node, Set<string>>;
+
+function declaresBlockScoped(scope: Scope, name: string, converted: Converted) {
+  return (
+    declaresLetConst(scope, name) ||
+    converted.get(scope.block)?.has(name) === true
+  );
 }
 
 // Whether `root` has statements with nested blocks, where the functions that
@@ -199,7 +209,7 @@ function hasNestedBlocks(root: t.Node) {
 
 function walkStatements(
   root: NodePath,
-  converted: Converted | null,
+  converted: Converted,
 ): NestedFunctions | null {
   if (!hasNestedBlocks(root.node)) return null;
   // Only the body of a function contains statements.
@@ -213,10 +223,8 @@ function walkStatements(
   for (const fn of functions) {
     const { name } = fn;
     const scopes = getEnclosingScopes(fn, root);
-    const conflicts = scopes.some(
-      scope =>
-        declaresLetConst(scope, name) ||
-        (scope === converted?.scope && converted.names.includes(name)),
+    const conflicts = scopes.some(scope =>
+      declaresBlockScoped(scope, name, converted),
     );
     if (conflicts) {
       renameFunction(fn);
@@ -248,16 +256,19 @@ function getStatementsRoot(path: NodePath) {
   )!;
 }
 
-// The statements that were walked, by their root node.
-function getWalkedRoots(
-  state: PluginPass,
-): Map<t.Node, NestedFunctions | null> {
-  let roots = state.get("conflictingFunctions");
-  if (roots === undefined) {
-    roots = new Map();
-    state.set("conflictingFunctions", roots);
+interface ConflictingFunctionsState {
+  // The statements that were walked, by their root node.
+  roots: Map<t.Node, NestedFunctions | null>;
+  converted: Converted;
+}
+
+function getState(state: PluginPass): ConflictingFunctionsState {
+  let data = state.get("conflictingFunctions");
+  if (data === undefined) {
+    data = { roots: new Map(), converted: new Map() };
+    state.set("conflictingFunctions", data);
   }
-  return roots;
+  return data;
 }
 
 // A loop body that is moved to a closure can no longer be reached from the
@@ -267,9 +278,31 @@ export function renameConflictingFunctionsBeforeLoopWrap(
   state: PluginPass,
 ) {
   const root = getStatementsRoot(loop);
-  const roots = getWalkedRoots(state);
+  const { roots, converted } = getState(state);
   if (!roots.has(root.node)) {
-    roots.set(root.node, walkStatements(root, null));
+    roots.set(root.node, walkStatements(root, converted));
+  }
+}
+
+// The statements of a do expression can be moved to the statements around it
+// (when it contains a return statement), into the scopes up to the closest
+// function or program: check its functions against the let/const
+// declarations there, and walk the statements around it again the next time.
+export function renameConflictingFunctionsInDoExpression(
+  path: NodePath<t.DoExpression>,
+  state: PluginPass,
+) {
+  const { roots, converted } = getState(state);
+  roots.delete(getStatementsRoot(path.parentPath).node);
+
+  for (const fn of collectNestedFunctions(path, path.scope)) {
+    for (let scope = fn.scope.parent; scope; scope = scope.parent) {
+      if (declaresBlockScoped(scope, fn.name, converted)) {
+        renameFunction(fn);
+        break;
+      }
+      if (scope.path.isFunctionParent() || scope.path.isProgram()) break;
+    }
   }
 }
 
@@ -281,10 +314,17 @@ export function renameConflictingFunctions(
   state: PluginPass,
 ) {
   const root = getStatementsRoot(scope.path);
-  const roots = getWalkedRoots(state);
+  const { roots, converted } = getState(state);
+  let convertedNames = converted.get(scope.block);
+  if (convertedNames === undefined) {
+    convertedNames = new Set();
+    converted.set(scope.block, convertedNames);
+  }
+  for (const name of names) convertedNames.add(name);
+
   const nestedFunctions = roots.get(root.node);
   if (nestedFunctions === undefined) {
-    roots.set(root.node, walkStatements(root, { scope, names }));
+    roots.set(root.node, walkStatements(root, converted));
     return;
   }
 

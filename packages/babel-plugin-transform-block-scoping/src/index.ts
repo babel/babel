@@ -14,6 +14,7 @@ import { validateUsage } from "./validation.ts";
 import {
   renameConflictingFunctions,
   renameConflictingFunctionsBeforeLoopWrap,
+  renameConflictingFunctionsInDoExpression,
 } from "./conflicting-functions.ts";
 
 export interface Options {
@@ -205,6 +206,13 @@ export default declare((api, opts: Options) => {
 
       VariableDeclaration(path, state) {
         transformBlockScopedVariable(path, state, tdzEnabled);
+      },
+
+      DoExpression(path, state) {
+        // Async do expressions are always moved to a function.
+        if (!path.node.async) {
+          renameConflictingFunctionsInDoExpression(path, state);
+        }
       },
 
       // Class declarations are block-scoped: if there is
