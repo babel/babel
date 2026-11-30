@@ -317,10 +317,7 @@ function hoistFunctionEnvironment(
       );
       thisEnvFn = fnPath.get("callee") as NodePath<t.ArrowFunctionExpression>;
       fnPath = thisEnvFn.get("body") as NodePath<t.FunctionExpression>;
-    } else if (
-      !noNewArrows ||
-      Object.values(getScopeInformation(fnPath)).some(paths => paths.length)
-    ) {
+    } else if (!noNewArrows || usesEnvironment(getScopeInformation(fnPath))) {
       throw fnPath.buildCodeFrameError(
         "Unable to transform arrow inside class property",
       );
@@ -824,6 +821,16 @@ const getScopeInformationVisitor = environmentVisitor<ScopeInfo>({
     newTargetPaths.push(child);
   },
 });
+
+function usesEnvironment(info: ReturnType<typeof getScopeInformation>) {
+  return (
+    info.thisPaths.length > 0 ||
+    info.argumentsPaths.length > 0 ||
+    info.newTargetPaths.length > 0 ||
+    info.superProps.length > 0 ||
+    info.superCalls.length > 0
+  );
+}
 
 function getScopeInformation(fnPath: NodePath) {
   const thisPaths: ScopeInfo["thisPaths"] = [];
