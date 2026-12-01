@@ -256,7 +256,7 @@ export function OptionalPartialCallExpression(
   this.print(node.callee, !node.optional);
 
   if (node.optional) {
-    this.token("?.", true);
+    this.token("?.");
     _resetInnerComments.call(this, node);
   }
 
