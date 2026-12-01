@@ -28,9 +28,7 @@ System.register(["foo", "foo-bar", "./directory/foo-bar"], function (_export, _c
       var _exportObj = {
         __proto__: null
       };
-      if ({}.hasOwnProperty.call(_foo, "default")) {
-        _exportObj.foo = foo;
-      }
+      if ({}.hasOwnProperty.call(_foo, "default")) _exportObj.foo = foo;
       _publishChanges(_exportObj);
     }, function (_fooBar) {}, function (_directoryFooBar) {}],
     execute: function () {

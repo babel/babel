@@ -32,7 +32,8 @@ describe("systemjs exec", function () {
       return value;
     });
     source({ default: "a", count: 1 });
-    star({ after: 9, before: 8, extra: 7 });
+    star({ after: 9, before: 8, direct: 9, extra: 7 });
+    source({ default: "a", count: 1 });
     execute();
     expect(exports).toEqual({
       before: 1,
@@ -43,7 +44,7 @@ describe("systemjs exec", function () {
       extra: 7,
     });
     source({ default: "b", count: 2 });
-    star({ after: 99, before: 88, extra: 77 });
+    star({ after: 99, before: 88, direct: 99, extra: 77 });
     expect(exports).toEqual({
       before: 2,
       after: 2,

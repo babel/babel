@@ -28,9 +28,7 @@ System.register(["dep"], function (_export, _context) {
       for (var _key in _dep) {
         if (_key !== "default" && _key !== "__esModule") _exportObj[_key] = _dep[_key];
       }
-      if ({}.hasOwnProperty.call(_dep, "value")) {
-        _exportObj.default = value;
-      }
+      if ({}.hasOwnProperty.call(_dep, "value")) _exportObj.default = value;
       _publishChanges(_exportObj);
     }],
     execute: function () {}

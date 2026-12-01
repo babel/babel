@@ -22,7 +22,7 @@ const buildTemplate = template.statement(`
 
 const buildExportAll = template.statement(`
   for (var KEY in TARGET) {
-    SKIP_EXPLICIT;
+    SKIP_FORWARDED;
     if (KEY !== "default" && KEY !== "__esModule") EXPORT_OBJ[KEY] = TARGET[KEY];
   }
 `);
@@ -105,7 +105,7 @@ function constructExportCall(
   exportValues: t.Expression[],
   exportStarTarget: t.Identifier | null,
   stringSpecifiers: Set<string>,
-  explicitNames?: t.Identifier,
+  forwardedNames?: string,
   live?: { target: string; keys: Map<string, string> },
 ) {
   const statements = [];
@@ -158,12 +158,12 @@ function constructExportCall(
       statements.push(
         buildExportAll({
           KEY: key,
-          SKIP_EXPLICIT: explicitNames
+          SKIP_FORWARDED: forwardedNames
             ? t.ifStatement(
                 t.binaryExpression(
                   "in",
                   t.cloneNode(key),
-                  t.cloneNode(explicitNames),
+                  t.identifier(forwardedNames),
                 ),
                 t.continueStatement(),
               )
@@ -174,39 +174,30 @@ function constructExportCall(
       );
     }
 
-    function assign(i: number) {
+    for (let i = 0; i < exportNames.length; i++) {
       const name = exportNames[i];
       const computed = stringSpecifiers.has(name);
-      const key = computed ? t.stringLiteral(name) : t.identifier(name);
-      return t.expressionStatement(
+      const exportNameNode = computed
+        ? t.stringLiteral(name)
+        : t.identifier(name);
+      const assignment = t.expressionStatement(
         t.assignmentExpression(
           "=",
-          t.memberExpression(t.identifier(exportObj), key, computed),
+          t.memberExpression(t.identifier(exportObj), exportNameNode, computed),
           exportValues[i],
         ),
       );
-    }
-
-    for (let i = 0; i < exportNames.length;) {
-      const key = live?.keys.get(exportNames[i]);
-      const first = assign(i++);
-      if (!live || key === undefined) {
-        statements.push(first);
-        continue;
-      }
-      // Adjacent aliases share an existence check without reordering reads from the dependency.
-      const aliases = [first];
-      while (i < exportNames.length && live.keys.get(exportNames[i]) === key) {
-        aliases.push(assign(i++));
-      }
+      const key = live?.keys.get(name);
       statements.push(
-        t.ifStatement(
-          template.expression("({}).hasOwnProperty.call(TARGET, KEY)")({
-            TARGET: live.target,
-            KEY: t.stringLiteral(key),
-          }),
-          t.blockStatement(aliases),
-        ),
+        live && key !== undefined
+          ? t.ifStatement(
+              template.expression("({}).hasOwnProperty.call(TARGET, KEY)")({
+                TARGET: live.target,
+                KEY: t.stringLiteral(key),
+              }),
+              assignment,
+            )
+          : assignment,
       );
     }
 
@@ -325,7 +316,6 @@ export default declare<PluginState, Options>((api, options: Options) => {
           const exportMap: Record<string, string[]> = Object.create(null);
           const modules: ModuleMetadata[] = [];
           const importedValues = new Set<string>();
-          const explicitExports = new Set<string>();
           let hasStar = false;
 
           const beforeBody = [];
@@ -337,7 +327,6 @@ export default declare<PluginState, Options>((api, options: Options) => {
           function addExportName(key: string, val: string) {
             exportMap[key] = exportMap[key] || [];
             exportMap[key].push(val);
-            explicitExports.add(val);
           }
 
           function pushModule(
@@ -521,12 +510,6 @@ export default declare<PluginState, Options>((api, options: Options) => {
                       );
                     }
                     for (const specifier of specifiers) {
-                      explicitExports.add(
-                        getExportSpecifierName(
-                          specifier.exported,
-                          stringSpecifiers,
-                        ),
-                      );
                       if (
                         t.isExportNamespaceSpecifier(specifier) &&
                         specifier.exportsFilter
@@ -575,34 +558,42 @@ export default declare<PluginState, Options>((api, options: Options) => {
             }
           }
 
-          // Star exports must never take precedence over an explicit name, regardless of setter order.
-          let explicitNames: t.Identifier | undefined;
-          explicitExports.delete("default");
-          explicitExports.delete("__esModule");
-          if (hasStar && explicitExports.size) {
-            const hasProto = explicitExports.delete(protoKey);
-            explicitNames = scope.generateUidIdentifier("explicitNames");
+          // A star setter must not overwrite an explicit name cached by a live setter.
+          const forwarded = new Set<string>();
+          if (hasStar) {
+            for (const { imports, exports } of modules) {
+              const aliases = imports.flatMap(({ local }) =>
+                importedValues.has(local.name)
+                  ? (exportMap[local.name] ?? [])
+                  : [],
+              );
+              if (!aliases.length) continue;
+              for (const alias of aliases) forwarded.add(alias);
+              for (const node of exports) {
+                if (!t.isExportAllDeclaration(node)) {
+                  forwarded.add(
+                    getExportSpecifierName(node.exported, stringSpecifiers),
+                  );
+                }
+              }
+            }
+            forwarded.delete("default");
+            forwarded.delete("__esModule");
+          }
+          const forwardedNames = forwarded.size
+            ? scope.generateUid("forwardedNames")
+            : undefined;
+          if (forwardedNames) {
             beforeBody.push(
-              t.variableDeclaration("var", [
-                t.variableDeclarator(
-                  t.cloneNode(explicitNames),
-                  t.objectExpression([
-                    t.objectProperty(t.identifier(protoKey), t.nullLiteral()),
-                    ...Array.from(explicitExports, name =>
-                      t.objectProperty(
-                        t.stringLiteral(name),
-                        t.numericLiteral(1),
-                      ),
-                    ),
-                  ]),
-                ),
-              ]),
+              template.statement("var NAMES = { __proto__: null };")({
+                NAMES: forwardedNames,
+              }),
             );
-            if (hasProto) {
-              // An assignment to a null-prototype object also works in ES5.
+            for (const name of forwarded) {
               beforeBody.push(
-                template.statement("NAMES.__proto__ = 1;")({
-                  NAMES: explicitNames.name,
+                template.statement("NAMES[KEY] = 1;")({
+                  NAMES: forwardedNames,
+                  KEY: t.stringLiteral(name),
                 }),
               );
             }
@@ -722,7 +713,7 @@ export default declare<PluginState, Options>((api, options: Options) => {
                   exportValues,
                   hasExportStar ? t.identifier(target) : null,
                   stringSpecifiers,
-                  explicitNames,
+                  forwardedNames,
                   live,
                 ),
               );
