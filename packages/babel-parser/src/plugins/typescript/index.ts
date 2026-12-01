@@ -2179,11 +2179,16 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       return this.finishNode(node, "TSEnumBody");
     }
 
-    tsParseModuleBlock(isGlobal: boolean): N.TSModuleBlock {
+    tsParseModuleBlock(flags: ScopeFlag): N.TSModuleBlock {
       const node = this.startNode<N.TSModuleBlock>();
-      if (!isGlobal) {
-        this.scope.enter(ScopeFlag.OTHER);
+      const { scopeStack } = this.scope;
+      if (
+        flags & ScopeFlag.TS_GLOBAL ||
+        scopeStack[scopeStack.length - 1].flags & ScopeFlag.TS_DEFER_EXPORTS
+      ) {
+        flags |= ScopeFlag.TS_DEFER_EXPORTS;
       }
+      this.scope.enter(flags);
 
       this.expect(tt.braceL);
       // Inside of a module block is considered "top-level", meaning it can have imports and exports.
@@ -2194,8 +2199,20 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         /* end */ tt.braceR,
       );
       this.next(); // eat `}`
-      if (!isGlobal) {
-        this.scope.exit();
+
+      const blockScope = scopeStack[scopeStack.length - 1];
+      this.scope.exit();
+      if (blockScope.deferredExports) {
+        // An export can refer to a private import alias declared later in the
+        // same block or an enclosing one.
+        for (const id of blockScope.deferredExports) {
+          if (
+            !blockScope.tsNames.has(id.name) &&
+            !blockScope.names.has(id.name)
+          ) {
+            this.scope.checkLocalExport(id);
+          }
+        }
       }
       return this.finishNode(node, "TSModuleBlock");
     }
@@ -2209,11 +2226,9 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         this.checkIdentifier(node.id, BindingFlag.TYPE_TS_NAMESPACE);
       }
 
-      this.scope.enter(ScopeFlag.TS_NAMESPACE);
       this.prodParam.enter(ParamKind.PARAM);
-      node.body = this.tsParseModuleBlock(false);
+      node.body = this.tsParseModuleBlock(ScopeFlag.TS_NAMESPACE);
       this.prodParam.exit();
-      this.scope.exit();
 
       return this.finishNode(node, "TSModuleDeclaration");
     }
@@ -2245,15 +2260,11 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         }
       }
       if (this.match(tt.braceL)) {
-        if (!isGlobal) {
-          this.scope.enter(ScopeFlag.TS_MODULE);
-        }
         this.prodParam.enter(ParamKind.PARAM);
-        node.body = this.tsParseModuleBlock(isGlobal);
+        node.body = this.tsParseModuleBlock(
+          isGlobal ? ScopeFlag.TS_GLOBAL : ScopeFlag.TS_MODULE,
+        );
         this.prodParam.exit();
-        if (!isGlobal) {
-          this.scope.exit();
-        }
       } else {
         this.semicolon();
       }
@@ -2264,9 +2275,10 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
     tsParseImportEqualsDeclaration(
       node: Undone<N.TSImportEqualsDeclaration>,
       maybeDefaultIdentifier?: N.Identifier | null,
+      bindingType = BindingFlag.TYPE_TS_VALUE_IMPORT,
     ): N.TSImportEqualsDeclaration {
       node.id = maybeDefaultIdentifier || this.parseIdentifier();
-      this.checkIdentifier(node.id, BindingFlag.TYPE_TS_VALUE_IMPORT);
+      this.checkIdentifier(node.id, bindingType);
       this.expect(tt.eq);
       const moduleReference = this.tsParseModuleReference();
       if (
@@ -3144,6 +3156,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         const declaration = this.tsParseImportEqualsDeclaration(
           nodeImportEquals,
           maybeDefaultIdentifier,
+          BindingFlag.TYPE_TS_VALUE_IMPORT | BindingFlag.FLAG_TS_EXPORT_ONLY,
         );
 
         (node as Undone<N.ExportNamedDeclaration>).attributes = [];

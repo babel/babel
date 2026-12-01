@@ -17,10 +17,14 @@ const enum TsNameType {
   // when exporting them.
   ExportOnlyBindings = 1 << 4,
   Imports = 1 << 5,
+  // Global augmentations in a file share their exported import aliases.
+  // A module-level import may have the same name.
+  ExportedGlobalImports = 1 << 6,
 }
 
 class TypeScriptScope extends Scope {
   tsNames = new Map<string, TsNameType>();
+  declare deferredExports?: N.Identifier[];
 }
 
 // See https://github.com/babel/babel/pull/9766#discussion_r268920730 for an
@@ -28,12 +32,15 @@ class TypeScriptScope extends Scope {
 
 export default class TypeScriptScopeHandler extends ScopeHandler<TypeScriptScope> {
   get inTSNamespace() {
-    const scopeStack = this.scopeStack;
-    return (
-      scopeStack.length >= 2 &&
-      scopeStack[scopeStack.length - 1].flags === ScopeFlag.OTHER &&
-      (scopeStack[scopeStack.length - 2].flags & ScopeFlag.TS_NAMESPACE) > 0
-    );
+    return (this.currentScope().flags & ScopeFlag.TS_NAMESPACE) > 0;
+  }
+
+  currentScope(): TypeScriptScope {
+    const scope = super.currentScope();
+    // Non-import declarations in a global augmentation use its parent scope.
+    return scope.flags & ScopeFlag.TS_GLOBAL
+      ? this.scopeStack[this.scopeStack.length - 2]
+      : scope;
   }
 
   createScope(flags: ScopeFlag): TypeScriptScope {
@@ -41,19 +48,29 @@ export default class TypeScriptScopeHandler extends ScopeHandler<TypeScriptScope
   }
 
   declareName(name: string, bindingType: BindingFlag, loc: number) {
-    const scope = this.currentScope();
-    let type = scope.tsNames.get(name) || 0;
-
     if (bindingType & BindingFlag.FLAG_TS_IMPORT) {
-      if (type & TsNameType.Imports) {
+      let targetScope = super.currentScope();
+      let importFlag = TsNameType.Imports;
+      if (
+        targetScope.flags & ScopeFlag.TS_GLOBAL &&
+        bindingType & BindingFlag.FLAG_TS_EXPORT_ONLY
+      ) {
+        targetScope = this.scopeStack[0];
+        importFlag = TsNameType.ExportedGlobalImports;
+      }
+      const type = targetScope.tsNames.get(name) || 0;
+      if (type & importFlag) {
         this.parser.raise(Errors.VarRedeclaration, loc, {
           identifierName: name,
         });
       }
-      scope.tsNames.set(name, type | TsNameType.Imports);
-      this.maybeExportDefined(scope, name);
+      targetScope.tsNames.set(name, type | importFlag);
+      this.maybeExportDefined(targetScope, name);
       return;
     }
+
+    const scope = this.currentScope();
+    let type = scope.tsNames.get(name) || 0;
 
     if (bindingType & BindingFlag.FLAG_TS_EXPORT_ONLY) {
       this.maybeExportDefined(scope, name);
@@ -124,11 +141,9 @@ export default class TypeScriptScopeHandler extends ScopeHandler<TypeScriptScope
     const len = this.scopeStack.length;
     for (let i = len - 1; i >= 0; i--) {
       const scope = this.scopeStack[i];
-      const type = scope.tsNames.get(name)!;
-      if (
-        type &
-        (TsNameType.Types | TsNameType.ExportOnlyBindings | TsNameType.Imports)
-      ) {
+      if (scope.tsNames.has(name)) return;
+      if (scope.flags & ScopeFlag.TS_DEFER_EXPORTS) {
+        (scope.deferredExports ??= []).push(id);
         return;
       }
     }
