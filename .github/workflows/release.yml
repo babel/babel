@@ -131,8 +131,11 @@ jobs:
           # Remove once `chalk` is bumped to 4.0.
           FORCE_COLOR: true
 
-      - name: Publish to npm
-        run: yarn release-tool publish --yes --provenance
+      # The packages are staged rather than published: a maintainer has to
+      # approve them on npm (`npm stage approve <stage-id>`, with 2FA) before
+      # they are released.
+      - name: Stage on npm
+        run: yarn release-tool publish --yes --provenance --stage
 
       - name: Generate babel-types docs
         continue-on-error: true
