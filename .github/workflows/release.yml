@@ -112,8 +112,11 @@ jobs:
 
       # Babel 8 is published from `main` as `latest`, so Babel 7 releases
       # must not overwrite that tag.
-      - name: Publish to npm (Babel 7)
-        run: yarn release-tool publish --yes --provenance --tag v7
+      # The packages are staged rather than published: a maintainer has to
+      # approve them on npm (`npm stage approve <stage-id>`, with 2FA) before
+      # they are released.
+      - name: Stage on npm (Babel 7)
+        run: yarn release-tool publish --yes --provenance --stage --tag v7
 
       - name: Generate babel-types docs
         continue-on-error: true
