@@ -2972,15 +2972,10 @@ export default abstract class ExpressionParser extends LValParser {
           nextChar === charCodes.rightParenthesis ||
           nextChar === charCodes.comma
         ) {
-          // Rest placeholders were introduced in 2021-10, where they are
-          // only valid in `~(` argument lists
-          if (this.isPartialApplication2018_07Call(context)) {
-            this.raise(
-              Errors.IncorrectPartialApplicationVersion,
-              this.state.startLoc,
-              { expected: "2021-10", actual: "2018-07" },
-            );
-          } else if (context !== ArgumentsContext.PartialCall) {
+          // Rest placeholders are only valid in `~(` argument lists. Don't
+          // suggest switching to 2021-10 for `f(...)` in 2018-07: it's not
+          // valid there either.
+          if (context !== ArgumentsContext.PartialCall) {
             this.raise(Errors.UnexpectedRestPlaceholder, this.state.startLoc);
           }
           return this.parseRestPlaceholder();
