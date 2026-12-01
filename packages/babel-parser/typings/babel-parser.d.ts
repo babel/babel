@@ -402,6 +402,12 @@ type ErrorInfoCompressed = {
   StrictWith: [];
   ParseExpressionEmptyInput: [];
   ParseExpressionExpectsEOF: [{ unexpected: number }];
+  ArgumentPlaceholderOrdinalMustBeDecimalInteger: [string];
+  DuplicateRestPlaceholder: [];
+  IncorrectPartialApplicationVersion: [{ expected: string; actual: string }];
+  PartialNewHasNoArguments: [];
+  UnexpectedArgumentPlaceholder: [];
+  UnexpectedRestPlaceholder: [];
   UnsupportedBind: [];
   UnsupportedBindRHS: [];
   PipeTopicRequiresHackPipes: [];
