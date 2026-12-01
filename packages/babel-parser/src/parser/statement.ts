@@ -115,10 +115,10 @@ export default abstract class StatementParser extends ExpressionParser {
     program: Undone<N.Program>,
     end: TokenType,
     sourceType: N.Program["sourceType"],
+    oldStrict: boolean = this.state.strict,
   ): N.Program {
     program.sourceType = sourceType;
     program.interpreter = this.parseInterpreterDirective();
-    const oldStrict = this.state.strict;
     this.parseBlockBody(program, true, true, end);
     if (!oldStrict) {
       this.setStrict(false);
@@ -2576,7 +2576,9 @@ export default abstract class StatementParser extends ExpressionParser {
 
     if (this.isModuleExpression()) {
       // todo: parse module declaration instead
-      return this.parseModuleExpression();
+      const res = this.parseModuleExpression();
+      this.semicolon();
+      return res;
     }
 
     const res = this.parseMaybeAssignAllowIn();

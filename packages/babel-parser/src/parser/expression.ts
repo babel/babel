@@ -95,6 +95,7 @@ export default abstract class ExpressionParser extends LValParser {
     program: N.Program,
     end: TokenType,
     sourceType?: SourceType,
+    oldStrict?: boolean,
   ): N.Program;
 
   // For object literal, check if property __proto__ has been used more than once.
@@ -3228,7 +3229,7 @@ export default abstract class ExpressionParser extends LValParser {
     // A module block has its own source type regardless of the enclosing file.
     const outerSawUnambiguousESM = this.sawUnambiguousESM;
     try {
-      node.body = this.parseProgram(program, tt.braceR, "module");
+      node.body = this.parseProgram(program, tt.braceR, "module", oldStrict);
     } finally {
       this.sawUnambiguousESM = outerSawUnambiguousESM;
       this.state.strict = oldStrict;
