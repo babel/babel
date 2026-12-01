@@ -14,6 +14,13 @@ on:
         type: choice
         options:
           - patch
+      force-release-all:
+        # By default only the packages that changed since the last release are
+        # published, to avoid npm caching problems.
+        description: Release all packages, even the ones that did not change
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -30,7 +37,7 @@ jobs:
       - name: This release will publish the following packages
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            yarn release-tool version --dry patch
+            yarn release-tool version --dry ${{ inputs.force-release-all && '--all' || '' }} patch
           else
             git diff --name-only HEAD^..HEAD
           fi;
@@ -56,7 +63,7 @@ jobs:
       - name: Create new version (Babel 7)
         run: |
           make new-version-checklist
-          yarn release-tool version -f @babel/standalone --yes patch
+          yarn release-tool version ${{ inputs.force-release-all && '--all' || '-f @babel/standalone' }} --yes patch
 
       - name: Compute temporary branch name
         id: branch-name
