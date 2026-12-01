@@ -925,7 +925,8 @@ export default abstract class ExpressionParser extends LValParser {
       !this.hasPrecedingLineBreak() &&
       // Check for `~(`, so that `await ~x` outside of async functions is
       // still parsed as an await expression with a recoverable error
-      this.lookaheadCharCode() === charCodes.leftParenthesis
+      this.lookaheadCharCode() === charCodes.leftParenthesis &&
+      this.isPartialCallCallee(base as N.Expression)
     ) {
       return this.parsePartialCall(
         base as N.Expression,
@@ -1181,6 +1182,19 @@ export default abstract class ExpressionParser extends LValParser {
     return (
       context === ArgumentsContext.LegacyPartialCall &&
       this.getPluginOption("partialApplication", "version") === "2018-07"
+    );
+  }
+
+  // Whether `~(` after `base` starts a partial call. Unless version 2021-10
+  // is enabled, `await ~(x)` and `yield ~(x)` outside of async and generator
+  // functions are still parsed as await and yield expressions, so that the
+  // recoverable error is about the misplaced keyword, not about the plugin.
+  isPartialCallCallee(base: N.Expression): boolean {
+    return (
+      this.getPluginOption("partialApplication", "version") === "2021-10" ||
+      base.type !== "Identifier" ||
+      (base.name !== "await" && base.name !== "yield") ||
+      !!base.extra?.parenthesized
     );
   }
 
@@ -2129,7 +2143,14 @@ export default abstract class ExpressionParser extends LValParser {
     this.parseNewCallee(node);
 
     let partial = false;
-    if (this.match(tt.tilde) && !this.hasPrecedingLineBreak()) {
+    if (
+      this.match(tt.tilde) &&
+      !this.hasPrecedingLineBreak() &&
+      // Unless version 2021-10 is enabled, check for `~(`, so that
+      // `new A ~b` is still reported as a missing semicolon
+      (this.getPluginOption("partialApplication", "version") === "2021-10" ||
+        this.lookaheadCharCode() === charCodes.leftParenthesis)
+    ) {
       this.parsePartialApplicationTilde();
       partial = true;
     }
