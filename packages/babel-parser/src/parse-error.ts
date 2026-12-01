@@ -273,6 +273,7 @@ type __ExtractMe = typeof ModuleErrors &
   typeof StandardErrors &
   typeof StrictModeErrors &
   typeof ParseExpressionErrors &
+  typeof partialApplicationErrors &
   typeof FunctionBindErrors &
   typeof PipelineOperatorErrors &
   typeof TSErrorTemplates &
