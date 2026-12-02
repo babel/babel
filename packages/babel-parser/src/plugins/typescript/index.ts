@@ -1627,13 +1627,20 @@ export default function typescript(
     }
 
     tsParseTypeOperatorOrHigher(): N.TSType {
-      const isTypeOperator =
-        tokenIsTSTypeOperator(this.state.type) && !this.state.containsEsc;
-      return isTypeOperator
-        ? this.tsParseTypeOperator()
-        : this.isContextual(tt._infer)
-          ? this.tsParseInferType()
-          : this.tsInConditionalTypesContext(this.tsParseArrayTypeOrHigher);
+      const { type } = this.state;
+      const isInfer = type === tt._infer;
+      if (
+        (isInfer || tokenIsTSTypeOperator(type)) &&
+        !this.state.containsEsc &&
+        // `keyof.T` references the type `T` of the namespace `keyof`
+        !(
+          this.lookaheadCharCode() === charCodes.dot &&
+          this.lookahead().type === tt.dot
+        )
+      ) {
+        return isInfer ? this.tsParseInferType() : this.tsParseTypeOperator();
+      }
+      return this.tsInConditionalTypesContext(this.tsParseArrayTypeOrHigher);
     }
 
     tsParseUnionOrIntersectionType(
