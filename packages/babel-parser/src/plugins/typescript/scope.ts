@@ -37,14 +37,35 @@ export default class TypeScriptScopeHandler extends ScopeHandler<TypeScriptScope
 
   currentScope(): TypeScriptScope {
     const scope = super.currentScope();
-    // Non-import declarations in a global augmentation use its parent scope.
+    // Non-import declarations in a global augmentation use its parent scope:
+    // the global scope of the file, or the enclosing scope when `global {}`
+    // is not allowed there.
     return scope.flags & ScopeFlag.TS_GLOBAL
       ? this.scopeStack[this.scopeStack.length - 2]
       : scope;
   }
 
+  // The scope of the global declarations of this file: the declarations in
+  // `declare global {}` and the names of `export as namespace`. They do not
+  // conflict with the declarations of the module.
+  globalScope: TypeScriptScope | null = null;
+
   createScope(flags: ScopeFlag): TypeScriptScope {
     return new TypeScriptScope(flags);
+  }
+
+  // Whether `global {}` augments the global scope here: it is at the top
+  // level of the file or of an ambient module declaration.
+  get inGlobalAugmentationLevel() {
+    const scopeStack = this.scopeStack;
+    const len = scopeStack.length;
+    return len === 1 || (scopeStack[len - 1].flags & ScopeFlag.TS_MODULE) > 0;
+  }
+
+  enterGlobal(): void {
+    this.scopeStack.push(
+      (this.globalScope ??= this.createScope(ScopeFlag.TS_MODULE)),
+    );
   }
 
   declareName(name: string, bindingType: BindingFlag, loc: number) {
@@ -135,8 +156,21 @@ export default class TypeScriptScopeHandler extends ScopeHandler<TypeScriptScope
     return super.isRedeclaredInScope(scope, name, bindingType);
   }
 
+  maybeExportDefined(scope: TypeScriptScope, name: string) {
+    if (scope === this.globalScope) {
+      if (this.parser.inModule) this.undefinedExports.delete(name);
+    } else {
+      super.maybeExportDefined(scope, name);
+    }
+  }
+
   checkLocalExport(id: N.Identifier) {
     const { name } = id;
+
+    const { globalScope } = this;
+    if (globalScope?.names.has(name) || globalScope?.tsNames.has(name)) {
+      return;
+    }
 
     const len = this.scopeStack.length;
     for (let i = len - 1; i >= 0; i--) {

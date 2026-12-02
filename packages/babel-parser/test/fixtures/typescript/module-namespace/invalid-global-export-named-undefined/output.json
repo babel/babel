@@ -1,0 +1,86 @@
+{
+  "type": "File",
+  "start":0,"end":52,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":5,"column":13,"index":52}},
+  "errors": [
+    "SyntaxError: Export 'b' is not defined. (5:9)"
+  ],
+  "program": {
+    "type": "Program",
+    "start":0,"end":52,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":5,"column":13,"index":52}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start":0,"end":37,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":3,"column":1,"index":37}},
+        "kind": "global",
+        "id": {
+          "type": "Identifier",
+          "start":8,"end":14,"loc":{"start":{"line":1,"column":8,"index":8},"end":{"line":1,"column":14,"index":14},"identifierName":"global"},
+          "name": "global"
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start":15,"end":37,"loc":{"start":{"line":1,"column":15,"index":15},"end":{"line":3,"column":1,"index":37}},
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start":19,"end":35,"loc":{"start":{"line":2,"column":2,"index":19},"end":{"line":2,"column":18,"index":35}},
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start":25,"end":34,"loc":{"start":{"line":2,"column":8,"index":25},"end":{"line":2,"column":17,"index":34}},
+                  "id": {
+                    "type": "Identifier",
+                    "start":25,"end":34,"loc":{"start":{"line":2,"column":8,"index":25},"end":{"line":2,"column":17,"index":34},"identifierName":"a"},
+                    "name": "a",
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start":26,"end":34,"loc":{"start":{"line":2,"column":9,"index":26},"end":{"line":2,"column":17,"index":34}},
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start":28,"end":34,"loc":{"start":{"line":2,"column":11,"index":28},"end":{"line":2,"column":17,"index":34}}
+                      }
+                    }
+                  },
+                  "init": null
+                }
+              ],
+              "kind": "const"
+            }
+          ]
+        },
+        "declare": true
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start":39,"end":52,"loc":{"start":{"line":5,"column":0,"index":39},"end":{"line":5,"column":13,"index":52}},
+        "exportKind": "value",
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start":48,"end":49,"loc":{"start":{"line":5,"column":9,"index":48},"end":{"line":5,"column":10,"index":49}},
+            "local": {
+              "type": "Identifier",
+              "start":48,"end":49,"loc":{"start":{"line":5,"column":9,"index":48},"end":{"line":5,"column":10,"index":49},"identifierName":"b"},
+              "name": "b"
+            },
+            "exportKind": "value",
+            "exported": {
+              "type": "Identifier",
+              "start":48,"end":49,"loc":{"start":{"line":5,"column":9,"index":48},"end":{"line":5,"column":10,"index":49},"identifierName":"b"},
+              "name": "b"
+            }
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "declaration": null
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  }
+}

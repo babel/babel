@@ -1,0 +1,199 @@
+{
+  "type": "File",
+  "start":0,"end":148,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":13,"column":1,"index":148}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":148,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":13,"column":1,"index":148}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start":0,"end":10,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":10,"index":10}},
+        "exportKind": "value",
+        "specifiers": [],
+        "source": null,
+        "attributes": [],
+        "declaration": null
+      },
+      {
+        "type": "VariableDeclaration",
+        "start":11,"end":23,"loc":{"start":{"line":2,"column":0,"index":11},"end":{"line":2,"column":12,"index":23}},
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start":15,"end":22,"loc":{"start":{"line":2,"column":4,"index":15},"end":{"line":2,"column":11,"index":22}},
+            "id": {
+              "type": "Identifier",
+              "start":15,"end":18,"loc":{"start":{"line":2,"column":4,"index":15},"end":{"line":2,"column":7,"index":18},"identifierName":"foo"},
+              "name": "foo"
+            },
+            "init": {
+              "type": "NumericLiteral",
+              "start":21,"end":22,"loc":{"start":{"line":2,"column":10,"index":21},"end":{"line":2,"column":11,"index":22}},
+              "extra": {
+                "rawValue": 1,
+                "raw": "1"
+              },
+              "value": 1
+            }
+          }
+        ],
+        "kind": "let"
+      },
+      {
+        "type": "VariableDeclaration",
+        "start":24,"end":36,"loc":{"start":{"line":3,"column":0,"index":24},"end":{"line":3,"column":12,"index":36}},
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start":28,"end":35,"loc":{"start":{"line":3,"column":4,"index":28},"end":{"line":3,"column":11,"index":35}},
+            "id": {
+              "type": "Identifier",
+              "start":28,"end":31,"loc":{"start":{"line":3,"column":4,"index":28},"end":{"line":3,"column":7,"index":31},"identifierName":"bar"},
+              "name": "bar"
+            },
+            "init": {
+              "type": "NumericLiteral",
+              "start":34,"end":35,"loc":{"start":{"line":3,"column":10,"index":34},"end":{"line":3,"column":11,"index":35}},
+              "extra": {
+                "rawValue": 1,
+                "raw": "1"
+              },
+              "value": 1
+            }
+          }
+        ],
+        "kind": "var"
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start":38,"end":94,"loc":{"start":{"line":5,"column":0,"index":38},"end":{"line":8,"column":1,"index":94}},
+        "kind": "global",
+        "id": {
+          "type": "Identifier",
+          "start":46,"end":52,"loc":{"start":{"line":5,"column":8,"index":46},"end":{"line":5,"column":14,"index":52},"identifierName":"global"},
+          "name": "global"
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start":53,"end":94,"loc":{"start":{"line":5,"column":15,"index":53},"end":{"line":8,"column":1,"index":94}},
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start":57,"end":73,"loc":{"start":{"line":6,"column":2,"index":57},"end":{"line":6,"column":18,"index":73}},
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start":61,"end":72,"loc":{"start":{"line":6,"column":6,"index":61},"end":{"line":6,"column":17,"index":72}},
+                  "id": {
+                    "type": "Identifier",
+                    "start":61,"end":72,"loc":{"start":{"line":6,"column":6,"index":61},"end":{"line":6,"column":17,"index":72},"identifierName":"foo"},
+                    "name": "foo",
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start":64,"end":72,"loc":{"start":{"line":6,"column":9,"index":64},"end":{"line":6,"column":17,"index":72}},
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start":66,"end":72,"loc":{"start":{"line":6,"column":11,"index":66},"end":{"line":6,"column":17,"index":72}}
+                      }
+                    }
+                  },
+                  "init": null
+                }
+              ],
+              "kind": "let"
+            },
+            {
+              "type": "VariableDeclaration",
+              "start":76,"end":92,"loc":{"start":{"line":7,"column":2,"index":76},"end":{"line":7,"column":18,"index":92}},
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start":80,"end":91,"loc":{"start":{"line":7,"column":6,"index":80},"end":{"line":7,"column":17,"index":91}},
+                  "id": {
+                    "type": "Identifier",
+                    "start":80,"end":91,"loc":{"start":{"line":7,"column":6,"index":80},"end":{"line":7,"column":17,"index":91},"identifierName":"bar"},
+                    "name": "bar",
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start":83,"end":91,"loc":{"start":{"line":7,"column":9,"index":83},"end":{"line":7,"column":17,"index":91}},
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start":85,"end":91,"loc":{"start":{"line":7,"column":11,"index":85},"end":{"line":7,"column":17,"index":91}}
+                      }
+                    }
+                  },
+                  "init": null
+                }
+              ],
+              "kind": "var"
+            }
+          ]
+        },
+        "declare": true
+      },
+      {
+        "type": "ClassDeclaration",
+        "start":96,"end":109,"loc":{"start":{"line":10,"column":0,"index":96},"end":{"line":10,"column":13,"index":109}},
+        "id": {
+          "type": "Identifier",
+          "start":102,"end":106,"loc":{"start":{"line":10,"column":6,"index":102},"end":{"line":10,"column":10,"index":106},"identifierName":"bar2"},
+          "name": "bar2"
+        },
+        "superClass": null,
+        "body": {
+          "type": "ClassBody",
+          "start":107,"end":109,"loc":{"start":{"line":10,"column":11,"index":107},"end":{"line":10,"column":13,"index":109}},
+          "body": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start":110,"end":148,"loc":{"start":{"line":11,"column":0,"index":110},"end":{"line":13,"column":1,"index":148}},
+        "kind": "global",
+        "id": {
+          "type": "Identifier",
+          "start":118,"end":124,"loc":{"start":{"line":11,"column":8,"index":118},"end":{"line":11,"column":14,"index":124},"identifierName":"global"},
+          "name": "global"
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start":125,"end":148,"loc":{"start":{"line":11,"column":15,"index":125},"end":{"line":13,"column":1,"index":148}},
+          "body": [
+            {
+              "type": "VariableDeclaration",
+              "start":129,"end":146,"loc":{"start":{"line":12,"column":2,"index":129},"end":{"line":12,"column":19,"index":146}},
+              "declarations": [
+                {
+                  "type": "VariableDeclarator",
+                  "start":133,"end":145,"loc":{"start":{"line":12,"column":6,"index":133},"end":{"line":12,"column":18,"index":145}},
+                  "id": {
+                    "type": "Identifier",
+                    "start":133,"end":145,"loc":{"start":{"line":12,"column":6,"index":133},"end":{"line":12,"column":18,"index":145},"identifierName":"bar2"},
+                    "name": "bar2",
+                    "typeAnnotation": {
+                      "type": "TSTypeAnnotation",
+                      "start":137,"end":145,"loc":{"start":{"line":12,"column":10,"index":137},"end":{"line":12,"column":18,"index":145}},
+                      "typeAnnotation": {
+                        "type": "TSNumberKeyword",
+                        "start":139,"end":145,"loc":{"start":{"line":12,"column":12,"index":139},"end":{"line":12,"column":18,"index":145}}
+                      }
+                    }
+                  },
+                  "init": null
+                }
+              ],
+              "kind": "var"
+            }
+          ]
+        },
+        "declare": true
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  }
+}

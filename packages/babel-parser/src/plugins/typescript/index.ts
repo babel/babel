@@ -2181,6 +2181,14 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
     tsParseModuleBlock(flags: ScopeFlag): N.TSModuleBlock {
       const node = this.startNode<N.TSModuleBlock>();
+      // Only `global {}` at the top level of the file or of an ambient module
+      // augments the global scope. tsc reports it in the other positions,
+      // such as in a function, where its declarations stay in the enclosing
+      // scope.
+      const inGlobalScope =
+        (flags & ScopeFlag.TS_GLOBAL) > 0 &&
+        this.scope.inGlobalAugmentationLevel;
+      if (inGlobalScope) this.scope.enterGlobal();
       this.scope.enter(flags);
 
       this.expect(tt.braceL);
@@ -2196,6 +2204,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       const { scopeStack } = this.scope;
       const blockScope = scopeStack[scopeStack.length - 1];
       this.scope.exit();
+      if (inGlobalScope) this.scope.exit();
       if (blockScope.deferredExports) {
         // An export can refer to a name declared later in the same block or
         // an enclosing one.
@@ -3175,7 +3184,10 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         // See `parseNamespaceExportDeclaration` in TypeScript's own parser
         this.expectContextual(tt._namespace);
         decl.id = this.parseIdentifier();
+        // `A` is a global name
+        this.scope.enterGlobal();
         this.checkIdentifier(decl.id, BindingFlag.TYPE_LEXICAL);
+        this.scope.exit();
         this.semicolon();
         if (this.scope.inTSNamespace) {
           this.raise(TSErrors.NamespaceExportInTSNamespace, decl);
