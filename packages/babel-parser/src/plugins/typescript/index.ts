@@ -2181,13 +2181,6 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
     tsParseModuleBlock(flags: ScopeFlag): N.TSModuleBlock {
       const node = this.startNode<N.TSModuleBlock>();
-      const { scopeStack } = this.scope;
-      if (
-        flags & ScopeFlag.TS_GLOBAL ||
-        scopeStack[scopeStack.length - 1].flags & ScopeFlag.TS_DEFER_EXPORTS
-      ) {
-        flags |= ScopeFlag.TS_DEFER_EXPORTS;
-      }
       this.scope.enter(flags);
 
       this.expect(tt.braceL);
@@ -2200,11 +2193,12 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       );
       this.next(); // eat `}`
 
+      const { scopeStack } = this.scope;
       const blockScope = scopeStack[scopeStack.length - 1];
       this.scope.exit();
       if (blockScope.deferredExports) {
-        // An export can refer to a private import alias declared later in the
-        // same block or an enclosing one.
+        // An export can refer to a name declared later in the same block or
+        // an enclosing one.
         for (const id of blockScope.deferredExports) {
           if (
             !blockScope.tsNames.has(id.name) &&

@@ -35,43 +35,6 @@ describe("error codes", function () {
     expect(flowError.reasonCode).toBe(tsError.reasonCode);
     expect(flowError.message).toBe(tsError.message);
   });
-  it("resolves a forward export of a private alias only inside its global augmentation", () => {
-    const code = `export { F as Outside };
-      declare global {
-        namespace N {
-          namespace Inner {
-            export { F as Inside, Formatter };
-            import Formatter = Intl.NumberFormat;
-          }
-        }
-        import F = Intl.Collator;
-      }`;
-    const { errors } = parse(code, {
-      errorRecovery: true,
-      plugins: ["typescript"],
-      sourceType: "module",
-    });
-    expect(errors.map(({ reasonCode, pos }) => [reasonCode, pos])).toEqual([
-      ["ModuleExportUndefined", code.indexOf("F as Outside")],
-    ]);
-  });
-  it("shares exported global aliases across ambient modules in the same file", () => {
-    const code = `declare module "first" { export { Formatter }; }
-      declare module "second" {
-        global { export import Formatter = Intl.NumberFormat; }
-      }
-      declare module "third" {
-        global { export import Formatter = Intl.NumberFormat; }
-      }`;
-    const { errors } = parse(code, {
-      errorRecovery: true,
-      plugins: ["typescript"],
-      sourceType: "module",
-    });
-    expect(errors.map(({ reasonCode, pos }) => [reasonCode, pos])).toEqual([
-      ["VarRedeclaration", code.lastIndexOf("Formatter")],
-    ]);
-  });
   it("Use correct spelling in Babel 8", function () {
     const code = `
 interface Foo {

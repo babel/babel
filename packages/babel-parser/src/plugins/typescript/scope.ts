@@ -142,7 +142,10 @@ export default class TypeScriptScopeHandler extends ScopeHandler<TypeScriptScope
     for (let i = len - 1; i >= 0; i--) {
       const scope = this.scopeStack[i];
       if (scope.tsNames.has(name)) return;
-      if (scope.flags & ScopeFlag.TS_DEFER_EXPORTS) {
+      if (
+        scope.flags &
+        (ScopeFlag.TS_MODULE | ScopeFlag.TS_NAMESPACE | ScopeFlag.TS_GLOBAL)
+      ) {
         (scope.deferredExports ??= []).push(id);
         return;
       }
