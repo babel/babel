@@ -251,17 +251,11 @@ export default (superClass: typeof Parser) =>
     }
 
     parseBlock(
-      allowDirectives?: boolean,
       createNewLexicalScope?: boolean,
-      afterBlockParse?: (hasStrictModeDirective: boolean) => void,
     ): MaybePlaceholder<"BlockStatement"> {
       return (
         this.parsePlaceholder("BlockStatement") ||
-        super.parseBlock(
-          allowDirectives,
-          createNewLexicalScope,
-          afterBlockParse,
-        )
+        super.parseBlock(createNewLexicalScope)
       );
     }
 

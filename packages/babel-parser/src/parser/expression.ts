@@ -71,11 +71,7 @@ import { createExportedTokens } from "./statement.ts";
 
 export default abstract class ExpressionParser extends LValParser {
   // Forward-declaration: defined in statement.js
-  abstract parseBlock(
-    allowDirectives?: boolean,
-    createNewLexicalScope?: boolean,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-  ): N.BlockStatement;
+  abstract parseBlock(createNewLexicalScope?: boolean): N.BlockStatement;
   abstract parseClass(
     node: N.Class,
     isStatement: boolean,
@@ -94,8 +90,7 @@ export default abstract class ExpressionParser extends LValParser {
     directives: N.Directive[] | null | undefined,
     topLevel: boolean,
     end: TokenType,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-  ): void;
+  ): boolean;
   abstract parseProgram(
     program: N.Program,
     end: TokenType,
@@ -2635,53 +2630,70 @@ export default abstract class ExpressionParser extends LValParser {
       this.prodParam.enter(
         this.prodParam.currentFlags() | ParamKind.PARAM_RETURN,
       );
-      node.body = this.parseBlock(
-        true,
-        false,
-        // Strict mode function checks after we parse the statements in the function body.
-        (hasStrictModeDirective: boolean) => {
-          const nonSimple = !this.isSimpleParamList(node.params);
+      if (this.match(tt.braceL)) {
+        const body = this.startNode<N.BlockStatement>();
+        this.state.strictErrors.clear();
+        this.next(); // eat `{`
+        const hasStrictModeDirective = this.parseBlockBody(
+          body,
+          true,
+          false,
+          tt.braceR,
+        );
 
-          if (hasStrictModeDirective && nonSimple) {
-            // This logic is here to align the error location with the ESTree plugin.
-            this.raise(
-              Errors.IllegalLanguageModeDirective,
-              // @ts-expect-error kind may not index node
-              (node.kind === "method" || node.kind === "constructor") &&
-                // @ts-expect-error key may not index node
-                !!node.key
-                ? this.optionFlags & OptionFlags.Locations
-                  ? // @ts-expect-error node.key has been guarded
-                    node.key.loc.end
-                  : // @ts-expect-error node.key has been guarded
-                    node.key
-                : node,
-            );
-          }
+        // Strict mode function checks after we parse the statements in the
+        // function body, while the body's strictness is still in effect.
+        const nonSimple = !this.isSimpleParamList(node.params);
 
-          const strictModeChanged = !oldStrict && this.state.strict;
+        if (hasStrictModeDirective && nonSimple) {
+          // This logic is here to align the error location with the ESTree plugin.
+          this.raise(
+            Errors.IllegalLanguageModeDirective,
+            // @ts-expect-error kind may not index node
+            (node.kind === "method" || node.kind === "constructor") &&
+              // @ts-expect-error key may not index node
+              !!node.key
+              ? this.optionFlags & OptionFlags.Locations
+                ? // @ts-expect-error node.key has been guarded
+                  node.key.loc.end
+                : // @ts-expect-error node.key has been guarded
+                  node.key
+              : node,
+          );
+        }
 
-          // Add the params to varDeclaredNames to ensure that an error is thrown
-          // if a let/const declaration in the function clashes with one of the params.
-          this.checkParams(
-            node,
-            !this.state.strict && !allowExpression && !isMethod && !nonSimple,
-            allowExpression,
+        const strictModeChanged = !oldStrict && this.state.strict;
+
+        // Add the params to varDeclaredNames to ensure that an error is thrown
+        // if a let/const declaration in the function clashes with one of the params.
+        this.checkParams(
+          node,
+          !this.state.strict && !allowExpression && !isMethod && !nonSimple,
+          allowExpression,
+          strictModeChanged,
+        );
+
+        // Ensure the function name isn't a forbidden identifier in strict mode, e.g. 'eval'
+        // @ts-expect-error id is not defined on ArrowFunctionExpression
+        if (node.id) {
+          this.checkStrictBindReservedWord(
+            // @ts-expect-error id is not defined on ArrowFunctionExpression
+            node.id,
+            BindingFlag.TYPE_OUTSIDE,
             strictModeChanged,
           );
+        }
 
-          // Ensure the function name isn't a forbidden identifier in strict mode, e.g. 'eval'
-          // @ts-expect-error id is not defined on ArrowFunctionExpression
-          if (node.id) {
-            this.checkStrictBindReservedWord(
-              // @ts-expect-error id is not defined on ArrowFunctionExpression
-              node.id,
-              BindingFlag.TYPE_OUTSIDE,
-              strictModeChanged,
-            );
-          }
-        },
-      );
+        if (!oldStrict) {
+          this.setStrict(false);
+        }
+        this.next(); // eat `}`
+        node.body = this.finishNode(body, "BlockStatement");
+      } else {
+        // Let plugins parse a body that is not a block (e.g. a placeholder),
+        // or report the missing `{`.
+        node.body = this.parseBlock(false);
+      }
       this.prodParam.exit();
       this.state.labels = oldLabels;
     }
