@@ -140,7 +140,13 @@ function collectMovedPatterns(
       const last = properties[
         properties.length - 1
       ] as NodePath<t.ObjectProperty>;
-      collectMovedPatterns(last.get("value"), features, scope, moved, true);
+      return collectMovedPatterns(
+        last.get("value"),
+        features,
+        scope,
+        moved,
+        true,
+      );
     } else {
       moved.push(param);
     }
@@ -272,25 +278,29 @@ export function transformFunctionParams(
     movedPatterns.map(pattern => pattern.node),
   );
 
-  let conflictIndex = -1;
-  for (let i = 0; i < params.length; i++) {
-    // Nothing in it can reference a name
-    if (isPlainPattern(params[i].node)) continue;
-    const state: ConflictState = {
-      ownerOf,
-      functionScope,
-      index: i,
-      movedNodes,
-      // The traversal doesn't visit the parameter itself
-      movedDepth: movedNodes.has(params[i].node) ? 1 : 0,
-      conflict: false,
-    };
-    params[i].traverse(conflictVisitor, state);
-    if (state.conflict) {
-      conflictIndex = i;
-      break;
+  // The index of the first parameter with a conflict (see checkConflict)
+  const findConflict = (
+    ownerOf: Map<string, number>,
+    movedNodes: ReadonlySet<t.Node>,
+  ) => {
+    for (let i = 0; i < params.length; i++) {
+      // Nothing in it can reference a name
+      if (isPlainPattern(params[i].node)) continue;
+      const state: ConflictState = {
+        ownerOf,
+        functionScope,
+        index: i,
+        movedNodes,
+        // The traversal doesn't visit the parameter itself
+        movedDepth: movedNodes.has(params[i].node) ? 1 : 0,
+        conflict: false,
+      };
+      params[i].traverse(conflictVisitor, state);
+      if (state.conflict) return i;
     }
-  }
+    return Infinity;
+  };
+  let conflictIndex = findConflict(ownerOf, movedNodes);
 
   // A body function redeclaring even an unlowered parameter must be isolated
   // before the mapped arguments object is copied.
@@ -317,18 +327,33 @@ export function transformFunctionParams(
   // function wrapping the generator body.
   const { generator } = path.node;
 
-  if (conflictIndex !== -1 || shadowed || reordered || generator) {
+  if (conflictIndex !== Infinity || shadowed || reordered || generator) {
+    // The lowered parameters are moved whole: the names bound by the parts
+    // that would have stayed in the list are now bound in the body too, e.g.
+    // `a` in function* f(b = () => a, [a, { ...r }]) {}
+    const convertedOwnerOf = new Map(ownerOf);
+    const convertedNodes = new Set(movedNodes);
+    params.forEach((param, i) => {
+      if (!isLowered[i]) return;
+      convertedNodes.add(param.node);
+      for (const name of Object.keys(param.getBindingIdentifiers())) {
+        convertedOwnerOf.set(name, i);
+      }
+    });
+    conflictIndex = Math.min(
+      conflictIndex,
+      findConflict(convertedOwnerOf, convertedNodes),
+    );
     // Move the conflicting parameters, and the following ones, into the body.
     // convertFunctionParams also moves the parameters that must be evaluated
     // after them.
-    const start = conflictIndex === -1 ? Infinity : conflictIndex;
     // The function scope is crawled again: forget the information of its
     // nodes first, as the moved parameters get new paths.
     const forgetScopeInfo = collectScopeInfo(path);
     convertFunctionParams(
       path,
       options.ignoreFunctionLength,
-      index => index >= start || isLowered[index],
+      index => index >= conflictIndex || isLowered[index],
       (fnPath, paramPath, transformedRestNodes, kind) => {
         if (!paramPath.isRestElement()) return;
         const argument = paramPath.get("argument");
