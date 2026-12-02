@@ -371,10 +371,10 @@ export default declare<PluginState, Options>((api, options: Options) => {
               const source = path.node.source.value;
               pushModule(source, "imports", path.node.specifiers);
               for (const name of Object.keys(path.getBindingIdentifiers())) {
-                scope.removeBinding(name);
                 variableIds.push(t.identifier(name));
               }
-              path.remove();
+              // Keep import bindings visible to export declarations in either source order.
+              removedPaths.push(path);
             } else if (path.isExportAllDeclaration()) {
               pushModule(path.node.source.value, "exports", path.node);
               path.remove();
@@ -519,6 +519,8 @@ export default declare<PluginState, Options>((api, options: Options) => {
             const setterBody = [];
             const target = scope.generateUid(specifiers.key);
 
+            const exportNames: string[] = [];
+            const exportValues: t.Expression[] = [];
             for (let specifier of specifiers.imports) {
               if (t.isImportNamespaceSpecifier(specifier)) {
                 setterBody.push(
@@ -553,11 +555,14 @@ export default declare<PluginState, Options>((api, options: Options) => {
                   ),
                 );
               }
+
+              for (const name of exportMap[specifier.local.name] ?? []) {
+                exportNames.push(name);
+                exportValues.push(t.cloneNode(specifier.local));
+              }
             }
 
-            if (specifiers.exports.length) {
-              const exportNames = [];
-              const exportValues = [];
+            if (exportNames.length || specifiers.exports.length) {
               let hasExportStar = false;
 
               for (const node of specifiers.exports) {
