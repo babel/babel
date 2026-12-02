@@ -132,12 +132,15 @@ target["clean-node-modules"] = function () {
 target["clean"] = function () {
   target["test-clean"]();
 
-  shell.rm("-rf", [
-    ".npmrc",
-    "coverage",
-    "packages/*/npm-debug*",
-    "node_modules/.cache",
-  ]);
+  shell.rm("-rf", [".npmrc", "coverage", "packages/*/npm-debug*"]);
+  // Keep the build cache: its entries are never stale, and it is removed
+  // together with node_modules by clean-all.
+  const cacheDir = "node_modules/.cache";
+  if (existsSync(cacheDir)) {
+    for (const name of readdirSync(cacheDir)) {
+      if (name !== "babel-build") shell.rm("-rf", `${cacheDir}/${name}`);
+    }
+  }
 };
 
 target["test-clean"] = function () {
