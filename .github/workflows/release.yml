@@ -118,12 +118,13 @@ jobs:
           BABEL_8_BREAKING: ''
 
       # Babel 8 is published from `main` as `latest`, so Babel 7 releases
-      # must not overwrite that tag.
+      # must not overwrite that tag. The tag must not be a valid semver range
+      # either: `npm stage publish` rejects `v7`, which means `>=7.0.0 <8.0.0`.
       # The packages are staged rather than published: a maintainer has to
       # approve them on npm (`npm stage approve <stage-id>`, with 2FA) before
       # they are released.
       - name: Stage on npm (Babel 7)
-        run: yarn release-tool publish --yes --provenance --stage --tag v7
+        run: yarn release-tool publish --yes --provenance --stage --tag latest-7
 
       - name: Generate babel-types docs
         continue-on-error: true
