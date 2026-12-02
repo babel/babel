@@ -25,10 +25,57 @@ export default declare((api, options: Options) => {
   const arrayLikeIsIterable =
     options.allowArrayLike ?? api.assumption("arrayLikeIsIterable");
 
+  function mayHaveHoles(init: t.Node | null | undefined): boolean {
+    if (t.isArrayExpression(init)) return init.elements.includes(null);
+    return (
+      (t.isCallExpression(init) || t.isNewExpression(init)) &&
+      t.isIdentifier(init.callee, { name: "Array" }) &&
+      init.arguments.length === 1
+    );
+  }
+
+  function isWrittenThrough(ref: NodePath): boolean {
+    const member = ref.parentPath;
+    if (!member?.isMemberExpression({ object: ref.node })) return false;
+    if (
+      !member.node.computed &&
+      !t.isIdentifier(member.node.property, { name: "length" })
+    ) {
+      return false;
+    }
+    const { parent } = member;
+    return (
+      !t.isReferenced(member.node, parent, member.parentPath.parent) ||
+      t.isUpdateExpression(parent) ||
+      t.isUnaryExpression(parent, { operator: "delete" })
+    );
+  }
+
   function isConstantArray(node: t.Expression, scope: Scope): boolean {
     if (!t.isIdentifier(node)) return false;
     const binding = scope.getBinding(node.name);
     return Boolean(binding?.constant && binding.path.isGenericType("Array"));
+  }
+
+  function isDenseConstantArray(node: t.Expression, scope: Scope): boolean {
+    if (!isConstantArray(node, scope)) return false;
+    const binding = scope.getBinding((node as t.Identifier).name)!;
+    const loop = binding.path.parentPath?.parentPath;
+    if (
+      loop?.isForStatement() &&
+      binding.path.parentPath.key === "init" &&
+      binding.referencePaths.every(
+        ref => !isWrittenThrough(ref) || ref.isDescendant(loop.get("body")),
+      )
+    ) {
+      return true;
+    }
+    return (
+      !(
+        binding.path.isVariableDeclarator() &&
+        mayHaveHoles(binding.path.node.init)
+      ) && !binding.referencePaths.some(isWrittenThrough)
+    );
   }
 
   function isPureElement(prop: ListElement, scope: Scope): boolean {
@@ -48,6 +95,7 @@ export default declare((api, options: Options) => {
     spread: t.SpreadElement,
     scope: Scope,
     hasLaterSideEffects: boolean,
+    inArray: boolean,
   ): t.Expression {
     if (
       iterableIsArray &&
@@ -63,7 +111,11 @@ export default declare((api, options: Options) => {
     } else {
       const node = spread.argument;
 
-      if (isConstantArray(node, scope)) {
+      if (
+        inArray
+          ? isDenseConstantArray(node, scope)
+          : isConstantArray(node, scope)
+      ) {
         if (!hasLaterSideEffects) return node;
         return t.callExpression(scope.path.hub.addHelper("toConsumableArray"), [
           node,
@@ -107,7 +159,11 @@ export default declare((api, options: Options) => {
     return [];
   }
 
-  function build(props: ListElement[], scope: Scope): t.Expression[] {
+  function build(
+    props: ListElement[],
+    scope: Scope,
+    inArray: boolean,
+  ): t.Expression[] {
     const nodes: t.Expression[] = [];
     let _props: ListElement[] = [];
     let lastImpureIndex = -1;
@@ -127,6 +183,7 @@ export default declare((api, options: Options) => {
           prop,
           scope,
           i < lastImpureIndex,
+          inArray,
         );
 
         if (t.isArrayExpression(spreadLiteral)) {
@@ -155,7 +212,7 @@ export default declare((api, options: Options) => {
         const elements = node.elements;
         if (!hasSpread(elements)) return;
 
-        const nodes = build(elements, scope);
+        const nodes = build(elements, scope, true);
         let first = nodes[0];
 
         // If there is only one element in the ArrayExpression and
@@ -216,7 +273,7 @@ export default declare((api, options: Options) => {
         ) {
           nodes = [(args[0] as t.SpreadElement).argument];
         } else {
-          nodes = build(args, scope);
+          nodes = build(args, scope, false);
         }
 
         const first = nodes.shift()!;
@@ -285,7 +342,7 @@ export default declare((api, options: Options) => {
         const { node, scope } = path;
         if (!hasSpread(node.arguments)) return;
 
-        const nodes = build(node.arguments as ListElement[], scope);
+        const nodes = build(node.arguments as ListElement[], scope, false);
 
         const first = nodes.shift()!;
 
