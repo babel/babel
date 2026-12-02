@@ -1,0 +1,127 @@
+{
+  "type": "File",
+  "start":0,"end":74,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":4,"column":29,"index":74}},
+  "errors": [
+    "SyntaxError: Private name #a is not defined. (2:18)",
+    "SyntaxError: Private name #b is not defined. (4:23)"
+  ],
+  "program": {
+    "type": "Program",
+    "start":0,"end":74,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":4,"column":29,"index":74}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "VariableDeclaration",
+        "start":0,"end":21,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":21,"index":21}},
+        "declare": true,
+        "declarations": [
+          {
+            "type": "VariableDeclarator",
+            "start":14,"end":20,"loc":{"start":{"line":1,"column":14,"index":14},"end":{"line":1,"column":20,"index":20}},
+            "id": {
+              "type": "Identifier",
+              "start":14,"end":20,"loc":{"start":{"line":1,"column":14,"index":14},"end":{"line":1,"column":20,"index":20},"identifierName":"a"},
+              "name": "a",
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start":15,"end":20,"loc":{"start":{"line":1,"column":15,"index":15},"end":{"line":1,"column":20,"index":20}},
+                "typeAnnotation": {
+                  "type": "TSAnyKeyword",
+                  "start":17,"end":20,"loc":{"start":{"line":1,"column":17,"index":17},"end":{"line":1,"column":20,"index":20}}
+                }
+              }
+            },
+            "init": null
+          }
+        ],
+        "kind": "const"
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start":22,"end":43,"loc":{"start":{"line":2,"column":0,"index":22},"end":{"line":2,"column":21,"index":43}},
+        "id": {
+          "type": "Identifier",
+          "start":27,"end":28,"loc":{"start":{"line":2,"column":5,"index":27},"end":{"line":2,"column":6,"index":28},"identifierName":"T"},
+          "name": "T"
+        },
+        "typeAnnotation": {
+          "type": "TSTypeQuery",
+          "start":31,"end":42,"loc":{"start":{"line":2,"column":9,"index":31},"end":{"line":2,"column":20,"index":42}},
+          "exprName": {
+            "type": "TSQualifiedName",
+            "start":38,"end":42,"loc":{"start":{"line":2,"column":16,"index":38},"end":{"line":2,"column":20,"index":42}},
+            "left": {
+              "type": "Identifier",
+              "start":38,"end":39,"loc":{"start":{"line":2,"column":16,"index":38},"end":{"line":2,"column":17,"index":39},"identifierName":"a"},
+              "name": "a"
+            },
+            "right": {
+              "type": "PrivateName",
+              "start":40,"end":42,"loc":{"start":{"line":2,"column":18,"index":40},"end":{"line":2,"column":20,"index":42}},
+              "id": {
+                "type": "Identifier",
+                "start":41,"end":42,"loc":{"start":{"line":2,"column":19,"index":41},"end":{"line":2,"column":20,"index":42},"identifierName":"a"},
+                "name": "a"
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start":45,"end":74,"loc":{"start":{"line":4,"column":0,"index":45},"end":{"line":4,"column":29,"index":74}},
+        "id": {
+          "type": "Identifier",
+          "start":54,"end":55,"loc":{"start":{"line":4,"column":9,"index":54},"end":{"line":4,"column":10,"index":55},"identifierName":"f"},
+          "name": "f"
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start":56,"end":70,"loc":{"start":{"line":4,"column":11,"index":56},"end":{"line":4,"column":25,"index":70},"identifierName":"x"},
+            "name": "x",
+            "typeAnnotation": {
+              "type": "TSTypeAnnotation",
+              "start":57,"end":70,"loc":{"start":{"line":4,"column":12,"index":57},"end":{"line":4,"column":25,"index":70}},
+              "typeAnnotation": {
+                "type": "TSTypeQuery",
+                "start":59,"end":70,"loc":{"start":{"line":4,"column":14,"index":59},"end":{"line":4,"column":25,"index":70}},
+                "exprName": {
+                  "type": "TSQualifiedName",
+                  "start":66,"end":70,"loc":{"start":{"line":4,"column":21,"index":66},"end":{"line":4,"column":25,"index":70}},
+                  "left": {
+                    "type": "Identifier",
+                    "start":66,"end":67,"loc":{"start":{"line":4,"column":21,"index":66},"end":{"line":4,"column":22,"index":67},"identifierName":"a"},
+                    "name": "a"
+                  },
+                  "right": {
+                    "type": "PrivateName",
+                    "start":68,"end":70,"loc":{"start":{"line":4,"column":23,"index":68},"end":{"line":4,"column":25,"index":70}},
+                    "id": {
+                      "type": "Identifier",
+                      "start":69,"end":70,"loc":{"start":{"line":4,"column":24,"index":69},"end":{"line":4,"column":25,"index":70},"identifierName":"b"},
+                      "name": "b"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start":72,"end":74,"loc":{"start":{"line":4,"column":27,"index":72},"end":{"line":4,"column":29,"index":74}},
+          "body": [],
+          "directives": []
+        }
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  }
+}

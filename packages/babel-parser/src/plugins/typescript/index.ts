@@ -411,9 +411,10 @@ function tsHasUnambiguousArrowParams(
 }
 
 export const enum tsParseEntityNameFlags {
-  NONE = 0b00,
-  ALLOW_RESERVED_WORDS = 0b01,
-  LEADING_THIS_AS_IDENTIFIER = 0b10,
+  NONE = 0b000,
+  ALLOW_RESERVED_WORDS = 0b001,
+  LEADING_THIS_AS_IDENTIFIER = 0b010,
+  ALLOW_PRIVATE_NAMES = 0b100,
 }
 
 const ClassMemberModifiers = buildModifiersMap(
@@ -509,6 +510,10 @@ export default function typescript(
     getScopeHandler(): new (...args: any) => TypeScriptScopeHandler {
       return TypeScriptScopeHandler;
     }
+
+    // The number of the classes being parsed, including their heritage and
+    // type parameters.
+    tsClassDepth = 0;
 
     tsIsIdentifier(): boolean {
       // TODO: actually a bit more complex in TypeScript, but shouldn't matter.
@@ -875,9 +880,26 @@ export default function typescript(
         const node: Undone<N.TSQualifiedName> =
           this.startNodeAtNode<N.TSQualifiedName>(entity);
         node.left = entity;
-        node.right = this.parseIdentifier(
-          !!(flags & tsParseEntityNameFlags.ALLOW_RESERVED_WORDS),
-        );
+        if (
+          flags & tsParseEntityNameFlags.ALLOW_PRIVATE_NAMES &&
+          this.match(tt.privateName)
+        ) {
+          // Like tsc, only report the private names outside of a class. The
+          // type parameters and the heritage of a class can reference its
+          // private names, and the type checker reports the undeclared ones.
+          if (this.tsClassDepth === 0) {
+            this.raise(
+              Errors.InvalidPrivateFieldResolution,
+              this.state.startLoc,
+              { identifierName: this.state.value },
+            );
+          }
+          node.right = this.parsePrivateName();
+        } else {
+          node.right = this.parseIdentifier(
+            !!(flags & tsParseEntityNameFlags.ALLOW_RESERVED_WORDS),
+          );
+        }
         entity = this.finishNode(node, "TSQualifiedName");
       }
       return entity;
@@ -916,8 +938,10 @@ export default function typescript(
       if (this.match(tt._import)) {
         node.exprName = this.tsParseImportType();
       } else {
+        // `typeof this.#priv`
         node.exprName = this.tsParseEntityName(
-          tsParseEntityNameFlags.ALLOW_RESERVED_WORDS,
+          tsParseEntityNameFlags.ALLOW_RESERVED_WORDS |
+            tsParseEntityNameFlags.ALLOW_PRIVATE_NAMES,
         );
       }
 
@@ -4840,9 +4864,11 @@ export default function typescript(
     ): T {
       const oldInAbstractClass = this.state.inAbstractClass;
       this.state.inAbstractClass = !!(node as any).abstract;
+      this.tsClassDepth++;
       try {
         return super.parseClass(node, isStatement, optionalId);
       } finally {
+        this.tsClassDepth--;
         this.state.inAbstractClass = oldInAbstractClass;
       }
     }

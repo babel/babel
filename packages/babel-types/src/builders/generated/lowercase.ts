@@ -2949,7 +2949,7 @@ export function tsDeclareMethod(
 }
 export function tsQualifiedName(
   left: t.TSEntityName,
-  right: t.Identifier,
+  right: t.Identifier | t.PrivateName,
 ): t.TSQualifiedName {
   const node: t.TSQualifiedName = {
     type: "TSQualifiedName",

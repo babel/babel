@@ -162,7 +162,8 @@ function handleNested(
       namespaceTopLevel = [
         t.exportNamedDeclaration(
           t.tsModuleDeclaration(
-            t.cloneNode(id.right),
+            // The name of a namespace does not have a PrivateName
+            t.cloneNode(id.right as t.Identifier),
             t.tsModuleBlock(namespaceTopLevel),
           ),
         ),
