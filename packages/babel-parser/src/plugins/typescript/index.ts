@@ -2016,7 +2016,7 @@ export default function typescript(
       if (properties.declare) node.declare = true;
       if (tokenIsIdentifier(this.state.type)) {
         node.id = this.parseIdentifier();
-        this.checkIdentifier(node.id, BindingFlag.TYPE_TS_INTERFACE);
+        this.declareNameFromIdentifier(node.id, BindingFlag.TYPE_TS_INTERFACE);
       } else {
         // @ts-expect-error set id to null in order to produce a recoverable error
         node.id = null;
@@ -2039,7 +2039,7 @@ export default function typescript(
       node: Undone<N.TSTypeAliasDeclaration>,
     ): N.TSTypeAliasDeclaration {
       node.id = this.parseIdentifier();
-      this.checkIdentifier(node.id, BindingFlag.TYPE_TS_TYPE);
+      this.declareNameFromIdentifier(node.id, BindingFlag.TYPE_TS_TYPE);
 
       node.typeAnnotation = this.tsInType(() => {
         node.typeParameters = this.tsTryParseTypeParameters(
