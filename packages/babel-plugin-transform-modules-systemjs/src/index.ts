@@ -22,6 +22,7 @@ const buildTemplate = template.statement(`
 
 const buildExportAll = template.statement(`
   for (var KEY in TARGET) {
+    SKIP_EXPLICIT;
     if (KEY !== "default" && KEY !== "__esModule") EXPORT_OBJ[KEY] = TARGET[KEY];
   }
 `);
@@ -83,6 +84,7 @@ function constructExportCall(
   exportValues: t.Expression[],
   exportStarTarget: t.Identifier | null,
   stringSpecifiers: Set<string>,
+  starExcludes?: string,
 ) {
   const statements = [];
   if (!exportStarTarget) {
@@ -129,9 +131,19 @@ function constructExportCall(
       ]),
     );
 
+    const key = path.scope.generateUidIdentifier("key");
     statements.push(
       buildExportAll({
-        KEY: path.scope.generateUidIdentifier("key"),
+        KEY: key,
+        SKIP_EXPLICIT: starExcludes
+          ? t.ifStatement(
+              template.expression("({}).hasOwnProperty.call(NAMES, KEY)")({
+                NAMES: starExcludes,
+                KEY: t.cloneNode(key),
+              }),
+              t.continueStatement(),
+            )
+          : null,
         EXPORT_OBJ: t.identifier(exportObj),
         TARGET: exportStarTarget,
       }),
@@ -274,6 +286,7 @@ export default declare<PluginState, Options>((api, options: Options) => {
 
           const exportMap: Record<string, string[]> = Object.create(null);
           const modules: ModuleMetadata[] = [];
+          let hasStar = false;
 
           const beforeBody = [];
           const setters: t.Expression[] = [];
@@ -376,6 +389,7 @@ export default declare<PluginState, Options>((api, options: Options) => {
               }
               path.remove();
             } else if (path.isExportAllDeclaration()) {
+              hasStar = true;
               pushModule(path.node.source.value, "exports", path.node);
               path.remove();
             } else if (path.isExportDefaultDeclaration()) {
@@ -515,6 +529,52 @@ export default declare<PluginState, Options>((api, options: Options) => {
             }
           }
 
+          function buildStarExcludes() {
+            const names = new Set<string>();
+            for (const aliases of Object.values(exportMap)) {
+              for (const name of aliases) names.add(name);
+            }
+            for (const { exports } of modules) {
+              for (const specifier of exports) {
+                if (!t.isExportAllDeclaration(specifier)) {
+                  names.add(
+                    getExportSpecifierName(
+                      specifier.exported,
+                      stringSpecifiers,
+                    ),
+                  );
+                }
+              }
+            }
+            names.delete("default");
+            names.delete("__esModule");
+            if (!names.size) return;
+
+            const id = scope.generateUid("starExcludes");
+            beforeBody.push(
+              template.statement("var NAMES = TABLE;")({
+                NAMES: id,
+                TABLE: t.objectExpression(
+                  Array.from(names, name =>
+                    t.objectProperty(
+                      t.stringLiteral(name),
+                      name === protoKey ? t.nullLiteral() : t.numericLiteral(1),
+                    ),
+                  ),
+                ),
+              }),
+            );
+            if (names.has(protoKey)) {
+              // Create an own property on the null-prototype table without emitting a computed key.
+              beforeBody.push(
+                template.statement("NAMES.__proto__ = 1;")({ NAMES: id }),
+              );
+            }
+            return id;
+          }
+
+          const starExcludes = hasStar ? buildStarExcludes() : undefined;
+
           modules.forEach(function (specifiers) {
             const setterBody = [];
             const target = scope.generateUid(specifiers.key);
@@ -602,6 +662,7 @@ export default declare<PluginState, Options>((api, options: Options) => {
                   exportValues,
                   hasExportStar ? t.identifier(target) : null,
                   stringSpecifiers,
+                  starExcludes,
                 ),
               );
             }
