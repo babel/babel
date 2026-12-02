@@ -362,6 +362,10 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
         "typescript/regression/nested-extends-in-arrow-type-param/input.ts",
         "typescript/type-arguments-bit-shift-left-like/jsx-opening-element/input.tsx",
 
+        // TS 7.1 syntax, it is not supported by ts-eslint yet
+        "typescript/module-namespace/declare-module-attributes/input.ts",
+        "typescript/module-namespace/declare-module-attributes-comments/input.ts",
+
         // tsc parses an escaped `in` / `instanceof` after a class field
         // initializer as the binary operator instead of applying ASI
         // https://github.com/microsoft/TypeScript/issues/64883

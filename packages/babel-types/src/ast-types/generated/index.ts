@@ -2172,6 +2172,7 @@ export interface TSModuleDeclaration extends BaseNode {
   type: "TSModuleDeclaration";
   id: TSEntityName | StringLiteral;
   body: TSModuleBlock;
+  attributes?: TSTypeLiteral | null;
   declare?: boolean | null;
   kind: "global" | "namespace" | "module";
 }
@@ -4321,7 +4322,29 @@ export interface ParentMaps {
     | TSPropertySignature
     | TSTypePredicate;
   TSTypeAssertion: ParentMaps["TSAsExpression"];
-  TSTypeLiteral: ParentMaps["TSAnyKeyword"];
+  TSTypeLiteral:
+    | TSArrayType
+    | TSAsExpression
+    | TSConditionalType
+    | TSIndexedAccessType
+    | TSIntersectionType
+    | TSMappedType
+    | TSModuleDeclaration
+    | TSNamedTupleMember
+    | TSOptionalType
+    | TSParenthesizedType
+    | TSRestType
+    | TSSatisfiesExpression
+    | TSTemplateLiteralType
+    | TSTupleType
+    | TSTypeAliasDeclaration
+    | TSTypeAnnotation
+    | TSTypeAssertion
+    | TSTypeOperator
+    | TSTypeParameter
+    | TSTypeParameterInstantiation
+    | TSUnionType
+    | TemplateLiteral;
   TSTypeOperator: ParentMaps["TSAnyKeyword"];
   TSTypeParameter: TSInferType | TSTypeParameterDeclaration;
   TSTypeParameterDeclaration:

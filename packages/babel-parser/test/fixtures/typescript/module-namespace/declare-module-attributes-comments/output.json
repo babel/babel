@@ -1,0 +1,143 @@
+{
+  "type": "File",
+  "start":0,"end":111,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":5,"column":19,"index":111}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":111,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":5,"column":19,"index":111}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start":0,"end":54,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":54,"index":54}},
+        "kind": "module",
+        "id": {
+          "type": "StringLiteral",
+          "start":15,"end":22,"loc":{"start":{"line":1,"column":15,"index":15},"end":{"line":1,"column":22,"index":22}},
+          "extra": {
+            "rawValue": "*.css",
+            "raw": "\"*.css\""
+          },
+          "value": "*.css"
+        },
+        "attributes": {
+          "type": "TSTypeLiteral",
+          "start":36,"end":51,"loc":{"start":{"line":1,"column":36,"index":36},"end":{"line":1,"column":51,"index":51}},
+          "members": [
+            {
+              "type": "TSPropertySignature",
+              "start":38,"end":49,"loc":{"start":{"line":1,"column":38,"index":38},"end":{"line":1,"column":49,"index":49}},
+              "key": {
+                "type": "Identifier",
+                "start":38,"end":42,"loc":{"start":{"line":1,"column":38,"index":38},"end":{"line":1,"column":42,"index":42},"identifierName":"type"},
+                "name": "type"
+              },
+              "computed": false,
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start":42,"end":49,"loc":{"start":{"line":1,"column":42,"index":42},"end":{"line":1,"column":49,"index":49}},
+                "typeAnnotation": {
+                  "type": "TSLiteralType",
+                  "start":44,"end":49,"loc":{"start":{"line":1,"column":44,"index":44},"end":{"line":1,"column":49,"index":49}},
+                  "literal": {
+                    "type": "StringLiteral",
+                    "start":44,"end":49,"loc":{"start":{"line":1,"column":44,"index":44},"end":{"line":1,"column":49,"index":49}},
+                    "extra": {
+                      "rawValue": "css",
+                      "raw": "\"css\""
+                    },
+                    "value": "css"
+                  }
+                }
+              }
+            }
+          ],
+          "leadingComments": [
+            {
+              "type": "CommentBlock",
+              "value": " 1 ",
+              "start":28,"end":35,"loc":{"start":{"line":1,"column":28,"index":28},"end":{"line":1,"column":35,"index":35}}
+            }
+          ]
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start":52,"end":54,"loc":{"start":{"line":1,"column":52,"index":52},"end":{"line":1,"column":54,"index":54}},
+          "body": []
+        },
+        "declare": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start":56,"end":111,"loc":{"start":{"line":3,"column":0,"index":56},"end":{"line":5,"column":19,"index":111}},
+        "kind": "module",
+        "id": {
+          "type": "StringLiteral",
+          "start":71,"end":79,"loc":{"start":{"line":3,"column":15,"index":71},"end":{"line":3,"column":23,"index":79}},
+          "extra": {
+            "rawValue": "*.json",
+            "raw": "\"*.json\""
+          },
+          "value": "*.json"
+        },
+        "attributes": {
+          "type": "TSTypeLiteral",
+          "start":94,"end":110,"loc":{"start":{"line":5,"column":2,"index":94},"end":{"line":5,"column":18,"index":110}},
+          "members": [
+            {
+              "type": "TSPropertySignature",
+              "start":96,"end":108,"loc":{"start":{"line":5,"column":4,"index":96},"end":{"line":5,"column":16,"index":108}},
+              "key": {
+                "type": "Identifier",
+                "start":96,"end":100,"loc":{"start":{"line":5,"column":4,"index":96},"end":{"line":5,"column":8,"index":100},"identifierName":"type"},
+                "name": "type"
+              },
+              "computed": false,
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start":100,"end":108,"loc":{"start":{"line":5,"column":8,"index":100},"end":{"line":5,"column":16,"index":108}},
+                "typeAnnotation": {
+                  "type": "TSLiteralType",
+                  "start":102,"end":108,"loc":{"start":{"line":5,"column":10,"index":102},"end":{"line":5,"column":16,"index":108}},
+                  "literal": {
+                    "type": "StringLiteral",
+                    "start":102,"end":108,"loc":{"start":{"line":5,"column":10,"index":102},"end":{"line":5,"column":16,"index":108}},
+                    "extra": {
+                      "rawValue": "json",
+                      "raw": "\"json\""
+                    },
+                    "value": "json"
+                  }
+                }
+              }
+            }
+          ],
+          "leadingComments": [
+            {
+              "type": "CommentLine",
+              "value": " 2",
+              "start":87,"end":91,"loc":{"start":{"line":4,"column":2,"index":87},"end":{"line":4,"column":6,"index":91}}
+            }
+          ]
+        },
+        "declare": true
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  },
+  "comments": [
+    {
+      "type": "CommentBlock",
+      "value": " 1 ",
+      "start":28,"end":35,"loc":{"start":{"line":1,"column":28,"index":28},"end":{"line":1,"column":35,"index":35}}
+    },
+    {
+      "type": "CommentLine",
+      "value": " 2",
+      "start":87,"end":91,"loc":{"start":{"line":4,"column":2,"index":87},"end":{"line":4,"column":6,"index":91}}
+    }
+  ]
+}

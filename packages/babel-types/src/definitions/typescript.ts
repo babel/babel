@@ -544,7 +544,8 @@ defineType("TSEnumMember", {
 
 defineType("TSModuleDeclaration", {
   aliases: ["Statement", "Declaration"],
-  visitor: ["id", "body"],
+  visitor: ["id", "attributes", "body"],
+  builder: ["id", "body"],
   fields: {
     kind: {
       validate: assertOneOf("global", "namespace", "module"),
@@ -570,6 +571,7 @@ defineType("TSModuleDeclaration", {
         ),
       ),
     },
+    attributes: validateOptionalType("TSTypeLiteral"),
     body: validateType("TSModuleBlock"),
   },
 });

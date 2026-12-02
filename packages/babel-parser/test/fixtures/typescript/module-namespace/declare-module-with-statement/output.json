@@ -1,0 +1,72 @@
+{
+  "type": "File",
+  "start":0,"end":58,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":5,"column":13,"index":58}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":58,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":5,"column":13,"index":58}},
+    "sourceType": "script",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start":0,"end":18,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":18,"index":18}},
+        "kind": "module",
+        "id": {
+          "type": "StringLiteral",
+          "start":15,"end":18,"loc":{"start":{"line":1,"column":15,"index":15},"end":{"line":1,"column":18,"index":18}},
+          "extra": {
+            "rawValue": "x",
+            "raw": "\"x\""
+          },
+          "value": "x"
+        },
+        "declare": true
+      },
+      {
+        "type": "WithStatement",
+        "start":19,"end":32,"loc":{"start":{"line":2,"column":0,"index":19},"end":{"line":2,"column":13,"index":32}},
+        "object": {
+          "type": "Identifier",
+          "start":25,"end":28,"loc":{"start":{"line":2,"column":6,"index":25},"end":{"line":2,"column":9,"index":28},"identifierName":"obj"},
+          "name": "obj"
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start":30,"end":32,"loc":{"start":{"line":2,"column":11,"index":30},"end":{"line":2,"column":13,"index":32}},
+          "body": [],
+          "directives": []
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start":34,"end":44,"loc":{"start":{"line":4,"column":0,"index":34},"end":{"line":4,"column":10,"index":44}},
+        "kind": "module",
+        "id": {
+          "type": "StringLiteral",
+          "start":41,"end":44,"loc":{"start":{"line":4,"column":7,"index":41},"end":{"line":4,"column":10,"index":44}},
+          "extra": {
+            "rawValue": "y",
+            "raw": "\"y\""
+          },
+          "value": "y"
+        }
+      },
+      {
+        "type": "WithStatement",
+        "start":45,"end":58,"loc":{"start":{"line":5,"column":0,"index":45},"end":{"line":5,"column":13,"index":58}},
+        "object": {
+          "type": "Identifier",
+          "start":51,"end":54,"loc":{"start":{"line":5,"column":6,"index":51},"end":{"line":5,"column":9,"index":54},"identifierName":"obj"},
+          "name": "obj"
+        },
+        "body": {
+          "type": "BlockStatement",
+          "start":56,"end":58,"loc":{"start":{"line":5,"column":11,"index":56},"end":{"line":5,"column":13,"index":58}},
+          "body": [],
+          "directives": []
+        }
+      }
+    ],
+    "directives": []
+  }
+}
