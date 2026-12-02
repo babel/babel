@@ -21,63 +21,30 @@ describe("systemjs exec", function () {
     return declaration;
   }
 
-  it("keeps explicit re-exported imports live alongside star exports", function () {
-    const exports = Object.create(null);
-    const {
-      setters: [source, star],
-      execute,
-    } = declareReexports("reexport-import", (name, value) => {
-      if (typeof name === "string") exports[name] = value;
-      else Object.assign(exports, name);
-      return value;
-    });
-    source({ default: "a", count: 1 });
-    star({ after: 9, before: 8, direct: 9, extra: 7 });
-    source({ default: "a", count: 1 });
-    execute();
-    expect(exports).toEqual({
-      before: 1,
-      after: 1,
-      direct: 1,
-      initial: "a",
-      default: 1,
-      extra: 7,
-    });
-    source({ default: "b", count: 2 });
-    star({ after: 99, before: 88, direct: 99, extra: 77 });
-    expect(exports).toEqual({
-      before: 2,
-      after: 2,
-      direct: 2,
-      initial: "b",
-      default: 1,
-      extra: 77,
-    });
-  });
-
-  it("publishes only initialized, changed imports during reentrant notifications", function () {
-    const namespace = { unrelated: 0 };
-    const packets = [];
+  it("forwards re-exported imports when their dependency changes", function () {
+    const calls = [];
     const {
       setters: [source],
-    } = declareReexports("reexport-import", (name, value) => {
-      packets.push(typeof name === "string" ? { [name]: value } : { ...name });
-      // An importer can notify this setter before the export call returns.
-      if (packets.length > 10) throw new Error("repeated export");
-      source(namespace);
-    });
-    source(namespace);
-    for (const value of [undefined, NaN, NaN, 0, -0, -0]) {
-      namespace.count = value;
-      source(namespace);
-    }
-    expect(packets).toEqual(
-      [undefined, NaN, 0, -0].map(value => ({
-        before: value,
-        after: value,
-        direct: value,
-      })),
-    );
+      execute,
+    } = declareReexports("reexport-import", (...args) => calls.push(args));
+    let reads = 0;
+    const dep = {
+      default: "a",
+      get count() {
+        return ++reads;
+      },
+      other: 3,
+    };
+    source(dep);
+    execute();
+    Object.assign(dep, { default: "b", other: 4 });
+    source(dep);
+    expect(reads).toBe(2);
+    expect(calls).toEqual([
+      [{ initial: "a", before: 1, after: 1, ns: dep, direct: 3 }],
+      ["default", 1],
+      [{ initial: "b", before: 2, after: 2, ns: dep, direct: 4 }],
+    ]);
   });
 
   it("publishes a source's explicit and star bindings together", function () {

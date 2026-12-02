@@ -22,29 +22,7 @@ const buildTemplate = template.statement(`
 
 const buildExportAll = template.statement(`
   for (var KEY in TARGET) {
-    SKIP_FORWARDED;
     if (KEY !== "default" && KEY !== "__esModule") EXPORT_OBJ[KEY] = TARGET[KEY];
-  }
-`);
-
-// Commit the whole delta before calling an importer: a setter can reenter synchronously.
-// Use SameValue without depending on the target environment's Object.is.
-const buildPublishChanges = template.statements(`
-  var PREVIOUS = { __proto__: null };
-  function PUBLISH(packet) {
-    var changed = false;
-    for (var name in packet) {
-      var value = packet[name], old = PREVIOUS[name];
-      if (name in PREVIOUS && (old === value
-        ? old !== 0 || 1 / old === 1 / value
-        : old !== old && value !== value)) {
-        delete packet[name];
-      } else {
-        PREVIOUS[name] = value;
-        changed = true;
-      }
-    }
-    if (changed) EXPORT(packet);
   }
 `);
 
@@ -105,11 +83,9 @@ function constructExportCall(
   exportValues: t.Expression[],
   exportStarTarget: t.Identifier | null,
   stringSpecifiers: Set<string>,
-  forwardedNames?: string,
-  live?: { target: string; keys: Map<string, string> },
 ) {
   const statements = [];
-  if (!exportStarTarget && !live) {
+  if (!exportStarTarget) {
     if (exportNames.length === 1) {
       statements.push(
         t.expressionStatement(
@@ -153,51 +129,34 @@ function constructExportCall(
       ]),
     );
 
-    if (exportStarTarget) {
-      const key = path.scope.generateUidIdentifier("key");
-      statements.push(
-        buildExportAll({
-          KEY: key,
-          SKIP_FORWARDED: forwardedNames
-            ? t.ifStatement(
-                t.binaryExpression(
-                  "in",
-                  t.cloneNode(key),
-                  t.identifier(forwardedNames),
-                ),
-                t.continueStatement(),
-              )
-            : null,
-          EXPORT_OBJ: t.identifier(exportObj),
-          TARGET: exportStarTarget,
-        }),
-      );
-    }
+    statements.push(
+      buildExportAll({
+        KEY: path.scope.generateUidIdentifier("key"),
+        EXPORT_OBJ: t.identifier(exportObj),
+        TARGET: exportStarTarget,
+      }),
+    );
 
     for (let i = 0; i < exportNames.length; i++) {
-      const name = exportNames[i];
-      const computed = stringSpecifiers.has(name);
+      const exportName = exportNames[i];
+      const computed = stringSpecifiers.has(exportName);
       const exportNameNode = computed
-        ? t.stringLiteral(name)
-        : t.identifier(name);
-      const assignment = t.expressionStatement(
-        t.assignmentExpression(
-          "=",
-          t.memberExpression(t.identifier(exportObj), exportNameNode, computed),
-          exportValues[i],
-        ),
-      );
-      const key = live?.keys.get(name);
+        ? t.stringLiteral(exportName)
+        : t.identifier(exportName);
+      const exportValue = exportValues[i];
+
       statements.push(
-        live && key !== undefined
-          ? t.ifStatement(
-              template.expression("({}).hasOwnProperty.call(TARGET, KEY)")({
-                TARGET: live.target,
-                KEY: t.stringLiteral(key),
-              }),
-              assignment,
-            )
-          : assignment,
+        t.expressionStatement(
+          t.assignmentExpression(
+            "=",
+            t.memberExpression(
+              t.identifier(exportObj),
+              exportNameNode,
+              computed,
+            ),
+            exportValue,
+          ),
+        ),
       );
     }
 
@@ -315,8 +274,6 @@ export default declare<PluginState, Options>((api, options: Options) => {
 
           const exportMap: Record<string, string[]> = Object.create(null);
           const modules: ModuleMetadata[] = [];
-          const importedValues = new Set<string>();
-          let hasStar = false;
 
           const beforeBody = [];
           const setters: t.Expression[] = [];
@@ -402,9 +359,10 @@ export default declare<PluginState, Options>((api, options: Options) => {
                 );
               }
               for (const specifier of path.node.specifiers) {
-                if (!t.isImportNamespaceSpecifier(specifier)) {
-                  importedValues.add(specifier.local.name);
-                } else if (specifier.exportsFilter) {
+                if (
+                  t.isImportNamespaceSpecifier(specifier) &&
+                  specifier.exportsFilter
+                ) {
                   throw path.buildCodeFrameError(
                     "Transforming `import { x, y } as ns from '...'` is not supported yet.",
                   );
@@ -413,12 +371,11 @@ export default declare<PluginState, Options>((api, options: Options) => {
               const source = path.node.source.value;
               pushModule(source, "imports", path.node.specifiers);
               for (const name of Object.keys(path.getBindingIdentifiers())) {
-                scope.removeBinding(name);
                 variableIds.push(t.identifier(name));
               }
-              path.remove();
+              // Keep import bindings visible to export declarations in either source order.
+              removedPaths.push(path);
             } else if (path.isExportAllDeclaration()) {
-              hasStar = true;
               pushModule(path.node.source.value, "exports", path.node);
               path.remove();
             } else if (path.isExportDefaultDeclaration()) {
@@ -542,8 +499,8 @@ export default declare<PluginState, Options>((api, options: Options) => {
                         exportNames.push(exportedName);
                         exportValues.push(t.cloneNode(local));
                       }
-                      // Named and default imports publish through their dependency setter.
-                      else if (!binding && !importedValues.has(local.name)) {
+                      // only globals also exported this way
+                      else if (!binding) {
                         nodes.push(buildExportCall(exportedName, local));
                       }
                       addExportName(local.name, exportedName);
@@ -558,55 +515,12 @@ export default declare<PluginState, Options>((api, options: Options) => {
             }
           }
 
-          // A star setter must not overwrite an explicit name cached by a live setter.
-          const forwarded = new Set<string>();
-          if (hasStar) {
-            for (const { imports, exports } of modules) {
-              const aliases = imports.flatMap(({ local }) =>
-                importedValues.has(local.name)
-                  ? (exportMap[local.name] ?? [])
-                  : [],
-              );
-              if (!aliases.length) continue;
-              for (const alias of aliases) forwarded.add(alias);
-              for (const node of exports) {
-                if (!t.isExportAllDeclaration(node)) {
-                  forwarded.add(
-                    getExportSpecifierName(node.exported, stringSpecifiers),
-                  );
-                }
-              }
-            }
-            forwarded.delete("default");
-            forwarded.delete("__esModule");
-          }
-          const forwardedNames = forwarded.size
-            ? scope.generateUid("forwardedNames")
-            : undefined;
-          if (forwardedNames) {
-            beforeBody.push(
-              template.statement("var NAMES = { __proto__: null };")({
-                NAMES: forwardedNames,
-              }),
-            );
-            for (const name of forwarded) {
-              beforeBody.push(
-                template.statement("NAMES[KEY] = 1;")({
-                  NAMES: forwardedNames,
-                  KEY: t.stringLiteral(name),
-                }),
-              );
-            }
-          }
-
-          let publish: string | undefined;
           modules.forEach(function (specifiers) {
             const setterBody = [];
             const target = scope.generateUid(specifiers.key);
+
             const exportNames: string[] = [];
             const exportValues: t.Expression[] = [];
-            const keys = new Map<string, string>();
-
             for (let specifier of specifiers.imports) {
               if (t.isImportNamespaceSpecifier(specifier)) {
                 setterBody.push(
@@ -640,30 +554,15 @@ export default declare<PluginState, Options>((api, options: Options) => {
                     ),
                   ),
                 );
-                for (const name of exportMap[specifier.local.name] ?? []) {
-                  exportNames.push(name);
-                  exportValues.push(t.cloneNode(specifier.local));
-                  keys.set(
-                    name,
-                    getExportSpecifierName(imported, stringSpecifiers),
-                  );
-                }
+              }
+
+              for (const name of exportMap[specifier.local.name] ?? []) {
+                exportNames.push(name);
+                exportValues.push(t.cloneNode(specifier.local));
               }
             }
 
-            if (specifiers.exports.length || exportNames.length) {
-              // Batch all forwards in this setter if it re-exports any imported local.
-              const live = keys.size ? { target, keys } : undefined;
-              if (live && !publish) {
-                publish = scope.generateUid("publishChanges");
-                beforeBody.push(
-                  ...buildPublishChanges({
-                    PREVIOUS: scope.generateUidIdentifier("published"),
-                    PUBLISH: publish,
-                    EXPORT: exportIdent,
-                  }),
-                );
-              }
+            if (exportNames.length || specifiers.exports.length) {
               let hasExportStar = false;
 
               for (const node of specifiers.exports) {
@@ -675,10 +574,6 @@ export default declare<PluginState, Options>((api, options: Options) => {
                     stringSpecifiers,
                   );
                   exportNames.push(exportedName);
-                  live?.keys.set(
-                    exportedName,
-                    getExportSpecifierName(node.local, stringSpecifiers),
-                  );
                   exportValues.push(
                     t.memberExpression(
                       t.identifier(target),
@@ -695,7 +590,6 @@ export default declare<PluginState, Options>((api, options: Options) => {
                 } else {
                   // export v from "mod"
                   exportNames.push(node.exported.name);
-                  live?.keys.set(node.exported.name, "default");
                   exportValues.push(
                     t.memberExpression(
                       t.identifier(target),
@@ -708,13 +602,11 @@ export default declare<PluginState, Options>((api, options: Options) => {
               setterBody.push(
                 ...constructExportCall(
                   path,
-                  t.identifier(live ? publish! : exportIdent),
+                  t.identifier(exportIdent),
                   exportNames,
                   exportValues,
                   hasExportStar ? t.identifier(target) : null,
                   stringSpecifiers,
-                  forwardedNames,
-                  live,
                 ),
               );
             }
