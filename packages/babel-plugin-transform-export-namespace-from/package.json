@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-transform-export-namespace-from",
-  "version": "7.29.15",
+  "version": "7.29.17",
   "description": "Compile export namespace to ES2015",
   "repository": {
     "type": "git",

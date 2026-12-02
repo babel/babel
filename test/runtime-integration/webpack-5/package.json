@@ -7,5 +7,6 @@
     "webpack": "^5.88.2",
     "webpack-cli": "^4.10.0"
   },
-  "type": "commonjs"
+  "type": "commonjs",
+  "version": "7.29.17"
 }
