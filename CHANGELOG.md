@@ -25,6 +25,39 @@ This file contains the changelog from v7.28.6 onwards. Changes in this file are 
 
 <!-- DO NOT CHANGE THESE COMMENTS - See .github/actions/trigger-github-release/update-changelog.js -->
 <!-- insert-new-changelog-here -->
+## v7.29.17 (2026-12-02)
+
+#### :bug: Bug Fix
+* `babel-plugin-transform-typescript`
+  * [#18815](https://github.com/babel/babel/pull/18815) fix(typescript): register the namespace assignment ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-arrow-functions`, `babel-traverse`
+  * [#18812](https://github.com/babel/babel/pull/18812) fix(traverse): capture this/arguments/new.target of arrows in parameter lists ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-modules-umd`
+  * [#18806](https://github.com/babel/babel/pull/18806) fix(umd): ignore inherited properties of the `globals` option ([@babel-bot](https://github.com/babel-bot))
+* `babel-helper-member-expression-to-functions`, `babel-plugin-transform-class-properties`
+  * [#18805](https://github.com/babel/babel/pull/18805) fix: read optional private members on the right of `=` ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-regenerator`
+  * [#18801](https://github.com/babel/babel/pull/18801) fix(regenerator): evaluate member object and key before yield ([@babel-bot](https://github.com/babel-bot))
+  * [#18773](https://github.com/babel/babel/pull/18773) fix(regenerator): support destructuring catch parameters ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-arrow-functions`, `babel-plugin-transform-async-to-generator`, `babel-plugin-transform-class-properties`, `babel-traverse`
+  * [#18800](https://github.com/babel/babel/pull/18800) fix(traverse): use the class this for arrows in static fields and blocks ([@babel-bot](https://github.com/babel-bot))
+* `babel-parser`
+  * [#18799](https://github.com/babel/babel/pull/18799) fix: Remove `importsStack` for TS ([@babel-bot](https://github.com/babel-bot))
+  * [#18797](https://github.com/babel/babel/pull/18797) fix: Parse TypeScript type suffixes after negative literals ([@babel-bot](https://github.com/babel-bot))
+* `babel-traverse`
+  * [#18787](https://github.com/babel/babel/pull/18787) fix(traverse): register the name added by `ensureFunctionName` ([@babel-bot](https://github.com/babel-bot))
+  * [#18771](https://github.com/babel/babel/pull/18771) fix(traverse): rename parameter defaults of functions that redeclare the name ([@babel-bot](https://github.com/babel-bot))
+  * [#18761](https://github.com/babel/babel/pull/18761) fix(traverse): resolve catch parameter bindings inside the parameter ([@babel-bot](https://github.com/babel-bot))
+* `babel-helper-member-expression-to-functions`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-optional-chaining`, `babel-plugin-transform-private-methods`
+  * [#18776](https://github.com/babel/babel/pull/18776) fix(optional-chaining): keep the receiver of parenthesized tags ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-proposal-partial-application`
+  * [#18775](https://github.com/babel/babel/pull/18775) fix(plugin-proposal-partial-application): keep computed member callees ([@babel-bot](https://github.com/babel-bot))
+* `babel-helper-wrap-function`, `babel-plugin-proposal-function-sent`
+  * [#18774](https://github.com/babel/babel/pull/18774) fix: keep `async` on wrapped async generator methods ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-proposal-discard-binding`
+  * [#18772](https://github.com/babel/babel/pull/18772) fix(discard-binding): update assignment violation scope info ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-optional-catch-binding`
+  * [#18760](https://github.com/babel/babel/pull/18760) fix(optional-catch-binding): register the added `_unused` parameter ([@babel-bot](https://github.com/babel-bot))
 ## v7.29.16 (2026-11-27)
 
 #### :bug: Bug Fix
