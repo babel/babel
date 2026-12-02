@@ -659,6 +659,12 @@ export function TSModuleDeclaration(
   }
 
   this.print(node.id);
+  if (node.attributes) {
+    this.space();
+    this.word("with");
+    this.space();
+    this.print(node.attributes);
+  }
   if (!node.body) {
     this.semicolon();
     return;
