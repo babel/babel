@@ -287,14 +287,12 @@ export function renameConflictingFunctionsBeforeLoopWrap(
 // The statements of a do expression can be moved to the statements around it
 // (when it contains a return statement), into the scopes up to the closest
 // function or program: check its functions against the let/const
-// declarations there, and walk the statements around it again the next time.
+// declarations there.
 export function renameConflictingFunctionsInDoExpression(
   path: NodePath<t.DoExpression>,
   state: PluginPass,
 ) {
-  const { roots, converted } = getState(state);
-  roots.delete(getStatementsRoot(path.parentPath).node);
-
+  const { converted } = getState(state);
   for (const fn of collectNestedFunctions(path, path.scope)) {
     for (let scope = fn.scope.parent; scope; scope = scope.parent) {
       if (declaresBlockScoped(scope, fn.name, converted)) {
