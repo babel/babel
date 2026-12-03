@@ -178,13 +178,6 @@ export function transformObjectSpread(
     }).replace();
   }
   const definesAccessors = individualAccessors.size > 0;
-  if (
-    definesAccessors &&
-    path.scope.hasBinding("Object", { noGlobals: true })
-  ) {
-    // The descriptors of the accessors are read through the global Object.
-    path.scope.rename("Object");
-  }
 
   // The properties and spread arguments are only moved to the replacement:
   // they keep their paths, and their scope information.

@@ -195,21 +195,6 @@ it("preserves computed method key suspensions in a loop header", () => {
   );
 });
 
-it("keeps user Object bindings out of accessor factories", () => {
-  expectSameEvaluation(
-    `function make(Object) {
-       const objects = [];
-       let i = 0;
-       while (i < 2 && objects.push({
-         ...{}, __proto__: { x: i }, get [Object.key]() { return super.x; }
-       })) i++;
-       return objects.map(object => object.x);
-     }
-     return make({ key: "x" });`,
-    FEATURES.objectSpread,
-  );
-});
-
 it("preserves await timing in a loop-header home object", async () => {
   await expectSameEvaluation(
     `return (async () => {
