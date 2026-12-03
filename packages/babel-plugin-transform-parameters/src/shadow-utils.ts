@@ -530,7 +530,7 @@ export function wrapBodyInScopeIIFE(
   if (redeclaresArguments(path)) {
     shadowedParams = new Set(shadowedParams).add("arguments");
   }
-  const wrapperBlock = getAsyncWrapper(path, path2.get("body"))?.get("block");
+  const wrapperBlock = getAsyncWrapper(path2.get("body"))?.get("block");
   if (wrapperBlock) {
     wrapperBlock.set("body", [
       ...before,
@@ -568,24 +568,24 @@ export function wrapBodyInScopeIIFE(
       return Promise.reject(e);
     }
   ` as t.TryStatement;
+  // Marked on the node: the function may get another path before the
+  // parameters of the list are moved, e.g. when its class is transformed.
+  tryStatement.extra = { [asyncWrapperKey]: true };
   node.body = t.blockStatement([tryStatement]);
-  path.setData(asyncWrapperKey, tryStatement);
   return { callee, init: tryStatement.block.body };
 }
 
 /**
  * The `try` statement rejecting the errors of the parameters of an async
  * function, whose body was moved into an IIFE by `wrapBodyInScopeIIFE`, in
- * the statements of `body`, the body of `path`.
+ * the statements of `body`, the body of the function.
  */
 function getAsyncWrapper(
-  path: NodePath<t.Function>,
   body: NodePath<t.BlockStatement>,
 ): NodePath<t.TryStatement> | undefined {
-  const tryStatement: t.TryStatement | undefined =
-    path.getData(asyncWrapperKey);
-  if (!tryStatement) return undefined;
-  return body.get("body").find(statement => statement.node === tryStatement) as
+  return body
+    .get("body")
+    .find(statement => statement.node.extra?.[asyncWrapperKey]) as
     NodePath<t.TryStatement> | undefined;
 }
 
@@ -599,5 +599,5 @@ export function getParamsInitBlock(
 ): NodePath<t.BlockStatement> {
   path.ensureBlock();
   const body = path.get("body") as NodePath<t.BlockStatement>;
-  return getAsyncWrapper(path, body)?.get("block") ?? body;
+  return getAsyncWrapper(body)?.get("block") ?? body;
 }

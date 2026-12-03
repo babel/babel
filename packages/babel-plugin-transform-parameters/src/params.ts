@@ -564,10 +564,20 @@ export default function convertFunctionParams(
     shadowedParams.size > 0 ||
     referencesBodyDeclaration(params, scope);
   if (needsIIFE && keepsParameterExpressions) {
-    // The body declarations redeclaring the parameters staying in the list
-    // move into the IIFE, which is passed their values.
-    for (const name of getParamNames(retainedParams.map(p => p.node))) {
-      if (isRedeclaredInBody(scope, name)) shadowedParams.add(name);
+    if (nativeDefaults && node.async && !node.generator) {
+      // The IIFE takes over the async nature of the function: the parameters
+      // staying in the list would throw synchronously. Move them all.
+      for (const param of retainedParams) {
+        collectShadowedParamsNames(param, scope, shadowedParams);
+      }
+      params.forEach((_, i) => forced.add(i));
+      pickMovedParams();
+    } else {
+      // The body declarations redeclaring the parameters staying in the list
+      // move into the IIFE, which is passed their values.
+      for (const name of getParamNames(retainedParams.map(p => p.node))) {
+        if (isRedeclaredInBody(scope, name)) shadowedParams.add(name);
+      }
     }
   }
   // The IIFE isolates the body, and its direct eval, from the declarations.
