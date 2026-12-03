@@ -238,7 +238,7 @@ function transformVariableDeclaration(
     paths = path.replaceWithMultiple(nodes);
   }
   registerReplacement(paths, scope);
-  removeUndeclared?.();
+  removeUndeclared?.(paths);
 }
 
 function transformAssignmentExpression(

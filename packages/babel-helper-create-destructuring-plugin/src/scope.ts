@@ -37,30 +37,27 @@ export function registerReplacement(paths: NodePath[], scope: Scope) {
 
 /**
  * Record the bindings declared by a variable declaration about to be lowered.
- * The returned function removes the ones that are not declared anymore (with
- * `pureGetters`, the properties bound to unused identifiers are not read).
+ * The returned function removes the ones that the declarations of `paths`,
+ * replacing it, don't declare anymore (with `pureGetters`, the properties
+ * bound to unused identifiers are not read).
  */
 export function trackDeclaredBindings(
   node: t.VariableDeclaration,
   scope: Scope,
-): () => void {
-  const declared = Object.entries(t.getBindingIdentifiers(node)).map(
-    ([name, id]) => {
-      const binding = scope.getBinding(name);
-      return [name, id, binding, binding?.path] as const;
-    },
-  );
-  return () => {
-    for (const [name, id, binding, path] of declared) {
-      // Still the binding declared by the old declaration (a moved binding
-      // has the path of the new one): it is gone
-      if (
-        binding?.identifier === id &&
-        binding.path === path &&
-        binding.scope.getOwnBinding(name) === binding
-      ) {
-        binding.scope.removeOwnBinding(name);
+): (paths: NodePath[]) => void {
+  const declared = t.getBindingIdentifiers(node);
+  return paths => {
+    const kept = new Set<t.Node>();
+    for (const path of paths) {
+      if (!path.isVariableDeclaration()) continue;
+      for (const id of Object.values(t.getBindingIdentifiers(path.node))) {
+        kept.add(id);
       }
+    }
+    for (const [name, id] of Object.entries(declared)) {
+      if (kept.has(id)) continue;
+      const binding = scope.getBinding(name);
+      if (binding?.identifier === id) binding.scope.removeOwnBinding(name);
     }
   };
 }
