@@ -82,6 +82,15 @@ function findDirectEval(node: t.Node) {
 }
 
 /** Type annotations don't use or introduce "real" bindings. */
+function isTypeAnnotation(path: NodePath): boolean {
+  return (
+    path.isTypeAnnotation() ||
+    path.isTSTypeAnnotation() ||
+    path.isTypeParameterDeclaration() ||
+    path.isTSTypeParameterDeclaration()
+  );
+}
+
 export const skipTypeAnnotationsVisitor = {
   "TypeAnnotation|TSTypeAnnotation|TypeParameterDeclaration|TSTypeParameterDeclaration"(
     path: NodePath,
@@ -257,6 +266,11 @@ function getBindingReferences(
     // Whether `path` is a decorator, or the parameter it decorates
     let decorator = false;
     for (; path && path.parentPath !== fn; path = path.parentPath) {
+      // e.g. the Flow annotation `a: typeof b`
+      if (isTypeAnnotation(path)) {
+        path = null;
+        break;
+      }
       const parent = path.parentPath;
       decorator =
         path.listKey === "decorators" ||
