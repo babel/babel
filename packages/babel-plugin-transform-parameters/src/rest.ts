@@ -49,6 +49,7 @@ type Candidate = {
 };
 
 type State = {
+  fn: NodePath<t.Function>;
   references: NodePath<t.Identifier | t.JSXIdentifier>[];
   offset: number;
 
@@ -120,10 +121,9 @@ const memberExpressionOptimisationVisitor: Visitor<State> = {
     } else {
       const { parentPath } = path;
 
-      // Is this identifier the right hand side of a default parameter?
+      // Is this identifier in a parameter? The rest parameter is in its TDZ.
       if (
-        parentPath.listKey === "params" &&
-        (parentPath.key as number) < state.offset
+        path.findParent(p => p.parentPath === state.fn)?.listKey === "params"
       ) {
         return;
       }
@@ -374,6 +374,7 @@ export default function convertFunctionRest(
 
   // check and optimise for extremely common cases
   const state: State = {
+    fn: path,
     references: [],
     offset: paramsCount,
     outerBinding: scope.getBindingIdentifier(rest.name)!,
