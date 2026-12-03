@@ -1,7 +1,7 @@
 import { declare } from "@babel/helper-plugin-utils";
 import { types as t } from "@babel/core";
 import convertFunctionParams, {
-  needsArgumentsCopy,
+  findArgumentsWriter,
   readsMappedArguments,
   unmapArguments,
 } from "./params.ts";
@@ -53,6 +53,9 @@ export default declare((api, options: Options) => {
 
     visitor: {
       Function(path) {
+        // Nothing to convert
+        if (path.node.params.every(param => t.isIdentifier(param))) return;
+
         if (
           path.isArrowFunctionExpression() &&
           path.node.params.some(
@@ -71,15 +74,14 @@ export default declare((api, options: Options) => {
         }
 
         // Read before `arguments` accesses are added for the rest parameter
-        const keepArgumentsUnmapped =
-          !path.node.params.every(param => t.isIdentifier(param)) &&
-          readsMappedArguments(path);
+        const keepArgumentsUnmapped = readsMappedArguments(path);
 
         // Declared by convertFunctionParams, whose parameters are read from
         // it like the rest parameter
-        const argumentsCopy = needsArgumentsCopy(path, !!ignoreFunctionLength)
-          ? path.scope.generateUidIdentifier("arguments")
-          : null;
+        const argumentsCopy =
+          findArgumentsWriter(path, !!ignoreFunctionLength) !== -1
+            ? path.scope.generateUidIdentifier("arguments")
+            : null;
         const convertedRest = convertFunctionRest(
           path,
           undefined,

@@ -320,7 +320,7 @@ function findArgumentsReference(node: t.Node) {
  * and the ones after them, are read from `arguments` unless
  * `ignoreFunctionLength` is set; a rest parameter always is.
  */
-function findArgumentsWriter(
+export function findArgumentsWriter(
   path: NodePath<t.Function>,
   ignoreFunctionLength: boolean,
 ): number {
@@ -354,17 +354,6 @@ function findArgumentsWriter(
 }
 
 /**
- * Whether the parameters read from `arguments` must be read from a copy:
- * see findArgumentsWriter.
- */
-export function needsArgumentsCopy(
-  path: NodePath<t.Function>,
-  ignoreFunctionLength: boolean,
-): boolean {
-  return findArgumentsWriter(path, ignoreFunctionLength) !== -1;
-}
-
-/**
  * Keep the `arguments` object of a function whose parameter list was made
  * simple unmapped. A strict function creates an unmapped arguments object,
  * including its throwing `callee` accessor. Copy the arguments before any
@@ -391,7 +380,7 @@ export function unmapArguments(path: NodePath<t.Function>) {
 // into the function body. `keepArgumentsUnmapped` is computed when omitted:
 // callers that already changed the parameters must pass it, and so must
 // callers that converted the rest parameter with `argumentsCopy` (see
-// needsArgumentsCopy), which is declared here.
+// findArgumentsWriter), which is declared here.
 export default function convertFunctionParams(
   path: NodePath<t.Function>,
   ignoreFunctionLength: boolean | void,
@@ -622,11 +611,7 @@ export default function convertFunctionParams(
       // The IIFE wrapping the body is passed the parameters it redeclares:
       // like the other parameters, the rest parameter is initialized before
       // it, not inside.
-      convertFunctionRest(
-        path,
-        statements => body.push(...statements),
-        argumentsId(),
-      );
+      convertFunctionRest(path, body, argumentsId());
       body.push(
         ...bodyNode.body.splice(
           bodyNode.body.indexOf(restNodes[0]),

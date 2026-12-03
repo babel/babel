@@ -160,8 +160,8 @@ export function redeclaresArguments(fn: NodePath<t.Function>): boolean {
  * Whether a parameter is redeclared in the function body, which then has its
  * own binding for that name.
  */
-export function isRedeclaredInBody(binding: Scope["bindings"][string]) {
-  return binding.constantViolations.some(
+export function isRedeclaredInBody(scope: Scope, name: string): boolean {
+  return !!scope.getOwnBinding(name)?.constantViolations.some(
     violation =>
       // A lexical declaration with the same name is an early error
       violation.isVariableDeclarator() || violation.isFunctionDeclaration(),
@@ -247,10 +247,9 @@ export function collectRetainedShadowedParamsNames(
   shadowedParams: Set<string>,
 ) {
   const names = new Set(
-    [...getParamNames(retained.map(param => param.node))].filter(name => {
-      const binding = functionScope.bindings[name];
-      return binding && isRedeclaredInBody(binding);
-    }),
+    [...getParamNames(retained.map(param => param.node))].filter(name =>
+      isRedeclaredInBody(functionScope, name),
+    ),
   );
   if (names.size === 0) return;
   const state: RetainedState = { names, functionScope, shadowedParams };
