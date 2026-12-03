@@ -4,6 +4,8 @@ import { preventNamedEvaluation } from "@babel/helper-named-evaluation";
 
 type State = {
   needsOuterBinding: boolean;
+  /** The names of the sloppy block functions of the body, when needed. */
+  blockFunctions?: Set<string>;
   scope: Scope;
 };
 
@@ -96,7 +98,13 @@ const getIIFEVisitor: () => Visitor<State> = () =>
       const { scope, node } = path;
       const { name } = node;
 
-      if (name !== "eval" && !state.scope.hasOwnBinding(name)) return;
+      if (
+        name !== "eval" &&
+        !state.scope.hasOwnBinding(name) &&
+        !(state.blockFunctions ??= getBlockFunctionNames(state.scope)).has(name)
+      ) {
+        return;
+      }
       const binding = scope.getBinding(name);
       if (
         name === "eval" ||
@@ -112,6 +120,29 @@ const getIIFEVisitor: () => Visitor<State> = () =>
       }
     },
   }));
+
+/**
+ * The names of the sloppy functions declared in the blocks of a function body,
+ * which also declares them as `var` (Annex B).
+ */
+export function getBlockFunctionNames(scope: Scope): Set<string> {
+  const names = new Set<string>();
+  const { body } = scope.path.node as t.Function;
+  if (t.isBlockStatement(body) && !scope.path.isInStrictMode()) {
+    for (const statement of body.body) {
+      if (t.isFunctionDeclaration(statement)) continue;
+      t.traverseFast(statement, node => {
+        if (t.isFunctionDeclaration(node) && !node.async && !node.generator) {
+          names.add(node.id!.name);
+        }
+        return t.isFunction(node) || t.isClass(node)
+          ? t.traverseFast.skip
+          : undefined;
+      });
+    }
+  }
+  return names;
+}
 
 /**
  * Whether the parameters reference a name declared by the function body,

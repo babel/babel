@@ -3,6 +3,7 @@ import type { NodePath, PluginPass, Scope, Visitor } from "@babel/core";
 import {
   convertFunctionParams,
   declareMovedParams,
+  getBlockFunctionNames,
   getParamNames,
   getParamsInitBlock,
   isDefaultEvaluationObservable,
@@ -24,6 +25,8 @@ import { getLoweredValue, needsLowering } from "./util.ts";
 interface ConflictState {
   ownerOf: Map<string, number>;
   functionScope: Scope;
+  /** The names of the sloppy block functions of the body. */
+  blockFunctions: ReadonlySet<string>;
   /** The index of the parameter being visited. */
   index: number;
   /** The nodes of the patterns moved into the body. */
@@ -57,9 +60,12 @@ function checkConflict(
     const binding = inMoved && functionScope.getOwnBinding(name);
     // A parameter redeclared in the body is a different binding there,
     // e.g. for closures: function f({ a = () => x }, x) { var x; }
-    conflict =
-      !!binding &&
-      (binding.kind !== "param" || isRedeclaredInBody(functionScope, name));
+    conflict = binding
+      ? binding.kind !== "param" || isRedeclaredInBody(functionScope, name)
+      : // The body also declares its sloppy block functions (Annex B)
+        inMoved &&
+        state.blockFunctions.has(name) &&
+        path.scope.getBinding(name) === functionScope.parent!.getBinding(name);
   }
   if (conflict) {
     state.conflict = true;
@@ -279,6 +285,7 @@ export function transformFunctionParams(
     movedPatterns.map(pattern => pattern.node),
   );
 
+  const blockFunctions = getBlockFunctionNames(functionScope);
   // The index of the first parameter with a conflict (see checkConflict)
   const findConflict = (
     ownerOf: Map<string, number>,
@@ -290,6 +297,7 @@ export function transformFunctionParams(
       const state: ConflictState = {
         ownerOf,
         functionScope,
+        blockFunctions,
         index: i,
         movedNodes,
         // The traversal doesn't visit the parameter itself

@@ -19,6 +19,7 @@ export {
 } from "./params.ts";
 export {
   declareMovedParams,
+  getBlockFunctionNames,
   getParamNames,
   getParamsInitBlock,
   isRedeclaredInBody,
