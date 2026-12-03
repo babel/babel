@@ -1135,6 +1135,24 @@ describe("scope", () => {
       expect(binding.path).toBe(newPath.get("declarations.0"));
       expect(binding.referencePaths).toHaveLength(1);
     });
+    it("replaces the constant violation of a var declared again in a loop", () => {
+      const program = getPath("for (;;) { var a = 1; }");
+      const binding = program.scope.getBinding("a");
+      expect(binding.constantViolations).toHaveLength(1);
+      const declaration = program.get("body.0.body.body.0");
+      const [newPath] = declaration.replaceWith(
+        t.variableDeclaration("var", [
+          t.variableDeclarator(
+            declaration.node.declarations[0].id,
+            t.numericLiteral(2),
+          ),
+        ]),
+      );
+      program.scope.registerDeclaration(newPath);
+      expect(binding.constantViolations).toHaveLength(1);
+      expect(binding.constantViolations[0]).toBe(newPath.get("declarations.0"));
+      expect(binding.constant).toBe(false);
+    });
     it("moves the binding of a lexical declaration moved into a nested scope", () => {
       const program = getPath("for (const { a } of b) { a; }");
       const loop = program.get("body.0");

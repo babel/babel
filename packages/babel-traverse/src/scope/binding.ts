@@ -134,6 +134,13 @@ export function redeclareBinding(
   kind: BindingKind,
   path: NodePath,
 ) {
+  // The old declaration, when in a loop, was a constant violation
+  const { constantViolations } = binding;
+  const index = constantViolations.indexOf(binding.path);
+  if (index !== -1) {
+    constantViolations.splice(index, 1);
+    binding.constant = constantViolations.length === 0;
+  }
   binding.path = path;
   binding.kind = kind;
   if ((kind === "var" || kind === "hoisted") && isInitInLoop(path)) {
