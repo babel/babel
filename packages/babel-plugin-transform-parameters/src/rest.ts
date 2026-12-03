@@ -295,16 +295,17 @@ export default function convertFunctionRest(
   // For callers wrapping the body in an IIFE, which is passed the parameters
   // redeclared in the body: inserts the statements initializing the rest
   // parameter (the loop building its array, then the destructuring of a rest
-  // pattern) before the IIFE, which is not created here. By default, the loop
-  // is inserted before the first reference to the parameter (out of loops),
-  // or at the beginning of the body.
-  insertBeforeBody?: (statements: t.Statement[]) => void,
+  // pattern) are added to this list, inserted before the IIFE, which is not
+  // created here. By default, the loop is inserted before the first reference
+  // to the parameter (out of loops), or at the beginning of the body.
+  beforeBody?: t.Statement[],
   // The copy of `arguments` to read the rest elements from, when a parameter
-  // initializer can modify the arguments object (see needsArgumentsCopy).
-  argsId: t.Identifier = t.identifier("arguments"),
+  // initializer can modify the arguments object (see findArgumentsWriter).
+  argsId?: t.Identifier,
 ) {
   const { node, scope } = path;
   if (!hasRest(node)) return false;
+  argsId ??= t.identifier("arguments");
 
   const restPath = path.get(
     `params.${node.params.length - 1}.argument`,
@@ -314,7 +315,7 @@ export default function convertFunctionRest(
   // beginning of this list: the body, unless it is moved into an IIFE.
   let init: t.Statement[] | undefined;
 
-  if (!insertBeforeBody) {
+  if (!beforeBody) {
     const shadowedParams = new Set<string>();
     let needsIIFE: boolean;
     if (restPath.isIdentifier()) {
@@ -359,8 +360,7 @@ export default function convertFunctionRest(
 
     // A direct eval of the body can redeclare the bindings with `var`, which
     // would conflict with a lexical declaration (not with one before an IIFE).
-    const kind =
-      init || insertBeforeBody || !hasDirectEval(path) ? "let" : "var";
+    const kind = init || beforeBody || !hasDirectEval(path) ? "let" : "var";
     declar = t.variableDeclaration(kind, [
       t.variableDeclarator(pattern, t.cloneNode(rest)),
     ]);
@@ -385,7 +385,7 @@ export default function convertFunctionRest(
   path.traverse(memberExpressionOptimisationVisitor, state);
 
   const statementsBeforeBody: t.Statement[] =
-    insertBeforeBody && declar ? init!.splice(init!.indexOf(declar), 1) : [];
+    beforeBody && declar ? init!.splice(init!.indexOf(declar), 1) : [];
 
   // There are only "shorthand" references
   if (!state.deopted && !state.references.length) {
@@ -402,7 +402,7 @@ export default function convertFunctionRest(
           path.replaceWith(clonedArgsId);
       }
     }
-    insertBeforeBody?.(statementsBeforeBody);
+    beforeBody?.push(...statementsBeforeBody);
     return true;
   }
 
@@ -445,8 +445,8 @@ export default function convertFunctionRest(
     LEN: len,
   });
 
-  if (insertBeforeBody) {
-    insertBeforeBody([loop, ...statementsBeforeBody]);
+  if (beforeBody) {
+    beforeBody.push(loop, ...statementsBeforeBody);
   } else if (state.deopted) {
     (init ?? getParamsInitBlock(path).node.body).unshift(loop);
   } else {
