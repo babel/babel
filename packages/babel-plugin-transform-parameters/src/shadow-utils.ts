@@ -249,8 +249,21 @@ export function collectShadowedParamsNames(
   shadowedParams: Set<string>,
 ) {
   for (const name of Object.keys(param.getBindingIdentifiers())) {
-    const constantViolations = functionScope.bindings[name]?.constantViolations;
+    const binding = functionScope.bindings[name];
+    const constantViolations = binding?.constantViolations;
     if (constantViolations) {
+      // The functions of the parameters see the parameter, not the variable
+      // that the body declares: they can't be merged when it is assigned.
+      let captured: boolean | undefined;
+      const isCaptured = () =>
+        (captured ??=
+          constantViolations.some(
+            violation =>
+              !violation.isVariableDeclarator() || violation.node.init !== null,
+          ) &&
+          getBindingReferences(binding, functionScope.path, 0).some(
+            reference => reference.deferred,
+          ));
       for (const redeclarator of constantViolations) {
         const node = redeclarator.node;
         // If a constant violation is a var or a function declaration,
@@ -259,7 +272,7 @@ export function collectShadowedParamsNames(
         // Otherwise, we have to wrap it in an IIFE.
         switch (node.type) {
           case "VariableDeclarator": {
-            if (node.init === null) {
+            if (node.init === null && !isCaptured()) {
               const declaration = redeclarator.parentPath;
               // The following uninitialized var declarators should not be removed
               // for (var x in {})
