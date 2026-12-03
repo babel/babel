@@ -125,6 +125,16 @@ class TestRunner {
     const allowedFalsePositiveIds = new Set(
       summary.allowed.falsePositive.map(test => test.id)
     );
+    const allowedTests = new Map(
+      summary.allowed.falsePositive
+        .concat(summary.allowed.falseNegative)
+        .map(test => [test.id, test])
+    );
+
+    const relativeFileLinkBase = path.relative(
+      path.dirname(this.allowlist),
+      this.fileLinkBase
+    );
 
     let invalidWithoutError = [];
     let validWithError = [];
@@ -132,18 +142,19 @@ class TestRunner {
     for (const line of contents.split("\n")) {
       const testId = TestRunner.getTestIdFromAllowlistLine(line);
       if (testId && !toRemove.has(testId)) {
+        // Regenerate the link, so that it follows the test files when they move.
+        const entry =
+          TestRunner.createAllowlistEntry(
+            allowedTests.get(testId),
+            relativeFileLinkBase
+          ) + line.replace(/^- \[.+?\](?:\([^)]*\))?/, "");
         if (allowedFalsePositiveIds.has(testId)) {
-          invalidWithoutError.push(line);
+          invalidWithoutError.push(entry);
         } else {
-          validWithError.push(line);
+          validWithError.push(entry);
         }
       }
     }
-
-    const relativeFileLinkBase = path.relative(
-      path.dirname(this.allowlist),
-      this.fileLinkBase
-    );
     invalidWithoutError = invalidWithoutError.concat(
       summary.disallowed.falsePositive.map(test =>
         TestRunner.createAllowlistEntry(test, relativeFileLinkBase)
