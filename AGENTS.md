@@ -56,7 +56,7 @@ More options (debugging, `TEST_ONLY`, `TEST_GREP`, coverage) are in [CONTRIBUTIN
 
 ## Codebase map
 
-Yarn workspaces live in `packages/`, `eslint/`, `codemods/`, `test/esm`, `test/runtime-integration/*`, and `benchmark/`.
+Yarn workspaces live in `packages/`, `eslint/`, `codemods/`, `test/esm`, and `benchmark/`. The `test/runtime-integration/*` packages are not workspaces: each has its own npm `package-lock.json` and links `@babel/runtime` from `packages/`.
 
 ### `packages/`: the compiler and its plugins
 

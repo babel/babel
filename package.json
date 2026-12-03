@@ -91,7 +91,6 @@
     "eslint/*",
     "packages/*",
     "test/esm",
-    "test/runtime-integration/*",
     "benchmark"
   ],
   "resolutions": {
