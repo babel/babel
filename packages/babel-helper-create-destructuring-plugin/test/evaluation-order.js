@@ -311,6 +311,23 @@ it("keeps a parameter default in its TDZ after earlier destructuring", () => {
   );
 });
 
+it.each(["", '"use strict";'])(
+  "reads the later parameters before a default modifies arguments %s",
+  directive => {
+    expectSameEvaluation(
+      `${directive}
+       function f({ x = (arguments[1] = 99), ...rest }, y = Number()) {
+         return [y, arguments[1]];
+       }
+       function g(a = (arguments[1] = 99), { ...rest } = {}, ...more) {
+         return [rest, more, arguments[1]];
+       }
+       return [f({}, 7), g(undefined, { b: 1 }, 2)];`,
+      FEATURES.objectRest,
+    );
+  },
+);
+
 it("reads an unpacked binding before evaluating a later object spread", () => {
   expectSameEvaluation(
     `let n = 1;

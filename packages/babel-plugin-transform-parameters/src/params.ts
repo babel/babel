@@ -23,8 +23,8 @@ import {
 
 const buildDefaultParam = template.statement(`
   let VARIABLE_NAME =
-    arguments.length > ARGUMENT_KEY && arguments[ARGUMENT_KEY] !== undefined ?
-      arguments[ARGUMENT_KEY]
+    ARGUMENTS.length > ARGUMENT_KEY && ARGUMENTS[ARGUMENT_KEY] !== undefined ?
+      ARGUMENTS[ARGUMENT_KEY]
     :
       DEFAULT_VALUE;
 `);
@@ -40,7 +40,11 @@ const buildLooseDestructuredDefaultParam = template.statement(`
 `);
 
 const buildSafeArgumentsAccess = template.statement(`
-  let $0 = arguments.length > $1 ? arguments[$1] : undefined;
+  let $0 = $2.length > $1 ? $2[$1] : undefined;
+`);
+
+const buildArgumentsCopy = template.statement(`
+  let $0 = Array.prototype.slice.call(arguments);
 `);
 
 const buildUnmappedArguments = template.statement(
@@ -298,6 +302,68 @@ export function readsMappedArguments(path: NodePath<t.Function>): boolean {
   );
 }
 
+function findArgumentsReference(node: t.Node) {
+  if (
+    t.isIdentifier(node, { name: "arguments" }) ||
+    t.isIdentifier(node, { name: "eval" })
+  ) {
+    return t.traverseFast.stop;
+  }
+}
+
+/**
+ * The index of the first parameter whose initializer can modify the
+ * arguments object (e.g. `arguments[1] = 0`, also through an alias or a
+ * direct `eval`) before a following parameter is read from it, in the
+ * function body, or -1. Those reads must use a copy of the arguments taken
+ * before that parameter is initialized. Parameters with a default value,
+ * and the ones after them, are read from `arguments` unless
+ * `ignoreFunctionLength` is set; a rest parameter always is.
+ */
+function findArgumentsWriter(
+  path: NodePath<t.Function>,
+  ignoreFunctionLength: boolean,
+): number {
+  // The `arguments` of an arrow function is the one of its parent
+  if (path.isArrowFunctionExpression()) return -1;
+  const { params } = path.node;
+  let writer = -1;
+  let optional = false;
+  for (let i = 0; i < params.length; i++) {
+    const param = params[i];
+    if (
+      writer !== -1 &&
+      (t.isRestElement(param) ||
+        (!ignoreFunctionLength && (optional || t.isAssignmentPattern(param))))
+    ) {
+      return writer;
+    }
+    if (t.isAssignmentPattern(param)) optional = true;
+    if (
+      writer === -1 &&
+      // An identifier, even with a type annotation, runs no code. Since a
+      // writer is never an identifier, convertFunctionParams declares the
+      // copy that convertFunctionRest reads.
+      !t.isIdentifier(param) &&
+      t.traverseFast(param, findArgumentsReference)
+    ) {
+      writer = i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Whether the parameters read from `arguments` must be read from a copy:
+ * see findArgumentsWriter.
+ */
+export function needsArgumentsCopy(
+  path: NodePath<t.Function>,
+  ignoreFunctionLength: boolean,
+): boolean {
+  return findArgumentsWriter(path, ignoreFunctionLength) !== -1;
+}
+
 /**
  * Keep the `arguments` object of a function whose parameter list was made
  * simple unmapped. A strict function creates an unmapped arguments object,
@@ -323,7 +389,9 @@ export function unmapArguments(path: NodePath<t.Function>) {
 // `shouldTransformParam`, `replaceRestElement` and `noNewArrows` are used by
 // @babel/helper-create-destructuring-plugin, which only moves some parameters
 // into the function body. `keepArgumentsUnmapped` is computed when omitted:
-// callers that already changed the parameters must pass it.
+// callers that already changed the parameters must pass it, and so must
+// callers that converted the rest parameter with `argumentsCopy` (see
+// needsArgumentsCopy), which is declared here.
 export default function convertFunctionParams(
   path: NodePath<t.Function>,
   ignoreFunctionLength: boolean | void,
@@ -336,6 +404,7 @@ export default function convertFunctionParams(
   ) => void,
   noNewArrows: boolean = true,
   keepArgumentsUnmapped?: boolean,
+  argumentsCopy?: t.Identifier | null,
 ) {
   if (path.node.params.every(param => t.isIdentifier(param))) {
     // Rest lowering can leave only identifiers. Body function declarations
@@ -361,6 +430,16 @@ export default function convertFunctionParams(
   const isLooseFunctionLength =
     ignoreFunctionLength || t.isMethod(path.node, { kind: "set" });
 
+  // Computed before `path` is converted from an arrow function below, which
+  // would make its `arguments` its own. The parameter that can modify the
+  // arguments object, and the following ones, are moved after the copy.
+  let copyFrom = -1;
+  if (argumentsCopy === undefined) {
+    copyFrom = findArgumentsWriter(path, isLooseFunctionLength);
+    argumentsCopy =
+      copyFrom === -1 ? null : path.scope.generateUidIdentifier("arguments");
+  }
+
   // Besides the parameters the caller asks for, we must move the parameters
   // that would otherwise be evaluated before a parameter moved into the body,
   // and the ones following a default value read from `arguments`.
@@ -372,6 +451,7 @@ export default function convertFunctionParams(
       readsArguments ||
       !shouldTransformParam ||
       shouldTransformParam(i) ||
+      (copyFrom !== -1 && i >= copyFrom) ||
       (moved && isPatternEvaluationObservable(param, path.scope))
     ) {
       shouldTransform[i] = moved = true;
@@ -402,6 +482,8 @@ export default function convertFunctionParams(
     : 0;
 
   const body: t.Statement[] = [];
+  const argumentsId = () =>
+    argumentsCopy ? t.cloneNode(argumentsCopy) : t.identifier("arguments");
   const paramNames = getParamNames(node.params);
   const shadowedParams = new Set<string>();
   // While the parameters staying in the list have expressions (e.g. a default
@@ -435,6 +517,12 @@ export default function convertFunctionParams(
   const declarationKind = needsIIFE
     ? "let"
     : declareMovedParams(path, paramNames).kind;
+
+  if (argumentsCopy) {
+    const copy = buildArgumentsCopy([t.cloneNode(argumentsCopy)]);
+    (copy as t.VariableDeclaration).kind = declarationKind;
+    body.push(copy);
+  }
 
   let firstOptionalIndex = null;
   let restNodes: t.Statement[] | undefined;
@@ -490,6 +578,7 @@ export default function convertFunctionParams(
           path.hub.addHelper(name),
         ),
         ARGUMENT_KEY: t.numericLiteral(i - argumentsOffset),
+        ARGUMENTS: argumentsId(),
       }) as t.VariableDeclaration;
       defNode.kind = declarationKind;
       body.push(defNode);
@@ -509,6 +598,7 @@ export default function convertFunctionParams(
       const defNode = buildSafeArgumentsAccess([
         param.node,
         t.numericLiteral(i - argumentsOffset),
+        argumentsId(),
       ]) as t.VariableDeclaration;
       defNode.kind = declarationKind;
       body.push(defNode);
@@ -532,7 +622,11 @@ export default function convertFunctionParams(
       // The IIFE wrapping the body is passed the parameters it redeclares:
       // like the other parameters, the rest parameter is initialized before
       // it, not inside.
-      convertFunctionRest(path, statements => body.push(...statements));
+      convertFunctionRest(
+        path,
+        statements => body.push(...statements),
+        argumentsId(),
+      );
       body.push(
         ...bodyNode.body.splice(
           bodyNode.body.indexOf(restNodes[0]),
@@ -540,7 +634,7 @@ export default function convertFunctionParams(
         ),
       );
     } else {
-      convertFunctionRest(path);
+      convertFunctionRest(path, undefined, argumentsId());
     }
   }
 

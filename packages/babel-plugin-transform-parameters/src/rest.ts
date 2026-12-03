@@ -310,6 +310,9 @@ export default function convertFunctionRest(
   // is inserted before the first reference to the parameter (out of loops),
   // or at the beginning of the body.
   insertBeforeBody?: (statements: t.Statement[]) => void,
+  // The copy of `arguments` to read the rest elements from, when a parameter
+  // initializer can modify the arguments object (see needsArgumentsCopy).
+  argsId: t.Identifier = t.identifier("arguments"),
 ) {
   const { node, scope } = path;
   if (!hasRest(node)) return false;
@@ -378,7 +381,6 @@ export default function convertFunctionRest(
     scope.rename(rest.name);
   }
 
-  const argsId = t.identifier("arguments");
   const paramsCount = getParamsCount(node);
 
   // check and optimise for extremely common cases

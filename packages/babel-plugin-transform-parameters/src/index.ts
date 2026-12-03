@@ -1,6 +1,7 @@
 import { declare } from "@babel/helper-plugin-utils";
 import { types as t } from "@babel/core";
 import convertFunctionParams, {
+  needsArgumentsCopy,
   readsMappedArguments,
   unmapArguments,
 } from "./params.ts";
@@ -74,7 +75,16 @@ export default declare((api, options: Options) => {
           !path.node.params.every(param => t.isIdentifier(param)) &&
           readsMappedArguments(path);
 
-        const convertedRest = convertFunctionRest(path);
+        // Declared by convertFunctionParams, whose parameters are read from
+        // it like the rest parameter
+        const argumentsCopy = needsArgumentsCopy(path, !!ignoreFunctionLength)
+          ? path.scope.generateUidIdentifier("arguments")
+          : null;
+        const convertedRest = convertFunctionRest(
+          path,
+          undefined,
+          argumentsCopy ?? undefined,
+        );
         const convertedParams = convertFunctionParams(
           path,
           ignoreFunctionLength,
@@ -82,6 +92,7 @@ export default declare((api, options: Options) => {
           undefined,
           undefined,
           keepArgumentsUnmapped,
+          argumentsCopy,
         );
         if (convertedRest && !convertedParams && keepArgumentsUnmapped) {
           unmapArguments(path);
