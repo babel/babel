@@ -1,6 +1,9 @@
 const a = 1;
+// The default value reads the rest parameter, not the outer `a`. It is in its
+// TDZ, which transform-block-scoping does not keep (see
+// rest-referenced-by-default-tdz).
 function rest(b = a, ...a) {
-  expect(b).toBe(1);
+  expect(b).toBeUndefined();
 }
 rest(undefined, 2)
 
