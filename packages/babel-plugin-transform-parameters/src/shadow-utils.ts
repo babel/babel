@@ -579,6 +579,19 @@ export function declareMovedParams(
   };
 }
 
+/**
+ * The statements initializing a rest parameter that the other parameters
+ * reference: at the beginning of the body, they stay before the IIFE it is
+ * moved into, in the scope of those parameters.
+ */
+export const restInitStatements = new WeakSet<t.Statement>();
+
+function takeRestInitStatements(body: t.Statement[]): t.Statement[] {
+  let count = 0;
+  while (count < body.length && restInitStatements.has(body[count])) count++;
+  return body.splice(0, count);
+}
+
 function buildScopeIIFE(shadowedParams: Set<string>, body: t.BlockStatement) {
   const args = [];
   const params = [];
@@ -644,9 +657,11 @@ export function wrapBodyInScopeIIFE(
   }
   const wrapperBlock = getAsyncWrapper(path2.get("body"))?.get("block");
   if (wrapperBlock) {
+    const { body } = wrapperBlock.node;
     wrapperBlock.set("body", [
       ...before,
-      buildScopeIIFE(shadowedParams, t.blockStatement(wrapperBlock.node.body)),
+      ...takeRestInitStatements(body),
+      buildScopeIIFE(shadowedParams, t.blockStatement(body)),
     ]);
     const statements = wrapperBlock.get("body");
     const callee = statements[statements.length - 1].get(
@@ -656,7 +671,11 @@ export function wrapBodyInScopeIIFE(
   }
   path.set(
     "body",
-    t.blockStatement([...before, buildScopeIIFE(shadowedParams, node.body)]),
+    t.blockStatement([
+      ...before,
+      ...takeRestInitStatements(node.body.body),
+      buildScopeIIFE(shadowedParams, node.body),
+    ]),
   );
   const statements = path2.get("body.body");
   const callee = statements[statements.length - 1].get(

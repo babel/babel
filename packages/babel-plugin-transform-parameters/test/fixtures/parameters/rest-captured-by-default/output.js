@@ -20,3 +20,16 @@ function direct() {
   var x = 9;
   return [y, x];
 }
+function wrapped(a) {
+  var y = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : babelHelpers.setFunctionName(function () {
+    return x;
+  }, "y");
+  for (var _len3 = arguments.length, _x2 = new Array(_len3 > 2 ? _len3 - 2 : 0), _key3 = 2; _key3 < _len3; _key3++) {
+    _x2[_key3 - 2] = arguments[_key3];
+  }
+  var x = _x2;
+  return function (a) {
+    var a = 3;
+    return [y(), a];
+  }(a);
+}

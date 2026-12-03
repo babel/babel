@@ -41,11 +41,23 @@ function other(a = 1, y = () => x, ...x) {
 }
 expect(other(undefined, undefined, 2)).toEqual([1, [2], 9]);
 
-// The rest parameter is initialized before the generator starts
+// The rest parameter is initialized before the function wrapping the body
 function* generator(y = () => x, ...x) {
   yield y();
 }
 expect([...generator(undefined, 1, 2)]).toEqual([[1, 2]]);
+
+function wrapped(a, y = () => x, ...x) {
+  var a = 3;
+  return [y(), a];
+}
+expect(wrapped(1, undefined, 2)).toEqual([[2], 3]);
+
+function pattern(a, y = () => b, ...[b]) {
+  var a = 3;
+  return [y(), a];
+}
+expect(pattern(1, undefined, 2)).toEqual([2, 3]);
 
 // Without a function capturing the parameter, they are the same variable
 function direct(y = 1, ...x) {

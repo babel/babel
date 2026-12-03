@@ -7,6 +7,7 @@ import {
   getParamsInitBlock,
   hasDirectEval,
   referencesBodyDeclaration,
+  restInitStatements,
   wrapBodyInScopeIIFE,
 } from "./shadow-utils.ts";
 
@@ -384,6 +385,7 @@ export default function convertFunctionRest(
     ]);
     init ??= getParamsInitBlock(path).node.body;
     init.unshift(declar);
+    if (referenced) restInitStatements.add(declar);
   } else {
     rest = param as t.Identifier;
   }
@@ -463,6 +465,7 @@ export default function convertFunctionRest(
     KEY: key,
     LEN: len,
   });
+  if (referenced) restInitStatements.add(loop);
 
   if (beforeBody) {
     beforeBody.push(loop, ...statementsBeforeBody);
