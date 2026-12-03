@@ -172,6 +172,23 @@ function foldForInit(
   return t.variableDeclaration(kind, declarators);
 }
 
+/**
+ * Remove a statement whose lowering evaluates nothing. It is kept as an empty
+ * statement as the body of a `with` statement, and before a string that would
+ * become a directive as the first statement of its body.
+ */
+function removeStatement(path: NodePath<t.Statement>) {
+  const next = path.key === 0 ? (path.container as t.Statement[])[1] : null;
+  if (
+    path.parentPath.isWithStatement() ||
+    (t.isExpressionStatement(next) && t.isStringLiteral(next.expression))
+  ) {
+    path.replaceWith(t.emptyStatement());
+  } else {
+    path.remove();
+  }
+}
+
 function declarationNeedsLowering(
   node: t.VariableDeclaration,
   features: number,
@@ -217,7 +234,7 @@ function transformVariableDeclaration(
   let paths: NodePath[];
   if (nodes.length === 0) {
     // e.g. `var {} = {};`
-    path.remove();
+    removeStatement(path);
     return;
   } else if (t.isForStatement(parent, { init: node })) {
     paths = path.replaceWith(foldForInit(nodes, node.kind, scope));
@@ -290,7 +307,7 @@ function transformAssignmentExpression(
   pushHoistedVars(scope, hoisted);
   if (expressions.length === 0 && parentPath.isExpressionStatement()) {
     // e.g. `({} = {});`
-    parentPath.remove();
+    removeStatement(parentPath);
     return;
   }
   const expression =
