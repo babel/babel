@@ -311,6 +311,16 @@ it("keeps a parameter default in its TDZ after earlier destructuring", () => {
   );
 });
 
+it("reads an unpacked binding before evaluating a later object spread", () => {
+  expectSameEvaluation(
+    `let n = 1;
+     const src = { get x() { n = 2; return 0; } };
+     const [first, copy] = [n, { ...src }];
+     return [first, copy];`,
+    FEATURES.destructuring,
+  );
+});
+
 it.each(["1n / 0n", "+1n", "1n + 1", "1n >>> 0n"])(
   "evaluates a throwing computed key %s before the assignment target",
   key => {
