@@ -1,10 +1,10 @@
-function f(_ref) {
+function f(_ref, _C = void 0) {
   let r = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref), _ref)), []);
-  let C = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {
+  let C = _C === void 0 ? {
     C: class {
       static saved = this.name;
     }
-  }.C;
+  }.C : _C;
   return C.saved;
 }
 const _ref2 = {},

@@ -6,7 +6,10 @@ import convertFunctionParams, {
   unmapArguments,
 } from "./params.ts";
 import convertFunctionRest from "./rest.ts";
-import { recordArgumentsUsage } from "./shadow-utils.ts";
+import {
+  recordArgumentsUsage,
+  recordParametersLowering,
+} from "./shadow-utils.ts";
 export { convertFunctionParams };
 export {
   isDefaultEvaluationObservable,
@@ -49,6 +52,7 @@ export default declare((api, options: Options) => {
 
     pre(file) {
       recordArgumentsUsage(file);
+      recordParametersLowering(file);
     },
 
     visitor: {

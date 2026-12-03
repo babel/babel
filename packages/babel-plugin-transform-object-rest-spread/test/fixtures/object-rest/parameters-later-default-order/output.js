@@ -1,11 +1,11 @@
-function f(_ref) {
+function f(_ref, _b = void 0) {
   let a = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref), _ref)), []);
-  let b = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : g();
+  let b = _b === void 0 ? g() : _b;
 }
-const h = function (_ref2) {
+const h = (_ref2, _b2 = void 0, _c = void 0) => {
   let a = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref2), _ref2)), []);
-  let b = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : g();
-  let c = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : a;
+  let b = _b2 === void 0 ? g() : _b2;
+  let c = _c === void 0 ? a : _c;
 };
 function i(_ref3, _ref4) {
   let a = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref3), _ref3)), []);
