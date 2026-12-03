@@ -172,7 +172,8 @@ export function getParamNames(params: t.Node[]): Set<string> {
 /**
  * Replace a parameter pattern with a temporary, destructured by the returned
  * declaration at the beginning of the function body. The new parameter gets
- * the type annotation of the pattern.
+ * what only a parameter can have: the type annotation of the pattern, its
+ * `?` and its decorators.
  */
 export function moveParamToTemporary(
   param: NodePath<t.ObjectPattern | t.ArrayPattern | t.Identifier>,
@@ -181,15 +182,24 @@ export function moveParamToTemporary(
 ): [t.VariableDeclaration, NodePath<t.Identifier>] {
   const uid = scope.generateUidIdentifier("ref");
   const newParam = t.cloneNode(uid);
-  newParam.typeAnnotation = param.node.typeAnnotation;
-  param.node.typeAnnotation = null;
+  const { node } = param;
+  newParam.typeAnnotation = node.typeAnnotation;
+  node.typeAnnotation = null;
+  if (node.optional) {
+    newParam.optional = true;
+    node.optional = null;
+  }
+  if (node.decorators) {
+    newParam.decorators = node.decorators;
+    node.decorators = null;
+  }
   // The default value is not named after the temporary
   const { parentPath } = param;
   if (parentPath.isAssignmentPattern()) {
     parentPath.node.right = preventNamedEvaluation(parentPath.node.right);
   }
   const declaration = t.variableDeclaration(kind, [
-    t.variableDeclarator(param.node, uid),
+    t.variableDeclarator(node, uid),
   ]);
   return [declaration, param.replaceWith(newParam)[0]];
 }
