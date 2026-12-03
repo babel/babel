@@ -18,26 +18,19 @@ import type { NodePath, Scope } from "@babel/core";
 type Binding = Scope["bindings"][string];
 
 /**
- * Register the bindings declared by a freshly inserted variable declaration.
- * The bindings of the identifiers moved from a lowered pattern keep their
+ * Register the scope information of the nodes replacing a lowered node. The
+ * bindings of the identifiers moved from a lowered pattern keep their
  * references and constant violations: `registerDeclaration` moves them to the
  * new declaration.
  */
-function registerLoweredDeclaration(
-  declPath: NodePath<t.VariableDeclaration>,
-  scope: Scope,
-) {
-  const registerScope =
-    declPath.node.kind === "var"
-      ? scope.getFunctionParent() || scope.getProgramParent()
-      : scope;
-  registerScope.registerDeclaration(declPath);
-}
-
-/** Register the scope information of the nodes replacing a lowered node. */
 export function registerReplacement(paths: NodePath[], scope: Scope) {
   for (const path of paths) {
-    if (path.isVariableDeclaration()) registerLoweredDeclaration(path, scope);
+    if (path.isVariableDeclaration()) {
+      (path.node.kind === "var"
+        ? scope.getFunctionParent() || scope.getProgramParent()
+        : scope
+      ).registerDeclaration(path);
+    }
   }
   registerScopeInfo(paths);
 }
@@ -77,7 +70,7 @@ export function trackDeclaredBindings(
  * `path`, which is about to be lowered. The returned function forgets them:
  * it must be called once the lowering has replaced the nodes (some of which
  * are reused, and registered again by `registerScopeInfo`). Bindings are
- * kept: `registerLoweredDeclaration` moves them to the new declarations.
+ * kept: `registerReplacement` moves them to the new declarations.
  */
 export function collectScopeInfo(path: NodePath): () => void {
   // References and violations are forgotten by node, so the nodes don't need
@@ -118,7 +111,10 @@ export function collectForXHeadScopeInfo(
 function forgetCollected({ references, violations }: CollectedScopeInfo) {
   return () => {
     for (const [binding, nodes] of references) {
-      forgetReferences(binding, nodes);
+      // The same node may have been registered through different paths, e.g.
+      // by a crawl of a nested scope after it was moved.
+      const removed = removePaths(binding.referencePaths, nodes);
+      for (let i = 0; i < removed; i++) binding.dereference();
     }
     for (const [binding, nodes] of violations) {
       const { constantViolations } = binding;
@@ -228,23 +224,6 @@ function removePaths(paths: NodePath[], nodes: ReadonlySet<t.Node>): number {
   const removed = paths.length - kept;
   paths.length = kept;
   return removed;
-}
-
-/**
- * Forget the references and constant violations of the nodes of `path`,
- * when nothing reads the scope information before they are registered again
- * (e.g. by a crawl).
- */
-function forgetScopeInfo(path: NodePath) {
-  collectScopeInfo(path)();
-}
-
-/** Remove the paths of `nodes` from the references of `binding`. */
-function forgetReferences(binding: Binding, nodes: ReadonlySet<t.Node>) {
-  // The same node may have been registered through different paths, e.g. by
-  // a crawl of a nested scope after it was moved.
-  const removed = removePaths(binding.referencePaths, nodes);
-  for (let i = 0; i < removed; i++) binding.dereference();
 }
 
 /**
@@ -500,7 +479,7 @@ function adoptMovedChild(
     old.parent = childPath.parentPath.node;
   } else {
     // The paths can't be reused: register the moved subtree again.
-    forgetScopeInfo(old);
+    collectScopeInfo(old)();
     registerScopeInfo([childPath]);
   }
 }

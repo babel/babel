@@ -26,11 +26,8 @@ export function needsLowering(
   switch (target.type) {
     case "ObjectPattern":
       if (features & FEATURES.destructuring) return true;
-      return target.properties.some(
-        prop =>
-          propertyNeedsLowering(prop, features) ||
-          (prop.type === "ObjectProperty" &&
-            needsLowering(prop.value as PatternTarget, features)),
+      return target.properties.some(prop =>
+        propertyNeedsLoweringDeep(prop, features),
       );
     case "ArrayPattern":
       if (features & FEATURES.destructuring) return true;
@@ -60,12 +57,13 @@ function propertyNeedsLowering(
 
 /** Whether a property of an object pattern must be lowered. */
 export function propertyNeedsLoweringDeep(
-  prop: t.ObjectProperty,
+  prop: t.ObjectProperty | t.RestElement,
   features: number,
 ): boolean {
   return (
     propertyNeedsLowering(prop, features) ||
-    needsLowering(prop.value as PatternTarget, features)
+    (prop.type === "ObjectProperty" &&
+      needsLowering(prop.value as PatternTarget, features))
   );
 }
 
@@ -91,11 +89,7 @@ export function getLoweredValue(
   }
   // A rest element can only be the last property
   for (let i = 0; i < properties.length - 1; i++) {
-    if (
-      propertyNeedsLoweringDeep(properties[i] as t.ObjectProperty, features)
-    ) {
-      return null;
-    }
+    if (propertyNeedsLoweringDeep(properties[i], features)) return null;
   }
   return last;
 }
@@ -377,12 +371,11 @@ function getStatementCompletion(node: t.Node): ListCompletion {
 }
 
 /**
- * Whether the statements of a list, from `start`, keep the completion value
- * of the previous statements: they complete empty, or exit the list with a
- * `break` or `continue` carrying it.
+ * Whether a statement keeps the completion value of the previous statements:
+ * it completes empty, or exits with a `break` or `continue` carrying it.
  */
-export function keepsCompletionValue(statements: t.Node[], start = 0): boolean {
-  return getListCompletion(statements, start) !== "value";
+export function keepsCompletionValue(statement: t.Statement): boolean {
+  return getStatementCompletion(statement) !== "value";
 }
 
 /**
@@ -455,20 +448,17 @@ export function isTemporary(scope: Scope, name: string): boolean {
 }
 
 /** Whether one of `nodes` contains an identifier with one of `names`. */
-export function referencesName(
-  nodes: t.Node | t.Node[],
-  names: ReadonlySet<string>,
-): boolean {
-  if (names.size === 0) return false;
-  for (const node of Array.isArray(nodes) ? nodes : [nodes]) {
-    const found = t.traverseFast(node, child => {
-      if (t.isIdentifier(child) && names.has(child.name)) {
-        return t.traverseFast.stop;
-      }
-    });
-    if (found) return true;
-  }
-  return false;
+function referencesName(nodes: t.Node[], names: ReadonlySet<string>): boolean {
+  return (
+    names.size > 0 &&
+    nodes.some(node =>
+      t.traverseFast(node, child =>
+        t.isIdentifier(child) && names.has(child.name)
+          ? t.traverseFast.stop
+          : undefined,
+      ),
+    )
+  );
 }
 
 /**
@@ -691,24 +681,18 @@ export function buildObjectExcludingKeys(
       // private keys are not enumerable
       continue;
     }
-    if (t.isIdentifier(key) && !prop.computed) {
-      if (seen.has(key.name)) continue;
-      seen.add(key.name);
-      keys.push(t.stringLiteral(key.name));
-    } else if (t.isTemplateLiteral(key)) {
+    const name =
+      t.isIdentifier(key) && !prop.computed
+        ? key.name
+        : getLiteralKeyString(key);
+    if (name !== null) {
+      if (seen.has(name)) continue;
+      seen.add(name);
+      keys.push(t.stringLiteral(name));
+    } else {
       keys.push(t.cloneNode(key));
       allLiteral = false;
-    } else {
-      const literal = getLiteralKeyString(key);
-      if (literal !== null) {
-        if (seen.has(literal)) continue;
-        seen.add(literal);
-        keys.push(t.stringLiteral(literal));
-      } else {
-        keys.push(t.cloneNode(key));
-        allLiteral = false;
-        if (!prop.primitive) allPrimitive = false;
-      }
+      if (!prop.primitive && !t.isTemplateLiteral(key)) allPrimitive = false;
     }
   }
 

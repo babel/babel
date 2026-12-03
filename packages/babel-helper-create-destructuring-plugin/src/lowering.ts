@@ -784,11 +784,14 @@ export class Lowering {
     }
 
     const excluded: ExcludedKey[] = [];
+    // Only read by a lowered rest element
     const exclude = (
       key: ExcludedKey["key"],
       computed: boolean,
-      primitive = isPropertyKeyExpression(key, scope),
+      primitive?: boolean,
     ) => {
+      if (!lowersRest) return;
+      primitive ??= isPropertyKeyExpression(key, scope);
       excluded.push({ key, computed, primitive });
     };
 
@@ -882,17 +885,12 @@ export class Lowering {
         if (needsTemp) {
           keyExpr = this.#tempKey(key);
         }
-        exclude(
-          keyExpr,
-          true,
-          needsTemp || isPropertyKeyExpression(key, scope),
-        );
-      } else if (key.type === "Identifier" || key.type === "PrivateName") {
-        exclude(key, false);
+        // A temporary holds a property key
+        exclude(keyExpr, true, needsTemp || undefined);
       } else {
         // { 0: x } is accessed as ref[0]
-        keyComputed = true;
-        exclude(key, true);
+        keyComputed = key.type !== "Identifier" && key.type !== "PrivateName";
+        exclude(key, keyComputed);
       }
 
       // https://tc39.es/proposal-discard-binding/: `void` does not read the property
