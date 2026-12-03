@@ -12,11 +12,24 @@ const indexed = [1];
 indexed[3] = 1;
 const destructured = [1];
 [destructured[3]] = [1];
-f([].concat(dense), [].concat(pushed), babelHelpers.toConsumableArray(holey), babelHelpers.toConsumableArray(sized), babelHelpers.toConsumableArray(newSized), babelHelpers.toConsumableArray(lengthSet), babelHelpers.toConsumableArray(deleted), babelHelpers.toConsumableArray(indexed), babelHelpers.toConsumableArray(destructured));
+const forOfWritten = [1];
+for (forOfWritten[3] of [1]);
+const forInWritten = [1];
+for (forInWritten[3] in {
+  k: 1
+});
+f([].concat(dense), [].concat(pushed), babelHelpers.toConsumableArray(holey), babelHelpers.toConsumableArray(sized), babelHelpers.toConsumableArray(newSized), babelHelpers.toConsumableArray(lengthSet), babelHelpers.toConsumableArray(deleted), babelHelpers.toConsumableArray(indexed), babelHelpers.toConsumableArray(destructured), babelHelpers.toConsumableArray(forOfWritten), babelHelpers.toConsumableArray(forInWritten));
 g.apply(void 0, sized);
 function rest() {
   for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
     args[_key] = arguments[_key];
   }
-  return [].concat(args);
+  return babelHelpers.toConsumableArray(args);
+}
+for (var partial = new Array(3), i = 0; i < 1; i++) partial[0] = 1;
+f(babelHelpers.toConsumableArray(partial));
+for (var holeyInit = [, 1], j = 0; j < 1; j++);
+f(babelHelpers.toConsumableArray(holeyInit));
+for (let inside = new Array(2), k = 0; k < 1; k++) {
+  f(babelHelpers.toConsumableArray(inside));
 }

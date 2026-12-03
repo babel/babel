@@ -6,7 +6,7 @@ var App = /*#__PURE__*/function (_Component) {
     for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
       args[_key] = arguments[_key];
     }
-    _this = babelHelpers.callSuper(this, App, [].concat(args));
+    _this = babelHelpers.callSuper(this, App, babelHelpers.toConsumableArray(args));
     babelHelpers.defineProperty(_this, "exportType", '');
     return _this;
   }

@@ -18,3 +18,26 @@ expect([...deleted].map(() => "x")).toEqual(["x", "x"]);
 const custom = [1, 2];
 custom[Symbol.iterator] = function* () { yield "c"; };
 expect([...custom]).toEqual(["c"]);
+
+const forOfWritten = [1];
+for (forOfWritten[3] of [1]);
+expect([...forOfWritten].map(() => "x")).toEqual(["x", "x", "x", "x"]);
+
+const forInWritten = [1];
+for (forInWritten[3] in { k: 1 });
+expect([...forInWritten].map(() => "x")).toEqual(["x", "x", "x", "x"]);
+
+for (var partial = new Array(3), i = 0; i < 1; i++) partial[0] = 1;
+expect([...partial].map(() => "x")).toEqual(["x", "x", "x"]);
+
+for (var holeyInit = [, 1], j = 0; j < 1; j++);
+expect([...holeyInit].map(() => "x")).toEqual(["x", "x"]);
+
+for (let inside = new Array(2), k = 0; k < 1; k++) {
+  expect([...inside].map(() => "x")).toEqual(["x", "x"]);
+}
+
+function rest(...args) {
+  return [...args].map(() => "x");
+}
+expect(rest(1, 2)).toEqual(["x", "x"]);

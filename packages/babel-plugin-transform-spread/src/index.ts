@@ -47,7 +47,8 @@ export default declare((api, options: Options) => {
     return (
       !t.isReferenced(member.node, parent, member.parentPath.parent) ||
       t.isUpdateExpression(parent) ||
-      t.isUnaryExpression(parent, { operator: "delete" })
+      t.isUnaryExpression(parent, { operator: "delete" }) ||
+      t.isForXStatement(parent, { left: member.node })
     );
   }
 
@@ -60,16 +61,6 @@ export default declare((api, options: Options) => {
   function isDenseConstantArray(node: t.Expression, scope: Scope): boolean {
     if (!isConstantArray(node, scope)) return false;
     const binding = scope.getBinding((node as t.Identifier).name)!;
-    const loop = binding.path.parentPath?.parentPath;
-    if (
-      loop?.isForStatement() &&
-      binding.path.parentPath.key === "init" &&
-      binding.referencePaths.every(
-        ref => !isWrittenThrough(ref) || ref.isDescendant(loop.get("body")),
-      )
-    ) {
-      return true;
-    }
     return (
       !(
         binding.path.isVariableDeclarator() &&
