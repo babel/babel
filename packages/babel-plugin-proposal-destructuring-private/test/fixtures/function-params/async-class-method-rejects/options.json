@@ -1,0 +1,11 @@
+{
+  "plugins": [
+    "proposal-destructuring-private",
+    "transform-parameters",
+    "transform-class-properties",
+    "transform-classes"
+  ],
+  "parserOpts": {
+    "allowReturnOutsideFunction": true
+  }
+}
