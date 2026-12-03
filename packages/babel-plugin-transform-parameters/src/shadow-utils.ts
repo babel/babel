@@ -274,6 +274,42 @@ export function collectParamReferences(
   );
 }
 
+/** Whether a statement becomes a directive when it starts a body. */
+function isDirectiveLike(statement: t.Node | undefined): boolean {
+  return (
+    t.isExpressionStatement(statement) &&
+    t.isStringLiteral(statement.expression)
+  );
+}
+
+/**
+ * Remove a statement that evaluates nothing, with its labels. Where a
+ * statement is needed, an empty statement replaces it: as the body of a
+ * `with` statement, and before a string that would become a directive as the
+ * first statement of its body (or of the body a later plugin makes from its
+ * block). The second case is left to a caller that puts statements before
+ * the body, or moves it (`bodyChanges`, see `buildScopeIIFE`).
+ */
+export function removeStatement(
+  path: NodePath<t.Statement>,
+  bodyChanges = false,
+) {
+  let statement = path;
+  while (statement.parentPath.isLabeledStatement()) {
+    statement = statement.parentPath;
+  }
+  if (
+    statement.parentPath.isWithStatement() ||
+    (!bodyChanges &&
+      statement.key === 0 &&
+      isDirectiveLike((statement.container as t.Node[])[1]))
+  ) {
+    path.replaceWith(t.emptyStatement());
+  } else {
+    path.remove();
+  }
+}
+
 export function collectShadowedParamsNames(
   param: NodePath<t.Function["params"][number]>,
   functionScope: Scope,
@@ -304,7 +340,8 @@ export function collectShadowedParamsNames(
         switch (node.type) {
           case "VariableDeclarator": {
             if (node.init === null && !isCaptured()) {
-              const declaration = redeclarator.parentPath;
+              const declaration =
+                redeclarator.parentPath as NodePath<t.VariableDeclaration>;
               // The following uninitialized var declarators should not be removed
               // for (var x in {})
               // for (var x;;)
@@ -312,7 +349,12 @@ export function collectShadowedParamsNames(
                 !declaration.parentPath.isFor() ||
                 declaration.parentPath.get("body") === declaration
               ) {
-                redeclarator.remove();
+                if (declaration.node.declarations.length === 1) {
+                  // The parameters are initialized before the body
+                  removeStatement(declaration, true);
+                } else {
+                  redeclarator.remove();
+                }
                 break;
               }
             }
@@ -516,6 +558,8 @@ export function declareMovedParams(
 function buildScopeIIFE(shadowedParams: Set<string>, body: t.BlockStatement) {
   const args = [];
   const params = [];
+  // A string left first by a removed declaration would become a directive
+  if (isDirectiveLike(body.body[0])) body.body.unshift(t.emptyStatement());
 
   for (const name of shadowedParams) {
     // We create them twice; the other option is to use t.cloneNode

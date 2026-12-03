@@ -25,6 +25,7 @@ export {
   isRedeclaredInBody,
   moveParamToTemporary,
   recordArgumentsUsage,
+  removeStatement,
   skipTypeAnnotationsVisitor,
 } from "./shadow-utils.ts";
 
