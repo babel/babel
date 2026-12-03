@@ -32,6 +32,7 @@ export type ResolvedOptions = Required<FeatureOptions> & {
 
 // We can't use a symbol because this needs to always be the same, even if
 // this package isn't deduped by npm.
+export const versionKey = "@babel/plugin-destructuring/version";
 const featuresKey = "@babel/plugin-destructuring/featuresKey";
 const optionsKey = "@babel/plugin-destructuring/optionsKey";
 const resolvedKey = "@babel/plugin-destructuring/resolvedKey";

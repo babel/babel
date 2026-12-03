@@ -1,7 +1,12 @@
 import { types as t } from "@babel/core";
 import type { NodePath, PluginPass, Scope, Visitor } from "@babel/core";
 import { isAnonymousFunctionDefinition } from "@babel/helper-named-evaluation";
-import { FEATURES, type ResolvedOptions } from "./features.ts";
+import {
+  FEATURES,
+  getResolvedOptions,
+  versionKey,
+  type ResolvedOptions,
+} from "./features.ts";
 import { transformFunctionParams } from "./function-params.ts";
 import { Lowering, StepKind, type Step } from "./lowering.ts";
 import {
@@ -114,17 +119,6 @@ function materializeDeclaration(
  * side effects into the declarators. With `declarationOnly`, the result is
  * always a declaration, which completes empty.
  */
-function foldForInit(
-  nodes: (t.VariableDeclaration | t.ExpressionStatement)[],
-  kind: t.VariableDeclaration["kind"],
-  scope: Scope,
-  declarationOnly: true,
-): t.VariableDeclaration;
-function foldForInit(
-  nodes: (t.VariableDeclaration | t.ExpressionStatement)[],
-  kind: t.VariableDeclaration["kind"],
-  scope: Scope,
-): t.VariableDeclaration | t.Expression;
 function foldForInit(
   nodes: (t.VariableDeclaration | t.ExpressionStatement)[],
   kind: t.VariableDeclaration["kind"],
@@ -354,10 +348,7 @@ function transformForXStatement(
       // `continue;`) keeps the value of the assignment, assign the pattern in
       // a declaration, which completes empty. `var _ref = ({ a } = _ref)`
       // keeps the value of `_ref`, only assigned by the loop head.
-      isCompletionObservable(path) &&
-        keepsCompletionValue(
-          t.isBlockStatement(node.body) ? node.body.body : [node.body],
-        )
+      isCompletionObservable(path) && keepsCompletionValue(node.body)
         ? t.variableDeclaration("var", [
             t.variableDeclarator(t.cloneNode(ref), assignment),
           ])
@@ -418,19 +409,25 @@ function transformExportNamedDeclaration(
 }
 
 /**
- * Wraps a handler so that it only runs for the plugin instance using the
+ * Wraps a handler so that it only runs for the plugin instances using the
  * newest version of this package, with the merged options of all the
- * destructuring plugins.
+ * destructuring plugins, including the ones using an older copy.
  */
-export type Guard = <T extends t.Node>(
+function guard<T extends t.Node>(
   handler: (
     path: NodePath<T>,
     state: PluginPass,
     options: ResolvedOptions,
   ) => void,
-) => (path: NodePath<T>, state: PluginPass) => void;
+) {
+  return (path: NodePath<T>, state: PluginPass) => {
+    if (state.file.get(versionKey) === PACKAGE_JSON.version) {
+      handler(path, state, getResolvedOptions(state.file));
+    }
+  };
+}
 
-export function buildDestructuringVisitor(guard: Guard): Visitor<PluginPass> {
+export function buildDestructuringVisitor(): Visitor<PluginPass> {
   const visitor: Visitor<PluginPass> = {
     ExportNamedDeclaration: guard(transformExportNamedDeclaration),
     ForXStatement: guard(transformForXStatement),
