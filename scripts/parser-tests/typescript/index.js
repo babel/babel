@@ -19,8 +19,14 @@ const ErrorCodeRegExp = new RegExp(ErrorCodes.join("|"));
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// tsc only runs the `.ts` and `.tsx` files as tests.
+const TestFilenameRegExp = /\.tsx?$/;
+
 function* loadTests(dir) {
-  const names = fs.readdirSync(dir).map(name => [name, path.join(dir, name)]);
+  const names = fs
+    .readdirSync(dir)
+    .filter(name => TestFilenameRegExp.test(name))
+    .map(name => [name, path.join(dir, name)]);
 
   for (const [name, filename] of names) {
     const encoding = getEncoding(filename);
@@ -94,7 +100,7 @@ function baselineContainsParserErrorCodes(testName) {
   );
 }
 
-const IgnoreRegExp = /@noTypesAndSymbols|ts-ignore|\n#!/;
+const IgnoreRegExp = /ts-ignore|\n#!/;
 
 const runner = new TestRunner({
   testDir: path.join(TSTestDataPath, "tests/cases/compiler"),
@@ -105,7 +111,6 @@ const runner = new TestRunner({
   *getTests() {
     for (const test of loadTests(this.testDir)) {
       if (IgnoreRegExp.test(test.contents) || !hasBaseline(test.name)) {
-        yield { id: test.name, expectedError: false, contents: "" };
         continue;
       }
 
@@ -125,8 +130,10 @@ const runner = new TestRunner({
 
 // tsc can also compile other files with a content mapper, they are not JS or TS sources.
 const SourceFilenameRegExp = /\.(?:[cm]?[jt]s|[jt]sx)$/;
-// `.d.ts`, `.d.mts`, `.d.cts` and `.d.<extension>.ts`
-const DeclarationFilenameRegExp = /\.d\.(?:[^./]+\.)?[cm]?ts$/;
+// `.d.ts`, `.d.mts`, `.d.cts`, and `.ts` files whose basename contains `.d.`,
+// such as `.d.css.ts` and `.d.module.css.ts`. See `GetDeclarationFileExtension` in
+// tsc/internal/tspath/extension.go.
+const DeclarationFilenameRegExp = /\.d\.(?:[cm]?ts|[^/]*\.ts)$/;
 const jsxPragmaRegExp = /^\/\/\s*@jsx:\s*\S+/m;
 
 function toFiles(contents, name) {
