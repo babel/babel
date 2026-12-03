@@ -52,6 +52,8 @@ export interface TransformOptionalChainOptions {
   /**
    * The path that is replaced with the lowered chain. It defaults to the
    * chain itself, or to its parent when the chain is deleted or assigned to.
+   * When the chain is in a parameter default and needs temporary variables,
+   * this path is moved into an arrow function that declares them.
    */
   replacementPath?: NodePath<t.Expression>;
   /**
@@ -353,6 +355,12 @@ function generateUidIdentifierBasedOnSource(
 interface Temporaries {
   scope: Scope;
   pureGetters: boolean;
+  /**
+   * The temporary variables of a chain in a parameter default, which are
+   * declared by `declareTemporaries` once the chain has been lowered. Other
+   * chains declare them in `scope` right away.
+   */
+  deferred: t.Identifier[] | null;
 }
 
 /**
@@ -360,7 +368,11 @@ interface Temporaries {
  */
 function memoise(temps: Temporaries, node: t.Expression): t.Identifier {
   const id = generateUidIdentifierBasedOnSource(temps.scope, node);
-  temps.scope.push({ id: cloneNode(id) });
+  if (temps.deferred) {
+    temps.deferred.push(id);
+  } else {
+    temps.scope.push({ id: cloneNode(id) });
+  }
   return id;
 }
 
@@ -404,6 +416,28 @@ function bindReceiver(temps: Temporaries, member: t.Expression): t.Expression {
 }
 
 /**
+ * Declare the deferred temporary variables of a lowered chain. A chain in a
+ * parameter default cannot use variables of the enclosing scope, because
+ * recursive calls would share them, so `contextPath` is moved into an arrow
+ * function that declares them:
+ * `function f(a, x = a.b?.c) {}` is transformed to
+ * `function f(a, x = (_a$b => (_a$b = a.b) == null ? void 0 : _a$b.c)()) {}`.
+ */
+function declareTemporaries(
+  { deferred }: Temporaries,
+  contextPath: NodePath<t.Expression>,
+) {
+  if (!deferred?.length) return;
+  const [iife] = contextPath.replaceWith(
+    callExpression(arrowFunctionExpression([], contextPath.node), []),
+  );
+  const { scope } = iife.get("callee");
+  for (const id of deferred) {
+    scope.push({ id: cloneNode(id) });
+  }
+}
+
+/**
  * Test if `link` is an optional call whose callee is a member that depends
  * on a `?.` below it without having one itself, as in `a?.b.c?.()`.
  */
@@ -416,6 +450,12 @@ function isCallOfKeptMember(link: OptionalChain): boolean {
 interface ChainContext {
   /** The path that is replaced with the lowered chain */
   replacementPath: NodePath<t.Expression>;
+  /**
+   * The expression that moves into an arrow function together with the
+   * chain when its temporary variables need one: see
+   * `findOptionalChainContext`.
+   */
+  contextPath: NodePath<t.Expression>;
   ifNullish: t.Expression | undefined;
   /** Whether the lowered chain is `.bind`ed to its object */
   bind: boolean;
@@ -430,7 +470,12 @@ function resolveContext(
   { replacementPath, ifNullish, wrapLast }: TransformOptionalChainOptions,
 ): ChainContext {
   if (replacementPath) {
-    return { replacementPath, ifNullish, bind: false };
+    return {
+      replacementPath,
+      contextPath: replacementPath,
+      ifNullish,
+      bind: false,
+    };
   }
 
   const contextPath = findOptionalChainContext(path);
@@ -439,6 +484,7 @@ function resolveContext(
     // `delete a?.b` evaluates to `true` when `a` is nullish
     return {
       replacementPath: contextPath,
+      contextPath,
       ifNullish: ifNullish ?? booleanLiteral(true),
       bind: false,
     };
@@ -459,11 +505,17 @@ function resolveContext(
         ]);
       }
     }
-    return { replacementPath: contextPath, ifNullish, bind: false };
+    return {
+      replacementPath: contextPath,
+      contextPath,
+      ifNullish,
+      bind: false,
+    };
   }
 
   return {
     replacementPath: path,
+    contextPath,
     ifNullish,
     // `(a?.b)()` and `` (a?.b)`` `` call `a.b` with `a` as `this`, while
     // `(a?.b())()` has no `this` to keep.
@@ -555,29 +607,15 @@ export function transformOptionalChain(
     return false;
   }
 
-  const { replacementPath, ifNullish, bind } = resolveContext(path, options);
-
-  if (scope.path.isPattern()) {
-    // The chain needs a temporary variable unless the object of the
-    // outermost `?.` is static, since the inner links are memoised in it.
-    const outermost = optionals[0];
-    const base = skipTransparentExprWrapperNodes(
-      outermost.type === "OptionalCallExpression"
-        ? outermost.callee
-        : outermost.object,
-    );
-    if (!isStaticForNullishCheck(scope, base, pureGetters)) {
-      // Replace `function (a, x = a.b?.c) {}` to `function (a, x = (() => a.b?.c)() ){}`
-      // so the temporary variable can be injected in correct scope
-      replacementPath.replaceWith(
-        callExpression(arrowFunctionExpression([], replacementPath.node), []),
-      );
-      // The injected optional chain will be queued and eventually transformed when visited
-      return true;
-    }
-  }
-
-  const temps: Temporaries = { scope, pureGetters };
+  const { replacementPath, contextPath, ifNullish, bind } = resolveContext(
+    path,
+    options,
+  );
+  const temps: Temporaries = {
+    scope,
+    pureGetters,
+    deferred: scope.path.isPattern() ? [] : null,
+  };
 
   for (const node of chain) {
     // @ts-expect-error Converting the optional chain in place
@@ -681,6 +719,7 @@ export function transformOptionalChain(
       ? logicalExpression(logicalOp, test, result)
       : conditionalExpression(test, nullish, result),
   );
+  declareTemporaries(temps, contextPath);
 
   return true;
 }
