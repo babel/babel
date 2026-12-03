@@ -2,6 +2,7 @@ import { template, types as t } from "@babel/core";
 import type { NodePath, Visitor } from "@babel/core";
 
 import {
+  collectParamReferences,
   collectShadowedParamsNames,
   getParamsInitBlock,
   hasDirectEval,
@@ -302,14 +303,25 @@ export default function convertFunctionRest(
   // The copy of `arguments` to read the rest elements from, when a parameter
   // initializer can modify the arguments object (see findArgumentsWriter).
   argsId?: t.Identifier,
+  // Whether the other parameters reference the rest parameter, for callers
+  // that already moved them out of the list.
+  referenced?: boolean,
 ) {
   const { node, scope } = path;
   if (!hasRest(node)) return false;
   argsId ??= t.identifier("arguments");
 
-  const restPath = path.get(
-    `params.${node.params.length - 1}.argument`,
-  ) as NodePath<t.ArrayPattern | t.ObjectPattern | t.Identifier>;
+  const restIndex = node.params.length - 1;
+  const restPath = path.get(`params.${restIndex}.argument`) as NodePath<
+    t.ArrayPattern | t.ObjectPattern | t.Identifier
+  >;
+  referenced ??= collectParamReferences(path).some(
+    ref => ref.owner === restIndex && ref.user !== restIndex,
+  );
+  // Like the elements of a pattern, an identifier that the other parameters
+  // reference is declared after them: they read it in its TDZ, and their
+  // functions don't see the body declarations of that name.
+  const isPattern = !restPath.isIdentifier() || referenced;
 
   // The statements initializing the rest parameter are inserted at the
   // beginning of this list: the body, unless it is moved into an IIFE.
@@ -318,7 +330,7 @@ export default function convertFunctionRest(
   if (!beforeBody) {
     const shadowedParams = new Set<string>();
     let needsIIFE: boolean;
-    if (restPath.isIdentifier()) {
+    if (!isPattern) {
       // The array is built in the body, after its function declarations are
       // initialized: one redeclaring the parameter would be overwritten.
       const { name } = restPath.node;
@@ -348,26 +360,32 @@ export default function convertFunctionRest(
     }
   }
 
-  let rest = restPath.node;
+  const param = restPath.node;
   node.params.pop(); // This returns 'rest'
+  if (t.isIdentifier(param) && param.name === "arguments") {
+    scope.rename(param.name);
+  }
 
-  // The destructuring of a rest pattern, in the body while its references to
-  // the rest parameter are collected
+  // The array of the rest parameter, and the declaration of its pattern (or
+  // of the identifier declared after the other parameters), in the body while
+  // its references to the rest parameter are collected
+  let rest: t.Identifier;
   let declar: t.VariableDeclaration | undefined;
-  if (t.isPattern(rest)) {
-    const pattern = rest;
-    rest = scope.generateUidIdentifier("ref");
+  if (isPattern) {
+    rest = scope.generateUidIdentifier(
+      t.isIdentifier(param) ? param.name : "ref",
+    );
 
     // A direct eval of the body can redeclare the bindings with `var`, which
     // would conflict with a lexical declaration (not with one before an IIFE).
     const kind = init || beforeBody || !hasDirectEval(path) ? "let" : "var";
     declar = t.variableDeclaration(kind, [
-      t.variableDeclarator(pattern, t.cloneNode(rest)),
+      t.variableDeclarator(param, t.cloneNode(rest)),
     ]);
     init ??= getParamsInitBlock(path).node.body;
     init.unshift(declar);
-  } else if (rest.name === "arguments") {
-    scope.rename(rest.name);
+  } else {
+    rest = param as t.Identifier;
   }
 
   const paramsCount = getParamsCount(node);
