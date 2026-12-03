@@ -22,6 +22,15 @@ function expectError(run) {
     // Remove absolute URLs
     stack = replaceAll(stack, process.cwd().replace(/\\/g, "/"), "<CWD>");
     stack = stack.replace(/file:\/\/\/?<CWD>/g, "<CWD>");
+    // The bottom synchronous frame depends on how Node.js drained the microtask
+    // queue that resumed the test runner: it is `processTicksAndRejections`
+    // only when a `process.nextTick` callback was pending at that moment (e.g.
+    // a child process spawned by a previous test file in the same worker has
+    // just exited), so it is not stable.
+    stack = stack.replace(
+      /\n\s*at (?:process\.)?processTicksAndRejections \((?:node:)?internal\/process\/task_queues[^\n]+/g,
+      "",
+    );
     // Remove jest-related stack frames.
     // The `at async Promise.all` frame comes from inside jest-light-runner and is only
     // visible when using --run-in-band, comes from inside jest but doesn't have an
