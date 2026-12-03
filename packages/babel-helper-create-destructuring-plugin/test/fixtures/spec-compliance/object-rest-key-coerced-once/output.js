@@ -12,7 +12,6 @@ const source = {
   },
   b: 2
 };
-babelHelpers.objectDestructuringEmpty(source);
-const _key = babelHelpers.toPropertyKey(key),
+const _key = (babelHelpers.objectDestructuringEmpty(source), babelHelpers.toPropertyKey(key)),
   a = source[_key],
   rest = babelHelpers.objectWithoutProperties(source, [_key]);

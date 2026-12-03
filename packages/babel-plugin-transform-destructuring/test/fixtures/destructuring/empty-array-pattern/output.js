@@ -1,11 +1,11 @@
-babelHelpers.slicedToArray(null, 0);
-babelHelpers.slicedToArray(42, 0);
-babelHelpers.slicedToArray({}, 0);
-babelHelpers.slicedToArray({
+var _ref = babelHelpers.slicedToArray(null, 0);
+var _ref2 = babelHelpers.slicedToArray(42, 0);
+var _ref3 = babelHelpers.slicedToArray({}, 0);
+var _ref4 = babelHelpers.slicedToArray({
   [Symbol.iterator]: () => {}
 }, 0);
-babelHelpers.slicedToArray("foo", 0);
-babelHelpers.slicedToArray(/*#__PURE__*/babelHelpers.regenerator().m(function _callee() {
+var _ref5 = babelHelpers.slicedToArray("foo", 0);
+var _ref6 = babelHelpers.slicedToArray(/*#__PURE__*/babelHelpers.regenerator().m(function _callee() {
   return babelHelpers.regenerator().w(function (_context) {
     while (1) switch (_context.n) {
       case 0:
@@ -15,13 +15,13 @@ babelHelpers.slicedToArray(/*#__PURE__*/babelHelpers.regenerator().m(function _c
     }
   }, _callee);
 })(), 0);
-babelHelpers.slicedToArray({
+var _ref7 = babelHelpers.slicedToArray({
   [Symbol.iterator]: () => ({})
 }, 0);
-babelHelpers.slicedToArray({
+var _ref8 = babelHelpers.slicedToArray({
   [Symbol.iterator]: () => () => {}
 }, 0);
-babelHelpers.slicedToArray({
+var _ref9 = babelHelpers.slicedToArray({
   [Symbol.iterator]: /*#__PURE__*/babelHelpers.regenerator().m(function _callee2() {
     return babelHelpers.regeneratorAsyncGen(function (_context2) {
       while (1) switch (_context2.n) {
@@ -34,7 +34,7 @@ babelHelpers.slicedToArray({
 
 // iterator.return should be called
 var returnCalled = false;
-babelHelpers.slicedToArray({
+var _ref0 = babelHelpers.slicedToArray({
   [Symbol.iterator]: () => {
     return {
       return: () => {
@@ -46,12 +46,12 @@ babelHelpers.slicedToArray({
 }, 0);
 
 // #15154
-babelHelpers.slicedToArray({
+var _ref1 = babelHelpers.slicedToArray({
   [Symbol.iterator]: () => []
 }, 0);
 
 // #15168
-babelHelpers.slicedToArray({
+var _ref10 = babelHelpers.slicedToArray({
   [Symbol.iterator]: () => /*#__PURE__*/babelHelpers.regenerator().m(function _callee3() {
     return babelHelpers.regeneratorAsyncGen(function (_context3) {
       while (1) switch (_context3.n) {
