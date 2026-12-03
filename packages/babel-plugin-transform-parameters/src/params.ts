@@ -640,8 +640,16 @@ export default function convertFunctionParams(
       body,
     );
     // We inject an arrow and then transform it to a normal function, to be
-    // sure that we correctly handle this and arguments.
-    if (callee.isArrowFunctionExpression()) {
+    // sure that we correctly handle this and arguments. The `super()` calls
+    // of a derived constructor would need an arrow function with a rest
+    // parameter, which can't be compiled without compiling classes.
+    if (
+      callee.isArrowFunctionExpression() &&
+      !(
+        path.isClassMethod({ kind: "constructor" }) &&
+        path.parentPath.parentPath.node.superClass
+      )
+    ) {
       // This is an IIFE, so we don't need to worry about the noNewArrows assumption
       callee.arrowFunctionToExpression();
     }
