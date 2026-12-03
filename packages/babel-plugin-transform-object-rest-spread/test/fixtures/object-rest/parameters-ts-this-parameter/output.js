@@ -1,5 +1,5 @@
-function f(this: Foo, _ref) {
+function f(this: Foo, _ref, _b = void 0, ...rest) {
   let a = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref), _ref)), []);
-  let b = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : a;
-  return arguments.length <= 2 ? undefined : arguments[2];
+  let b = _b === void 0 ? a : _b;
+  return rest[0];
 }
