@@ -58,7 +58,8 @@ function checkConflict(
     // A parameter redeclared in the body is a different binding there,
     // e.g. for closures: function f({ a = () => x }, x) { var x; }
     conflict =
-      !!binding && (binding.kind !== "param" || isRedeclaredInBody(binding));
+      !!binding &&
+      (binding.kind !== "param" || isRedeclaredInBody(functionScope, name));
   }
   if (conflict) {
     state.conflict = true;
@@ -307,10 +308,9 @@ export function transformFunctionParams(
   const shadowedNames = keepArgumentsUnmapped
     ? getParamNames(path.node.params)
     : ownerOf.keys();
-  const shadowed = [...shadowedNames].some(name => {
-    const binding = functionScope.getOwnBinding(name);
-    return binding && isRedeclaredInBody(binding);
-  });
+  const shadowed = [...shadowedNames].some(name =>
+    isRedeclaredInBody(functionScope, name),
+  );
 
   // The moved patterns are destructured in the body: the elements following
   // them in their array patterns and the following parameters must not be
