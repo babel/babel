@@ -33,3 +33,19 @@ f([...holeyInit]);
 for (let inside = new Array(2), k = 0; k < 1; k++) {
   f([...inside]);
 }
+
+function restAfter(a, ...rest) {
+  return [...rest];
+}
+
+function restDeleted(...args) {
+  delete args[0];
+  return [...args];
+}
+
+function nearRest() {
+  for (var len = arguments.length, near = new Array(len), key = 0; key < 1; key++) {
+    near[key] = arguments[key];
+  }
+  return [...near];
+}

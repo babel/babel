@@ -41,3 +41,22 @@ function rest(...args) {
   return [...args].map(() => "x");
 }
 expect(rest(1, 2)).toEqual(["x", "x"]);
+
+function restAfter(a, ...rest) {
+  return [...rest].map(() => "x");
+}
+expect(restAfter(1, 2, 3)).toEqual(["x", "x"]);
+
+function restDeleted(...args) {
+  delete args[0];
+  return [...args].map(() => "x");
+}
+expect(restDeleted(1, 2)).toEqual(["x", "x"]);
+
+function nearRest() {
+  for (var len = arguments.length, near = new Array(len), key = 0; key < 1; key++) {
+    near[key] = arguments[key];
+  }
+  return [...near].map(() => "x");
+}
+expect(nearRest(1, 2, 3)).toEqual(["x", "x", "x"]);

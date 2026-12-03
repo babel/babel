@@ -58,9 +58,58 @@ export default declare((api, options: Options) => {
     return Boolean(binding?.constant && binding.path.isGenericType("Array"));
   }
 
+  const buildRestLoop = template.statement(`
+    for (var LEN = arguments.length, ARRAY = new Array(ARRAY_LEN), KEY = START;
+         KEY < LEN;
+         KEY++) {
+      ARRAY[ARRAY_KEY] = arguments[KEY];
+    }
+  `);
+
+  function isRestLoop(loop: t.Node, array: t.Identifier): boolean {
+    if (!t.isForStatement(loop) || !t.isVariableDeclaration(loop.init)) {
+      return false;
+    }
+    const [len, arr, key] = loop.init.declarations;
+    if (
+      arr?.id !== array ||
+      !t.isIdentifier(len?.id) ||
+      !t.isIdentifier(key?.id) ||
+      !t.isNumericLiteral(key.init)
+    ) {
+      return false;
+    }
+    const start = key.init;
+    const LEN = len.id;
+    const KEY = key.id;
+    const expected = buildRestLoop({
+      LEN: t.cloneNode(LEN),
+      ARRAY: t.cloneNode(array),
+      KEY: t.cloneNode(KEY),
+      START: t.cloneNode(start),
+      ARRAY_LEN: start.value
+        ? t.conditionalExpression(
+            t.binaryExpression(">", t.cloneNode(LEN), t.cloneNode(start)),
+            t.binaryExpression("-", t.cloneNode(LEN), t.cloneNode(start)),
+            t.numericLiteral(0),
+          )
+        : t.cloneNode(LEN),
+      ARRAY_KEY: start.value
+        ? t.binaryExpression("-", t.cloneNode(KEY), t.cloneNode(start))
+        : t.cloneNode(KEY),
+    });
+    return t.isNodesEquivalent(loop, expected);
+  }
+
   function isDenseConstantArray(node: t.Expression, scope: Scope): boolean {
     if (!isConstantArray(node, scope)) return false;
     const binding = scope.getBinding((node as t.Identifier).name)!;
+    const loop = binding.path.parentPath?.parentPath;
+    if (loop && isRestLoop(loop.node, binding.identifier)) {
+      return binding.referencePaths.every(
+        ref => loop.isAncestor(ref) || !isWrittenThrough(ref),
+      );
+    }
     return (
       !(
         binding.path.isVariableDeclarator() &&
