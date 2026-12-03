@@ -1,0 +1,4 @@
+{
+  "plugins": ["transform-object-rest-spread", "transform-block-scoping"],
+  "assumptions": { "pureGetters": true }
+}
