@@ -22,6 +22,10 @@
           "description": "Whether this test should run when BABEL_8_BREAKING is enabled",
           "type": "boolean"
         },
+        "BABEL_9_BREAKING": {
+          "description": "Whether this test should run when BABEL_9_BREAKING is enabled",
+          "type": "boolean"
+        },
         "ignoreOutput": {
           "description": "Whether the test should generate and compare with output.js",
           "type": "boolean"
