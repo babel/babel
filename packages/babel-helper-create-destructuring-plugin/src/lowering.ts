@@ -18,6 +18,7 @@ import {
   isPureVoid,
   isNullOrEvaluationUnobservable,
   isStablePropertyKey,
+  isMappedParameter,
   isTemporary,
   markTemporary,
   needsLowering,
@@ -451,7 +452,8 @@ export class Lowering {
   #createRef(
     expr: t.Expression,
     {
-      isStatic = this.scope.isStatic(expr) ||
+      isStatic = (this.scope.isStatic(expr) &&
+        !(t.isIdentifier(expr) && isMappedParameter(expr, this.scope))) ||
         // Our own temporaries are never reassigned by user code.
         (t.isIdentifier(expr) && isTemporary(this.scope, expr.name)),
       isArray = false,
