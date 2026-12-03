@@ -720,11 +720,14 @@ export default function convertFunctionParams(
     // scope must not be crawled here: the parameters moved into the body are
     // not declared yet, and their references would resolve to outer bindings.
     scope.registerBinding("param", params[params.length - 1]);
+    const restReferenced = references.some(
+      ref => ref.owner === params.length - 1 && ref.user !== ref.owner,
+    );
     if (needsIIFE) {
       // The IIFE wrapping the body is passed the parameters it redeclares:
       // like the other parameters, the rest parameter is initialized before
       // it, not inside.
-      convertFunctionRest(path, body, argumentsId());
+      convertFunctionRest(path, body, argumentsId(), restReferenced);
       body.push(
         ...bodyNode.body.splice(
           bodyNode.body.indexOf(restNodes[0]),
@@ -732,7 +735,7 @@ export default function convertFunctionParams(
         ),
       );
     } else {
-      convertFunctionRest(path, undefined, argumentsId());
+      convertFunctionRest(path, undefined, argumentsId(), restReferenced);
     }
   }
 
