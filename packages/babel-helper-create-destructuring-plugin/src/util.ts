@@ -207,6 +207,50 @@ export function isInitializedReference(node: t.Node, scope: Scope): boolean {
   }
 }
 
+const referencesArgumentsCache = new WeakMap<t.Function, boolean>();
+
+function findArgumentsReference(node: t.Node) {
+  // Other functions have their own arguments object
+  if (t.isFunction(node) && !t.isArrowFunctionExpression(node)) {
+    return t.traverseFast.skip;
+  }
+  if (
+    t.isIdentifier(node, { name: "arguments" }) ||
+    t.isIdentifier(node, { name: "eval" })
+  ) {
+    return t.traverseFast.stop;
+  }
+}
+
+/**
+ * Whether `node` references a parameter of a sloppy function with a simple
+ * parameter list, whose mapped arguments object can change it without a
+ * constant violation of its binding: `arguments[0] = 1`.
+ */
+export function isMappedParameter(node: t.Identifier, scope: Scope): boolean {
+  const binding = scope.getBinding(node.name);
+  // A parameter inserted by Babel replaces a non-simple parameter (whose
+  // arguments object is kept unmapped), or belongs to a generated function.
+  if (binding?.kind !== "param" || binding.identifier.start == null) {
+    return false;
+  }
+  const fn = binding.scope.path;
+  if (
+    !fn.isFunction() ||
+    fn.isArrowFunctionExpression() ||
+    !fn.node.params.every(param => t.isIdentifier(param)) ||
+    fn.isInStrictMode()
+  ) {
+    return false;
+  }
+  let references = referencesArgumentsCache.get(fn.node);
+  if (references === undefined) {
+    references = !!t.traverseFast(fn.node.body, findArgumentsReference);
+    referencesArgumentsCache.set(fn.node, references);
+  }
+  return references;
+}
+
 /**
  * Whether a computed key can be evaluated and coerced again later, with no
  * observable effects: `Symbol.for` always returns the same symbol for a

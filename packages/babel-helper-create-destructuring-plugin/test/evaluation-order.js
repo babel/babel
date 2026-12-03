@@ -321,6 +321,22 @@ it("reads an unpacked binding before evaluating a later object spread", () => {
   );
 });
 
+it("returns the original value of a parameter modified through arguments", () => {
+  expectSameEvaluation(
+    `function f(src) {
+       let x;
+       return ({ x = (arguments[0] = 2) } = src);
+     }
+     function g(src) {
+       var { a = (arguments[0] = { b: 9 }), b } = src;
+       return [a, b];
+     }
+     const input = {};
+     return [f(input) === input, g({ b: 1 })];`,
+    FEATURES.destructuring,
+  );
+});
+
 it.each(["1n / 0n", "+1n", "1n + 1", "1n >>> 0n"])(
   "evaluates a throwing computed key %s before the assignment target",
   key => {
