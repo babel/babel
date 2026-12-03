@@ -621,6 +621,9 @@ export default function convertFunctionParams(
             UNDEFINED: undefinedNode,
           }),
         );
+        if (param.node.decorators) {
+          left.node.decorators = param.node.decorators;
+        }
         param.replaceWith(left.node);
       } else if (
         left.isIdentifier() ||
@@ -646,11 +649,13 @@ export default function convertFunctionParams(
         defNode.kind = declarationKind;
         body.push(defNode);
         // `= void 0` keeps the length of the function
-        param.replaceWith(
-          isLooseFunctionLength
-            ? paramName
-            : t.assignmentPattern(paramName, t.buildUndefinedNode()),
-        );
+        const newParam = isLooseFunctionLength
+          ? paramName
+          : t.assignmentPattern(paramName, t.buildUndefinedNode());
+        if (param.node.decorators) {
+          newParam.decorators = param.node.decorators;
+        }
+        param.replaceWith(newParam);
       }
     } else if (paramIsAssignmentPattern) {
       if (firstOptionalIndex === null) firstOptionalIndex = i;
