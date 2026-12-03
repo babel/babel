@@ -80,15 +80,13 @@ const arrayUnpackVisitor = (node: t.Node, state?: ArrayUnpackState) => {
 
 /**
  * Whether an array literal can be unpacked without changing evaluation
- * order: returns the index of the first target whose initialization has
- * observable side effects (`Infinity` if none), the elements after which
- * must be evaluated before any target; `false` otherwise.
+ * order.
  */
 function canUnpackArrayPattern(
   pattern: t.ArrayPattern,
   arr: t.ArrayExpression,
   scope: Scope,
-): number | false {
+): boolean {
   // pattern has fewer elements than the array and doesn't have a rest so some
   // elements won't be evaluated
   if (pattern.elements.length > arr.elements.length) return false;
@@ -139,10 +137,10 @@ function canUnpackArrayPattern(
 
   // deopt on reference to left side identifiers
   const bindings = t.getBindingIdentifiers(pattern);
-  if (t.traverseFast(arr, arrayUnpackVisitor, { bindings, ancestors: [arr] })) {
-    return false;
-  }
-  return effectfulFrom;
+  return !t.traverseFast(arr, arrayUnpackVisitor, {
+    bindings,
+    ancestors: [arr],
+  });
 }
 
 interface UnpackedElement {
@@ -166,8 +164,7 @@ export function unpackArrayLiteral(
   scope: Scope,
   temp: (init: t.Expression) => t.Identifier,
 ): UnpackedElement[] | null {
-  const effectfulFrom = canUnpackArrayPattern(pattern, arr, scope);
-  if (effectfulFrom === false) return null;
+  if (!canUnpackArrayPattern(pattern, arr, scope)) return null;
   const elisionToUndefined = (el: t.ArrayExpression["elements"][number]) =>
     el ? t.cloneNode(el as t.Expression) : t.buildUndefinedNode();
   // Unsafe elements (coercions, object spreads) are evaluated in temporaries
@@ -176,14 +173,9 @@ export function unpackArrayLiteral(
   const lastTemporary = arr.elements.findLastIndex(
     element => !isSafeUnpackedElement(element, scope),
   );
-  // An element that could throw, or be affected by the effects of an
-  // earlier target, is evaluated before any target is assigned.
   const values = arr.elements.map((element, i) =>
-    (
-      i > effectfulFrom || i < lastTemporary
-        ? isNullOrEvaluationUnobservable(element, scope)
-        : isSafeUnpackedElement(element, scope)
-    )
+    i > lastTemporary ||
+    (i < lastTemporary && isNullOrEvaluationUnobservable(element, scope))
       ? element
       : temp(element as t.Expression),
   );

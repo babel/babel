@@ -10,17 +10,13 @@ import {
 } from "./scope.ts";
 import { getExtendsHelper, getLiteralKeyString } from "./util.ts";
 
-function hasSpread(node: t.ObjectExpression): boolean {
-  return node.properties.some(prop => t.isSpreadElement(prop));
-}
-
 /**
  * Where the reference to an object literal, captured by its methods using
  * `super`, is bound: it depends on the context evaluating the literal.
  */
 type ObjectRefSite =
   /** A loop header, evaluated by each iteration: each definition captures it. */
-  | { kind: "header"; loop: NodePath<t.Loop> }
+  | { kind: "header" }
   /** A parameter or instance field, evaluated by each call or instance: an IIFE. */
   | { kind: "evaluation" }
   /** A loop body, which the header can't see: a `let` declared on exit. */
@@ -57,7 +53,7 @@ function getObjectRefSite(path: NodePath<t.ObjectExpression>): ObjectRefSite {
         (parent.isForStatement() && child.key !== "init") ||
         (parent.isForXStatement() && child.key === "left")
       ) {
-        return { kind: "header", loop: parent };
+        return { kind: "header" };
       }
     }
     child = parent;
@@ -93,7 +89,8 @@ interface LoopObjectRef {
 }
 
 export function finishObjectSpreadLoop(path: NodePath<t.Loop>) {
-  const refs: LoopObjectRef[] | undefined = path.getData(loopRefsKey);
+  // `getData` would create the data of every loop
+  const refs = path.data?.[loopRefsKey] as LoopObjectRef[] | undefined;
   if (!refs) return;
   path.setData(loopRefsKey, undefined);
   const replacements = refs
@@ -120,7 +117,10 @@ export function transformObjectSpread(
   file: PluginPass,
   options: ResolvedOptions,
 ) {
-  if (!(options.features & FEATURES.objectSpread) || !hasSpread(path.node)) {
+  if (
+    !(options.features & FEATURES.objectSpread) ||
+    !path.node.properties.some(prop => t.isSpreadElement(prop))
+  ) {
     return;
   }
 
@@ -177,7 +177,6 @@ export function transformObjectSpread(
       },
     }).replace();
   }
-  const definesAccessors = individualAccessors.size > 0;
 
   // The properties and spread arguments are only moved to the replacement:
   // they keep their paths, and their scope information.
@@ -200,7 +199,7 @@ export function transformObjectSpread(
 
   // Assigning the following properties to the target would call the
   // accessors defined individually, instead of replacing them.
-  const assigns = setSpreadProperties && !definesAccessors;
+  const assigns = setSpreadProperties && individualAccessors.size === 0;
   const helper = assigns
     ? getExtendsHelper(useBuiltIns, name => file.addHelper(name))
     : file.addHelper("objectSpread2");
