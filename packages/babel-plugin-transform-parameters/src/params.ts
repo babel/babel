@@ -458,6 +458,16 @@ export default function convertFunctionParams(
   const functionScope = path.scope;
   const references =
     shouldTransformParam || nativeDefaults ? collectParamReferences(path) : [];
+  // Whether the other parameters reference the identifier of the rest
+  // parameter, which convertFunctionRest then declares after them. Computed
+  // before a pattern is replaced with a temporary identifier.
+  const lastParam = paramNodes[paramNodes.length - 1];
+  const restReferenced =
+    t.isRestElement(lastParam) &&
+    t.isIdentifier(lastParam.argument) &&
+    references.some(
+      ref => ref.owner === paramNodes.length - 1 && ref.user !== ref.owner,
+    );
   const pickMovedParams = () => {
     for (;;) {
       shouldTransform = [];
@@ -720,9 +730,6 @@ export default function convertFunctionParams(
     // scope must not be crawled here: the parameters moved into the body are
     // not declared yet, and their references would resolve to outer bindings.
     scope.registerBinding("param", params[params.length - 1]);
-    const restReferenced = references.some(
-      ref => ref.owner === params.length - 1 && ref.user !== ref.owner,
-    );
     if (needsIIFE) {
       // The IIFE wrapping the body is passed the parameters it redeclares:
       // like the other parameters, the rest parameter is initialized before
