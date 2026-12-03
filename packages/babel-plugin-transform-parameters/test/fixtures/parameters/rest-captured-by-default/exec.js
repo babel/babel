@@ -59,6 +59,14 @@ function pattern(a, y = () => b, ...[b]) {
 }
 expect(pattern(1, undefined, 2)).toEqual([2, 3]);
 
+// A rest parameter named `arguments` is renamed with the declarations of the
+// body redeclaring it
+function named(y = () => arguments, ...arguments) {
+  var arguments;
+  return [y(), arguments];
+}
+expect(named(undefined, 1, 2)).toEqual([[1, 2], [1, 2]]);
+
 // Without a function capturing the parameter, they are the same variable
 function direct(y = 1, ...x) {
   var x = 9;
