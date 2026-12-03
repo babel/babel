@@ -323,6 +323,9 @@ export default function convertFunctionRest(
   // reference is declared after them: they read it in its TDZ, and their
   // functions don't see the body declarations of that name.
   const isPattern = !restPath.isIdentifier() || referenced;
+  // Renamed while the scope has its binding, with the body declarations
+  // redeclaring it
+  if (restPath.isIdentifier({ name: "arguments" })) scope.rename("arguments");
 
   // The statements initializing the rest parameter are inserted at the
   // beginning of this list: the body, unless it is moved into an IIFE.
@@ -363,9 +366,6 @@ export default function convertFunctionRest(
 
   const param = restPath.node;
   node.params.pop(); // This returns 'rest'
-  if (t.isIdentifier(param) && param.name === "arguments") {
-    scope.rename(param.name);
-  }
 
   // The array of the rest parameter, and the declaration of its pattern (or
   // of the identifier declared after the other parameters), in the body while
