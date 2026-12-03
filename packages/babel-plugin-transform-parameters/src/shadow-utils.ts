@@ -254,13 +254,22 @@ function getBindingReferences(
   ]) {
     let deferred = false;
     let path: NodePath | null = reference;
+    // Whether `path` is a decorator, or the parameter it decorates
+    let decorator = false;
     for (; path && path.parentPath !== fn; path = path.parentPath) {
       const parent = path.parentPath;
+      decorator =
+        path.listKey === "decorators" ||
+        (decorator &&
+          (path.listKey === "params" ||
+            path.key === "left" ||
+            path.key === "parameter"));
       deferred ||=
         !!parent &&
-        // Not the computed key of a method
+        // Not the computed key of a method, its decorators or the decorators
+        // of its parameters
         (parent.isFunction()
-          ? path.key !== "key"
+          ? path.key !== "key" && !decorator
           : path.key === "value" &&
             parent.isProperty() &&
             !parent.isObjectProperty() &&
