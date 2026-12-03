@@ -15,6 +15,7 @@ import {
   getGlobalsUsage,
   getParamNames,
   getParamsInitBlock,
+  isRedeclaredInBody,
   moveParamToTemporary,
   redeclaresArguments,
   referencesBodyDeclaration,
@@ -502,6 +503,13 @@ export default function convertFunctionParams(
     node.generator ||
     shadowedParams.size > 0 ||
     referencesBodyDeclaration(params, scope);
+  if (needsIIFE && keepsParameterExpressions) {
+    // The body declarations redeclaring the parameters staying in the list
+    // move into the IIFE, which is passed their values.
+    for (const name of getParamNames(retainedParams.map(p => p.node))) {
+      if (isRedeclaredInBody(scope, name)) shadowedParams.add(name);
+    }
+  }
   // The IIFE isolates the body, and its direct eval, from the declarations.
   const declarationKind = needsIIFE
     ? "let"
