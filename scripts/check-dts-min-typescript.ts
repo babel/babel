@@ -3,7 +3,7 @@
  * oldest TypeScript version allowed by `engines.typescript` in the root
  * package.json, together with the typings of their dependencies.
  *
- * Run `make tscheck && yarn gulp bundle-dts` first (on CI, `make lint-ci`
+ * Run `make tscheck && make gulp bundle-dts` first (on CI, `make lint-ci`
  * already does).
  */
 import { execFileSync } from "node:child_process";
@@ -75,7 +75,7 @@ const files = globSync("{packages,eslint,codemods}/*/package.json")
 
 if (!existsSync("packages/babel-core/lib/index.d.ts")) {
   throw new Error(
-    "Bundled .d.ts files not found, run `make tscheck && yarn gulp bundle-dts` first"
+    "Bundled .d.ts files not found, run `make tscheck && make gulp bundle-dts` first"
   );
 }
 

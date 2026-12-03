@@ -678,7 +678,7 @@ jobs:
       - name: Install
         run: yarn install
       - name: Build
-        run: yarn gulp build
+        run: make gulp build
         env:
           NODE_ENV: "production"
           BABEL_ENV: "production"

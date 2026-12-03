@@ -62,7 +62,7 @@ function BabelPluginProcessHelpersFactory(
 export default async function generateHelpers() {
   let output = `/*
  * This file is auto-generated! Do not modify it directly.
- * To re-generate run 'yarn gulp generate-runtime-helpers'
+ * To re-generate run 'make gulp generate-runtime-helpers'
  */
 
 import template from "@babel/template";
