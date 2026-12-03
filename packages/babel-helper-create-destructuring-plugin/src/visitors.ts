@@ -1,6 +1,7 @@
 import { types as t } from "@babel/core";
 import type { NodePath, PluginPass, Scope, Visitor } from "@babel/core";
 import { isAnonymousFunctionDefinition } from "@babel/helper-named-evaluation";
+import { removeStatement } from "@babel/plugin-transform-parameters";
 import {
   FEATURES,
   getResolvedOptions,
@@ -170,23 +171,6 @@ function foldForInit(
     declarePending();
   }
   return t.variableDeclaration(kind, declarators);
-}
-
-/**
- * Remove a statement whose lowering evaluates nothing. It is kept as an empty
- * statement as the body of a `with` statement, and before a string that would
- * become a directive as the first statement of its body.
- */
-function removeStatement(path: NodePath<t.Statement>) {
-  const next = path.key === 0 ? (path.container as t.Statement[])[1] : null;
-  if (
-    path.parentPath.isWithStatement() ||
-    (t.isExpressionStatement(next) && t.isStringLiteral(next.expression))
-  ) {
-    path.replaceWith(t.emptyStatement());
-  } else {
-    path.remove();
-  }
 }
 
 function declarationNeedsLowering(
