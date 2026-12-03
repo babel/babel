@@ -1,8 +1,8 @@
 var q;
-function g(_ref) {
+function g(_ref, _a = void 0, _f = void 0) {
   let R = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref), _ref)), []);
-  let a = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : R;
-  let f = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : q;
+  let a = _a === void 0 ? R : _a;
+  let f = _f === void 0 ? q : _f;
   return function () {
     let q;
   }();

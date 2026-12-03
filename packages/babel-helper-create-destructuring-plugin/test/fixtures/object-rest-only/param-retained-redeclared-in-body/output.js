@@ -1,6 +1,6 @@
-function f(_ref, read = () => value, value) {
+function f(_ref, read = () => value, value, _last = void 0) {
   let rest = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref), _ref)), []);
-  let last = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : value;
+  let last = _last === void 0 ? value : _last;
   return function (value) {
     var value;
     value = 2;

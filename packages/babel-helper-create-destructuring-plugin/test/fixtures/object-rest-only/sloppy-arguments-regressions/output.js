@@ -1,12 +1,7 @@
-function redeclared(a, _ref) {
-  arguments = function () {
-    "use strict";
-
-    return arguments;
-  }.apply(void 0, arguments);
+function redeclared(a, _ref, _b = void 0) {
   var _arguments = arguments;
   let r = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref), _ref)), []);
-  let b = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : a;
+  let b = _b === void 0 ? a : _b;
   return function (a) {
     function a() {}
     return [b, _arguments[0]];

@@ -10,11 +10,13 @@ import { buildNamedDefault } from "@babel/helper-named-evaluation";
 
 import {
   collectRetainedShadowedParamsNames,
+  collectParamReferences,
   collectShadowedParamsNames,
   declareMovedParams,
   getGlobalsUsage,
   getParamNames,
   getParamsInitBlock,
+  hasNativeParameters,
   isRedeclaredInBody,
   moveParamToTemporary,
   redeclaresArguments,
@@ -354,6 +356,11 @@ export function findArgumentsWriter(
   return -1;
 }
 
+/** Whether a parameter is an identifier, or the rest of one. */
+function isPlainName(param: t.Node): boolean {
+  return t.isIdentifier(t.isRestElement(param) ? param.argument : param);
+}
+
 /**
  * Keep the `arguments` object of a function whose parameter list was made
  * simple unmapped. A strict function creates an unmapped arguments object,
@@ -382,6 +389,9 @@ export function unmapArguments(path: NodePath<t.Function>) {
 // callers that already changed the parameters must pass it, and so must
 // callers that converted the rest parameter with `argumentsCopy` (see
 // findArgumentsWriter), which is declared here.
+// Without @babel/plugin-transform-parameters, the default values moved into
+// the body are not read from `arguments`: `b = 1` becomes `_b = void 0`,
+// which keeps the length of the function, and rest parameters are kept.
 export default function convertFunctionParams(
   path: NodePath<t.Function>,
   ignoreFunctionLength: boolean | void,
@@ -417,15 +427,21 @@ export default function convertFunctionParams(
   // Read before `arguments` accesses are added for the moved parameters
   keepArgumentsUnmapped ??= readsMappedArguments(path);
 
+  const nativeDefaults = hasNativeParameters(path);
   const isLooseFunctionLength =
-    ignoreFunctionLength || t.isMethod(path.node, { kind: "set" });
+    ignoreFunctionLength ||
+    (!nativeDefaults && t.isMethod(path.node, { kind: "set" }));
+  /** Whether the default values are read from `arguments`. */
+  const readsDefaults = !isLooseFunctionLength && !nativeDefaults;
 
   // Computed before `path` is converted from an arrow function below, which
   // would make its `arguments` its own. The parameter that can modify the
   // arguments object, and the following ones, are moved after the copy.
   let copyFrom = -1;
   if (argumentsCopy === undefined) {
-    copyFrom = findArgumentsWriter(path, isLooseFunctionLength);
+    if (!nativeDefaults) {
+      copyFrom = findArgumentsWriter(path, isLooseFunctionLength);
+    }
     argumentsCopy =
       copyFrom === -1 ? null : path.scope.generateUidIdentifier("arguments");
   }
@@ -433,23 +449,67 @@ export default function convertFunctionParams(
   // Besides the parameters the caller asks for, we must move the parameters
   // that would otherwise be evaluated before a parameter moved into the body,
   // and the ones following a default value read from `arguments`.
-  const shouldTransform: boolean[] = [];
-  let moved = false;
+  let shouldTransform: boolean[] = [];
   let readsArguments = false;
-  path.node.params.forEach((param, i) => {
-    if (
-      readsArguments ||
-      !shouldTransformParam ||
-      shouldTransformParam(i) ||
-      (copyFrom !== -1 && i >= copyFrom) ||
-      (moved && isPatternEvaluationObservable(param, path.scope))
-    ) {
-      shouldTransform[i] = moved = true;
-      if (!isLooseFunctionLength && t.isAssignmentPattern(param)) {
-        readsArguments = true;
-      }
+  // The parameters referencing a binding moved into the body, which they
+  // would not see from the list: they are moved too.
+  const forced = new Set<number>();
+  const paramNodes = path.node.params;
+  const functionScope = path.scope;
+  const references =
+    shouldTransformParam || nativeDefaults ? collectParamReferences(path) : [];
+  const pickMovedParams = () => {
+    for (;;) {
+      shouldTransform = [];
+      readsArguments = false;
+      let moved = false;
+      paramNodes.forEach((param, i) => {
+        shouldTransform[i] =
+          // A native identifier only moves when it is read early (see below)
+          (!(nativeDefaults && isPlainName(param)) &&
+            (forced.has(i) ||
+              readsArguments ||
+              !shouldTransformParam ||
+              shouldTransformParam(i) ||
+              (copyFrom !== -1 && i >= copyFrom) ||
+              (moved &&
+                isPatternEvaluationObservable(param, functionScope)))) ||
+          // A parameter read by a parameter moved into the body is declared
+          // after it, to stay in its TDZ. Not when it is read by a closure,
+          // which runs after it is initialized.
+          (nativeDefaults &&
+            references.some(
+              ref =>
+                ref.owner === i &&
+                ref.user < i &&
+                !ref.deferred &&
+                shouldTransform[ref.user],
+            ));
+        if (shouldTransform[i]) {
+          moved = true;
+          if (readsDefaults && t.isAssignmentPattern(param)) {
+            readsArguments = true;
+          }
+        }
+      });
+      const conflict = references.find(ref => {
+        const owner = paramNodes[ref.owner];
+        return (
+          shouldTransform[ref.owner] &&
+          !shouldTransform[ref.user] &&
+          // Its default value moves, but the identifier stays in the list
+          !(
+            isLooseFunctionLength &&
+            t.isAssignmentPattern(owner) &&
+            t.isIdentifier(owner.left)
+          )
+        );
+      });
+      if (!conflict || forced.has(conflict.user)) break;
+      forced.add(conflict.user);
     }
-  });
+  };
+  pickMovedParams();
 
   let prologue: t.Statement | undefined;
   if (readsArguments && path.isArrowFunctionExpression()) {
@@ -529,19 +589,21 @@ export default function convertFunctionParams(
 
     if (!shouldTransform[i]) continue;
 
+    // Read early: declared after the parameters reading it
+    const movesName = nativeDefaults && isPlainName(param.node);
     const transformedRestNodes: t.Statement[] = [];
     if (replaceRestElement) {
       replaceRestElement(path, param, transformedRestNodes, declarationKind);
     }
 
     const paramIsAssignmentPattern = param.isAssignmentPattern();
-    if (paramIsAssignmentPattern && isLooseFunctionLength) {
+    if (paramIsAssignmentPattern && (isLooseFunctionLength || nativeDefaults)) {
       const left = param.get("left");
       const right = param.get("right");
 
       const undefinedNode = t.buildUndefinedNode();
 
-      if (left.isIdentifier()) {
+      if (left.isIdentifier() && isLooseFunctionLength) {
         body.push(
           buildLooseDefaultParam({
             ASSIGNMENT_IDENTIFIER: t.cloneNode(left.node),
@@ -550,17 +612,35 @@ export default function convertFunctionParams(
           }),
         );
         param.replaceWith(left.node);
-      } else if (left.isObjectPattern() || left.isArrayPattern()) {
-        const paramName = scope.generateUidIdentifier();
+      } else if (
+        left.isIdentifier() ||
+        left.isObjectPattern() ||
+        left.isArrayPattern()
+      ) {
+        const paramName = scope.generateUidIdentifier(
+          isLooseFunctionLength
+            ? undefined
+            : left.isIdentifier()
+              ? left.node.name
+              : "ref",
+        );
         const defNode = buildLooseDestructuredDefaultParam({
           ASSIGNMENT_IDENTIFIER: left.node,
-          DEFAULT_VALUE: right.node,
+          // The conditional expression would not name an identifier
+          DEFAULT_VALUE: buildNamedDefault(left.node, right.node, name =>
+            path.hub.addHelper(name),
+          ),
           PARAMETER_NAME: t.cloneNode(paramName),
           UNDEFINED: undefinedNode,
         }) as t.VariableDeclaration;
         defNode.kind = declarationKind;
         body.push(defNode);
-        param.replaceWith(paramName);
+        // `= void 0` keeps the length of the function
+        param.replaceWith(
+          isLooseFunctionLength
+            ? paramName
+            : t.assignmentPattern(paramName, t.buildUndefinedNode()),
+        );
       }
     } else if (paramIsAssignmentPattern) {
       if (firstOptionalIndex === null) firstOptionalIndex = i;
@@ -582,14 +662,20 @@ export default function convertFunctionParams(
     } else if (param.isRestElement()) {
       // The rest parameter is usually converted before calling this function,
       // but callers that only transform some parameters may keep it. It must
-      // be converted if the parameters are cut off below, or if its pattern
-      // must be destructured after the parameters moved into the body.
-      if (
-        firstOptionalIndex !== null ||
-        !param.get("argument").isIdentifier()
-      ) {
+      // be converted if the parameters are cut off below. Otherwise only its
+      // pattern is moved, destructured after the parameters moved into the
+      // body.
+      if (firstOptionalIndex !== null) {
         restNodes = transformedRestNodes;
         continue;
+      }
+      const argument = param.get("argument");
+      if (
+        argument.isObjectPattern() ||
+        argument.isArrayPattern() ||
+        (movesName && argument.isIdentifier())
+      ) {
+        body.push(moveParamToTemporary(argument, scope, declarationKind)[0]);
       }
     } else if (firstOptionalIndex !== null) {
       const defNode = buildSafeArgumentsAccess([
@@ -599,8 +685,12 @@ export default function convertFunctionParams(
       ]) as t.VariableDeclaration;
       defNode.kind = declarationKind;
       body.push(defNode);
-    } else if (param.isObjectPattern() || param.isArrayPattern()) {
-      body.push(moveParamToTemporary(param, path.scope, declarationKind)[0]);
+    } else if (
+      param.isObjectPattern() ||
+      param.isArrayPattern() ||
+      (movesName && param.isIdentifier())
+    ) {
+      body.push(moveParamToTemporary(param, scope, declarationKind)[0]);
     }
 
     body.push(...transformedRestNodes);

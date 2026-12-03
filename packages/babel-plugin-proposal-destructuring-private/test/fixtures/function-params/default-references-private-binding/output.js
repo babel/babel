@@ -1,7 +1,7 @@
 class C {
   static #x = 1;
-  static m(_ref) {
+  static m(_ref, _y = void 0, ...rest) {
     let x = _ref.#x;
-    let y = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : x;
+    let y = _y === void 0 ? x : _y;
   }
 }

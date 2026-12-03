@@ -12,6 +12,25 @@ type State = {
 const globalsUsageKey = "@babel/plugin-transform-parameters/globalsUsage";
 const asyncWrapperKey = "@babel/plugin-transform-parameters/asyncWrapper";
 
+const loweredKey = "@babel/plugin-transform-parameters/lowered";
+
+/**
+ * Record that @babel/plugin-transform-parameters transforms the file, in its
+ * `pre` hook: default values and rest parameters are not supported natively.
+ */
+export function recordParametersLowering(file: File) {
+  file.set(loweredKey, true);
+}
+
+/**
+ * Whether the output can use default values and rest parameters. Without a
+ * file, they are assumed to be unsupported.
+ */
+export function hasNativeParameters(path: NodePath): boolean {
+  const file = (path.hub as { file?: File } | undefined)?.file;
+  return !!file && !file.get(loweredKey);
+}
+
 interface GlobalsUsage {
   /** `arguments` is referenced outside of arrow functions */
   arguments: boolean;
@@ -125,7 +144,7 @@ export function getParamNames(params: t.Node[]): Set<string> {
  * the type annotation of the pattern.
  */
 export function moveParamToTemporary(
-  param: NodePath<t.ObjectPattern | t.ArrayPattern>,
+  param: NodePath<t.ObjectPattern | t.ArrayPattern | t.Identifier>,
   scope: Scope,
   kind: "let" | "var",
 ): [t.VariableDeclaration, NodePath<t.Identifier>] {
@@ -165,6 +184,62 @@ export function isRedeclaredInBody(scope: Scope, name: string): boolean {
     violation =>
       // A lexical declaration with the same name is an early error
       violation.isVariableDeclarator() || violation.isFunctionDeclaration(),
+  );
+}
+
+/**
+ * The references and assignments of the parameter bindings that are in the
+ * parameters: `owner` is the index of the parameter binding the name, `user`
+ * the index of the parameter referencing it, and `deferred` whether the
+ * reference is evaluated later, in a function or an instance field.
+ */
+export interface ParamReference {
+  owner: number;
+  user: number;
+  deferred: boolean;
+}
+
+type Binding = NonNullable<ReturnType<Scope["getOwnBinding"]>>;
+
+function getBindingReferences(
+  binding: Binding,
+  fn: NodePath,
+  owner: number,
+): ParamReference[] {
+  const references: ParamReference[] = [];
+  for (const reference of [
+    ...binding.referencePaths,
+    ...binding.constantViolations,
+  ]) {
+    let deferred = false;
+    let path: NodePath | null = reference;
+    for (; path && path.parentPath !== fn; path = path.parentPath) {
+      const parent = path.parentPath;
+      deferred ||=
+        !!parent &&
+        // Not the computed key of a method
+        (parent.isFunction()
+          ? path.key !== "key"
+          : path.key === "value" &&
+            parent.isProperty() &&
+            !parent.isObjectProperty() &&
+            !parent.node.static);
+    }
+    if (path?.listKey === "params") {
+      references.push({ owner, user: path.key as number, deferred });
+    }
+  }
+  return references;
+}
+
+export function collectParamReferences(
+  fn: NodePath<t.Function>,
+): ParamReference[] {
+  return fn.get("params").flatMap((param, owner) =>
+    Object.keys(param.getBindingIdentifiers()).flatMap(name => {
+      const binding = fn.scope.getOwnBinding(name);
+      return binding ? getBindingReferences(binding, fn, owner) : [];
+    }),
   );
 }
 

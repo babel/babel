@@ -1,13 +1,11 @@
 class C {
   static #x = 1;
   static m() {
-    var _this = this;
-    return function (_ref) {
-      babelHelpers.newArrowCheck(this, _this);
+    return (_ref, _y = void 0, _z = void 0) => {
       let x = _ref.#x;
-      let y = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : g();
-      let z = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : x;
+      let y = _y === void 0 ? g() : _y;
+      let z = _z === void 0 ? x : _z;
       return this;
-    }.bind(this);
+    };
   }
 }
