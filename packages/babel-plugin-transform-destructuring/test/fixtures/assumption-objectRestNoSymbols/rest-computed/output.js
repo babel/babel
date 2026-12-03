@@ -1,5 +1,4 @@
-let _obj = obj;
-babelHelpers.objectDestructuringEmpty(_obj);
-let _a = babelHelpers.toPropertyKey(a),
+let _obj = obj,
+  _a = (babelHelpers.objectDestructuringEmpty(_obj), babelHelpers.toPropertyKey(a)),
   b = _obj[_a],
   c = babelHelpers.objectWithoutPropertiesLoose(_obj, [_a]);

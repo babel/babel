@@ -1,1 +1,1 @@
-babelHelpers.objectDestructuringEmpty(null);
+var _ref = babelHelpers.objectDestructuringEmpty(null);

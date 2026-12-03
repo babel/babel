@@ -111,14 +111,27 @@ function materializeDeclaration(
 
 /**
  * The `init` of a `for (;;)` statement can only hold a single node, so fold
- * side effects into the declarators.
+ * side effects into the declarators. With `declarationOnly`, the result is
+ * always a declaration, which completes empty.
  */
 function foldForInit(
   nodes: (t.VariableDeclaration | t.ExpressionStatement)[],
   kind: t.VariableDeclaration["kind"],
   scope: Scope,
+  declarationOnly: true,
+): t.VariableDeclaration;
+function foldForInit(
+  nodes: (t.VariableDeclaration | t.ExpressionStatement)[],
+  kind: t.VariableDeclaration["kind"],
+  scope: Scope,
+): t.VariableDeclaration | t.Expression;
+function foldForInit(
+  nodes: (t.VariableDeclaration | t.ExpressionStatement)[],
+  kind: t.VariableDeclaration["kind"],
+  scope: Scope,
+  declarationOnly = false,
 ): t.VariableDeclaration | t.Expression {
-  if (nodes.length === 1) {
+  if (nodes.length === 1 && !declarationOnly) {
     const node = nodes[0];
     return t.isExpressionStatement(node) ? node.expression : node;
   }
@@ -156,7 +169,7 @@ function foldForInit(
     }
   }
   if (pending.length) {
-    if (declarators.length === 0) {
+    if (declarators.length === 0 && !declarationOnly) {
       // There are several nodes, which are all expressions
       return t.sequenceExpression(pending);
     }
@@ -214,6 +227,17 @@ function transformVariableDeclaration(
     return;
   } else if (t.isForStatement(parent, { init: node })) {
     paths = path.replaceWith(foldForInit(nodes, node.kind, scope));
+  } else if (
+    nodes.some(node => t.isExpressionStatement(node)) &&
+    isCompletionObservable(path)
+  ) {
+    // Expression statements would change the completion value, which a
+    // declaration keeps: `42; var [] = x;`
+    const declaration = foldForInit(nodes, node.kind, scope, true);
+    declaration.loc = node.loc;
+    // @ts-expect-error internal property
+    declaration._blockHoist = node._blockHoist;
+    paths = path.replaceWith(declaration);
   } else if (nodes.length === 1) {
     paths = path.replaceWith(nodes[0]);
   } else {
