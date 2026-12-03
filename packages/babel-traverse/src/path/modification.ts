@@ -12,14 +12,18 @@ import {
   callExpression,
   cloneNode,
   expressionStatement,
+  getAssignmentIdentifiers,
   isAssignmentExpression,
   isCallExpression,
   isExportNamedDeclaration,
   isExpression,
+  isForXStatement,
   isIdentifier,
   isSequenceExpression,
   isSuper,
+  isUpdateExpression,
   thisExpression,
+  traverseFast,
 } from "@babel/types";
 import type * as t from "@babel/types";
 import type Scope from "../scope/index.ts";
@@ -159,6 +163,7 @@ function isHiddenInSequenceExpression(path: NodePath): boolean {
 function isAlmostConstantAssignment(
   node: t.Node,
   scope: Scope,
+  inserted: t.Node[],
 ): node is t.AssignmentExpression & { left: t.Identifier } {
   if (!isAssignmentExpression(node) || !isIdentifier(node.left)) {
     return false;
@@ -173,12 +178,24 @@ function isAlmostConstantAssignment(
   // current block is registered in the function scope. Only a `var` is
   // checked by the scope of its declaration: the path of a function
   // declaration has the scope of the function, while its binding is outside.
-  const binding = blockScope.getBinding(node.left.name);
+  const { name } = node.left;
+  const binding = blockScope.getBinding(name);
   return (
     binding != null &&
     (binding.scope === blockScope ||
       (binding.kind === "var" && binding.path.scope === blockScope)) &&
-    binding.constantViolations.length <= 1
+    binding.constantViolations.length <= 1 &&
+    // The inserted nodes are not registered yet: they must not assign it
+    !inserted.some(node =>
+      traverseFast(node, child =>
+        (isAssignmentExpression(child) ||
+          isUpdateExpression(child) ||
+          isForXStatement(child)) &&
+        name in getAssignmentIdentifiers(child)
+          ? traverseFast.stop
+          : undefined,
+      ),
+    )
   );
 }
 
@@ -250,7 +267,7 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
         nodes.unshift(node);
         // `super(...)` always evaluates to `this`.
         nodes.push(thisExpression());
-      } else if (isAlmostConstantAssignment(node, scope)) {
+      } else if (isAlmostConstantAssignment(node, scope, nodes)) {
         nodes.unshift(node);
         nodes.push(cloneNode(node.left));
       } else if (scope.isPure(node, true)) {
