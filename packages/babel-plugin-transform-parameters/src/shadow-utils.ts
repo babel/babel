@@ -331,7 +331,7 @@ export function collectShadowedParamsNames(
           getBindingReferences(binding, functionScope.path, 0).some(
             reference => reference.deferred,
           ));
-      for (const redeclarator of constantViolations) {
+      for (const redeclarator of [...constantViolations]) {
         const node = redeclarator.node;
         // If a constant violation is a var or a function declaration,
         // we first check to see if it's a var without an init.
@@ -355,6 +355,11 @@ export function collectShadowedParamsNames(
                 } else {
                   redeclarator.remove();
                 }
+                // The scope is not always updated (e.g. when the declaration
+                // was a clause of an `if` statement), and the parameters can
+                // be collected again.
+                const index = constantViolations.indexOf(redeclarator);
+                if (index !== -1) constantViolations.splice(index, 1);
                 break;
               }
             }
