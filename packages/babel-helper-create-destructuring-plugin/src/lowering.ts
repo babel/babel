@@ -643,7 +643,9 @@ export class Lowering {
         pureGetters &&
         hasRest &&
         !isAssignment &&
-        t.isIdentifier(prop.value)
+        t.isIdentifier(prop.value) &&
+        // Reading a private field checks its brand, even with pureGetters
+        prop.key.type !== "PrivateName"
       ) {
         const binding = scope.getBinding(prop.value.name);
         if (
