@@ -170,16 +170,17 @@ export function unpackArrayLiteral(
   if (effectfulFrom === false) return null;
   const elisionToUndefined = (el: t.ArrayExpression["elements"][number]) =>
     el ? t.cloneNode(el as t.Expression) : t.buildUndefinedNode();
-  // Coercions are evaluated in temporaries before any target is bound.
-  // Earlier mutable reads must be captured before those coercions too.
-  const lastCoercion = arr.elements.findLastIndex(
-    element => element && mayRunUserCode(element),
+  // Unsafe elements (coercions, object spreads) are evaluated in temporaries
+  // before any target is bound. Earlier mutable reads must be captured
+  // before them too.
+  const lastTemporary = arr.elements.findLastIndex(
+    element => !isSafeUnpackedElement(element, scope),
   );
   // An element that could throw, or be affected by the effects of an
   // earlier target, is evaluated before any target is assigned.
   const values = arr.elements.map((element, i) =>
     (
-      i > effectfulFrom || i < lastCoercion
+      i > effectfulFrom || i < lastTemporary
         ? isNullOrEvaluationUnobservable(element, scope)
         : isSafeUnpackedElement(element, scope)
     )
