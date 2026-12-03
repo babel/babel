@@ -5,8 +5,14 @@ import { cpus } from "node:os";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { styleText } from "node:util";
-// @ts-expect-error no types
-import gulp from "gulp";
+import {
+  main,
+  parallel,
+  runTask,
+  series,
+  task,
+  watch as watchFiles,
+} from "./scripts/utils/task-runner.ts";
 import type { InputPluginOption, Plugin } from "rollup";
 
 import rollupBabelSource from "./scripts/rollup-plugin-babel-source.ts";
@@ -577,7 +583,7 @@ async function generateStandalone() {
   }
   const fileContents = `/*
    * This file is auto-generated! Do not modify it directly.
-   * To re-generate run 'yarn gulp generate-standalone'
+   * To re-generate run 'make gulp generate-standalone'
    */
   ${imports}
   ${exportDecls};
@@ -1609,7 +1615,7 @@ const standaloneBundle: PackageInfo[] = [
   },
 ];
 
-gulp.task("generate-helper-globals-data", () =>
+task("generate-helper-globals-data", () =>
   cachedGenerate("helper-globals-data", () => {
     log("Generating @babel/helper-globals data");
 
@@ -1621,7 +1627,7 @@ gulp.task("generate-helper-globals-data", () =>
   })
 );
 
-gulp.task("generate-type-helpers", () =>
+task("generate-type-helpers", () =>
   cachedGenerate("type-helpers", () => {
     log("Generating @babel/types and @babel/traverse dynamic functions");
 
@@ -1640,7 +1646,7 @@ gulp.task("generate-type-helpers", () =>
   })
 );
 
-gulp.task("generate-runtime-helpers", () =>
+task("generate-runtime-helpers", () =>
   cachedGenerate("runtime-helpers", async () => {
     log("Generating @babel/helpers runtime helpers");
 
@@ -1655,19 +1661,19 @@ gulp.task("generate-runtime-helpers", () =>
   })
 );
 
-gulp.task("generate-standalone", () =>
+task("generate-standalone", () =>
   cachedGenerate("standalone", generateStandalone, false)
 );
-gulp.task(
+task(
   "generate",
-  gulp.parallel(
+  parallel(
     "generate-type-helpers",
     "generate-runtime-helpers",
     "generate-helper-globals-data"
   )
 );
 
-gulp.task("materialize-babel-8-src", () =>
+task("materialize-babel-8-src", () =>
   applyBabelToGlob(globDefaultSources(), {
     plugins: [
       [
@@ -1702,7 +1708,7 @@ gulp.task("materialize-babel-8-src", () =>
   })
 );
 
-gulp.task("materialize-babel-8-tests", () =>
+task("materialize-babel-8-tests", () =>
   applyBabelToGlob(
     fs.globSync(`${defaultPackagesGlob}/test/**/{*.js,*.cjs,*.mjs}`, {
       exclude: [
@@ -1780,26 +1786,26 @@ gulp.task("materialize-babel-8-tests", () =>
   )
 );
 
-gulp.task("build-rollup", () => buildRollup(libBundles));
-gulp.task("rollup-babel-standalone", () => buildRollup(standaloneBundle, true));
-gulp.task(
+task("build-rollup", () => buildRollup(libBundles));
+task("rollup-babel-standalone", () => buildRollup(standaloneBundle, true));
+task(
   "build-babel-standalone",
-  gulp.series("generate-standalone", "rollup-babel-standalone")
+  series("generate-standalone", "rollup-babel-standalone")
 );
 
-gulp.task("bundle-babel-parser-dts", () => buildBabelParserDts());
-gulp.task("bundle-babel-packages-dts", () => buildPackagesDts(dtsBundles));
-gulp.task(
+task("bundle-babel-parser-dts", () => buildBabelParserDts());
+task("bundle-babel-packages-dts", () => buildPackagesDts(dtsBundles));
+task(
   "bundle-dts",
-  gulp.parallel("bundle-babel-parser-dts", "bundle-babel-packages-dts")
+  parallel("bundle-babel-parser-dts", "bundle-babel-packages-dts")
 );
 
-gulp.task("build-babel", () => buildBabel(true, /* exclude */ libBundles));
-gulp.task("build-bundles", gulp.parallel("build-rollup", "build-babel"));
+task("build-babel", () => buildBabel(true, /* exclude */ libBundles));
+task("build-bundles", parallel("build-rollup", "build-babel"));
 
-gulp.task(
+task(
   "build",
-  gulp.series(
+  series(
     "build-bundles",
     "generate",
     // rebuild @babel/types and @babel/helpers since
@@ -1809,19 +1815,19 @@ gulp.task(
   )
 );
 
-gulp.task("default", gulp.series("build"));
+task("default", series("build"));
 
 // First build on worker processes for compilation speed
-gulp.task("build-no-bundle", () => buildBabel(true));
+task("build-no-bundle", () => buildBabel(true));
 // Incremental builds take place in main process
-gulp.task("build-no-bundle-watch", () => buildBabel(false, [], true));
+task("build-no-bundle-watch", () => buildBabel(false, [], true));
 
-gulp.task("generate-tsconfig", async () => {
+task("generate-tsconfig", async () => {
   await runNodeScript(["scripts/generators/tsconfig.ts"]);
   await runNodeScript(["scripts/generators/archived-libs-typings.ts"]);
 });
-gulp.task("tscheck", () => runNodeScript(["scripts/parallel-tsc/tsc.ts", "."]));
-gulp.task("tscheck-babel-parser", () =>
+task("tscheck", () => runNodeScript(["scripts/parallel-tsc/tsc.ts", "."]));
+task("tscheck-babel-parser", () =>
   runNodeScript(["scripts/parallel-tsc/tsc.ts", "./packages/babel-parser"])
 );
 
@@ -1872,7 +1878,7 @@ function getParserDtsKey() {
   );
 }
 // The parser typings, built from the declarations emitted by tsc.
-gulp.task("build-babel-parser-dts", () =>
+task("build-babel-parser-dts", () =>
   cachedStep("parser-dts", getParserDtsKey, async () => {
     await runTask("tscheck-babel-parser");
     await runTask("bundle-babel-parser-dts");
@@ -1918,21 +1924,10 @@ function buildRuntimeDist(bundled: boolean) {
     { cleanDirs: runtimePackages.map(pkg => `${pkg}/helpers`), needsLib: true }
   );
 }
-gulp.task("build-plugin-transform-runtime-dist", () => buildRuntimeDist(false));
-gulp.task("build-plugin-transform-runtime-dist-bundled", () =>
+task("build-plugin-transform-runtime-dist", () => buildRuntimeDist(false));
+task("build-plugin-transform-runtime-dist-bundled", () =>
   buildRuntimeDist(true)
 );
-
-/**
- * Run a registered task
- */
-function runTask(name: string) {
-  return new Promise<void>((resolve, reject) => {
-    gulp.series(name)((error?: Error | null) =>
-      error ? reject(error) : resolve()
-    );
-  });
-}
 
 function getStandaloneKey() {
   return getRollupKey(standaloneBundle[0], true);
@@ -1994,15 +1989,15 @@ function buildDev(standalone: boolean) {
     });
 }
 
-gulp.task("build-dev", buildDev(false));
-gulp.task("build-dev-standalone", buildDev(true));
+task("build-dev", buildDev(false));
+task("build-dev-standalone", buildDev(true));
 
 /**
  * The complete build of the packages to publish, including the type
  * declarations. Like in the development build, the steps that only read the
  * sources are started before the generators run.
  */
-gulp.task("build-publish", () =>
+task("build-publish", () =>
   withSpeculativeSteps(async () => {
     await runTask("generate-standalone");
     const settleStandalone = speculate(
@@ -2032,25 +2027,25 @@ gulp.task("build-publish", () =>
 
 function watch() {
   watching = true;
-  gulp.watch(defaultSourcesGlob, gulp.task("build-no-bundle-watch"));
-  gulp.watch(babelStandalonePluginConfigGlob, gulp.task("generate-standalone"));
-  gulp.watch(buildTypingsWatchGlob, gulp.task("generate-type-helpers"));
-  gulp.watch(
-    ["./packages/babel-helpers/src/helpers/*"],
-    gulp.task("generate-runtime-helpers")
+  watchFiles(defaultSourcesGlob, () => runTask("build-no-bundle-watch"));
+  watchFiles(babelStandalonePluginConfigGlob, () =>
+    runTask("generate-standalone")
   );
-  gulp.watch(
-    ["./packages/babel-parser/src/**/*.ts"],
-    gulp.task("bundle-babel-parser-dts")
+  watchFiles(buildTypingsWatchGlob, () => runTask("generate-type-helpers"));
+  watchFiles(["./packages/babel-helpers/src/helpers/*"], () =>
+    runTask("generate-runtime-helpers")
+  );
+  watchFiles(["./packages/babel-parser/src/**/*.ts"], () =>
+    runTask("bundle-babel-parser-dts")
   );
 }
 
-gulp.task(
+task(
   "watch",
-  process.env.WATCH_SKIP_BUILD ? watch : gulp.series("build-dev", watch)
+  process.env.WATCH_SKIP_BUILD ? watch : series("build-dev", watch)
 );
 
-gulp.task("build-perf", function () {
+task("build-perf", function () {
   const pkgs = ["packages/babel-parser"].map(
     src =>
       ({
@@ -2063,13 +2058,17 @@ gulp.task("build-perf", function () {
   return buildRollup(pkgs);
 });
 
-gulp.task(
+task(
   "watch-perf",
-  gulp.series("build-perf", function watchPerf() {
+  series("build-perf", function watchPerf() {
     if (!process.env.IS_PUBLISH) {
       throw new Error("This task must be run with `process.env.IS_PUBLISH`");
     }
     watching = true;
-    gulp.watch(defaultSourcesGlob, gulp.task("build-perf"));
+    watchFiles(defaultSourcesGlob, () => runTask("build-perf"));
   })
 );
+
+if (import.meta.main) {
+  await main(process.argv.slice(2));
+}

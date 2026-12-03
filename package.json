@@ -63,7 +63,6 @@
     "eslint-plugin-unicorn": "^56.0.0",
     "execa": "^9.0.0",
     "globals": "catalog:globals-dev-17",
-    "gulp": "^5.0.1",
     "husky": "^9.0.11",
     "is-ci": "^4.1.0",
     "jest": "^30.4.2",
@@ -103,9 +102,6 @@
     "@types/babel__core": "link:./nope",
     "@types/babel__traverse": "link:./nope",
     "@types/eslint-scope": "link:./nope",
-    "interpret@npm:^2.2.0": "patch:interpret@npm%3A3.1.1#~/.yarn/patches/interpret-npm-3.1.1-715bac2bd7.patch",
-    "interpret@npm:^1.0.0": "patch:interpret@npm%3A3.1.1#~/.yarn/patches/interpret-npm-3.1.1-715bac2bd7.patch",
-    "interpret@npm:^3.1.1": "patch:interpret@npm%3A3.1.1#~/.yarn/patches/interpret-npm-3.1.1-715bac2bd7.patch",
     "@typescript-eslint/eslint-plugin@npm:8.70.0": "patch:@typescript-eslint/eslint-plugin@npm%3A8.70.0#~/.yarn/patches/@typescript-eslint-eslint-plugin-npm-8.70.0-2fa0e44725.patch",
     "@codspeed/core@npm:^6.1.1": "patch:@codspeed/core@npm%3A6.1.1#~/.yarn/patches/@codspeed-core-npm-6.1.1-b785452183.patch"
   },
