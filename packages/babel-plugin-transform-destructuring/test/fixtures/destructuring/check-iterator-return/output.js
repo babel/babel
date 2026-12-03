@@ -1,11 +1,11 @@
-babelHelpers.slicedToArray({
+var _ref = babelHelpers.slicedToArray({
   [Symbol.iterator]: () => {
     return {
       return: () => {}
     };
   }
 }, 0);
-babelHelpers.slicedToArray({
+var _ref2 = babelHelpers.slicedToArray({
   [Symbol.iterator]: () => {
     return {
       return: () => ({})

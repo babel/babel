@@ -1,3 +1,2 @@
-const _value = value;
-babelHelpers.objectDestructuringEmpty(_value);
-const x = _value[a.b];
+const _value = value,
+  x = (babelHelpers.objectDestructuringEmpty(_value), _value[a.b]);
