@@ -42,7 +42,8 @@ export default async function (
 
   const circleciId = await getCircleciJobId(
     isFork ? "pull/" + pull_number : headBranch,
-    headSha
+    headSha,
+    run.created_at
   );
 
   await createOrUpdateComment(github, {
@@ -54,10 +55,15 @@ export default async function (
   });
 }
 
-type Pipeline = {
+// The CircleCI project ID of gh/babel/babel.
+const CIRCLECI_PROJECT_ID = "7991cb64-4dbf-4c40-af52-297a7cfca5ac";
+
+type Run = {
   id: string;
-  created_at: string;
-  vcs: { revision: string };
+  attributes: { created_at: string };
+  references: {
+    event?: { attributes: { vcs?: { branch: string; revision: string } } };
+  };
 };
 
 type Workflow = {
@@ -81,34 +87,51 @@ type Job = {
   };
 };
 
-export async function getCircleciJobId(branch: string, headSha: string) {
+export async function getCircleciJobId(
+  branch: string,
+  headSha: string,
+  createdAt: string
+) {
+  // CircleCI creates its run for the same push as the GitHub CI run created at
+  // `createdAt`; allow an hour of delay.
+  const since = Date.parse(createdAt) - 60 * 60 * 1000;
   // Stop starting new requests after ten minutes.
   const deadline = Date.now() + 10 * 60 * 1000;
   while (true) {
-    let pipeline: Pipeline | undefined;
-    const pipelinesUrl = new URL(
-      "https://circleci.com/api/v2/project/github/babel/babel/pipeline?" +
-        new URLSearchParams({ branch }).toString()
+    let run: Run | undefined;
+    const runsUrl = new URL(
+      "https://circleci.com/api/v3/runs?" +
+        new URLSearchParams({
+          "filter[project_id]": CIRCLECI_PROJECT_ID,
+          "page[limit]": "20",
+        }).toString()
     );
-    while (true) {
-      const body = await request(pipelinesUrl, deadline);
-      const pipelines: Pipeline[] = body.items;
-      pipeline = latest(
-        pipelines.filter(item => item.vcs.revision === headSha),
-        item => item.created_at
-      );
-      // Pipelines are returned newest-first; later pages cannot have a newer match.
-      if (pipeline || !body.next_page_token) break;
-      pipelinesUrl.searchParams.set("page-token", body.next_page_token);
+    // Runs are returned newest-first and cannot be filtered by branch.
+    pages: while (true) {
+      const body = await request(runsUrl, deadline);
+      for (const item of body.data as Run[]) {
+        if (Date.parse(item.attributes.created_at) < since) break pages;
+        const vcs = item.references.event?.attributes.vcs;
+        // The revision is truncated to 12 characters.
+        if (
+          vcs?.branch === branch &&
+          vcs.revision &&
+          headSha.startsWith(vcs.revision)
+        ) {
+          run = item;
+          break pages;
+        }
+      }
+      if (!body.page?.next) break;
+      runsUrl.searchParams.set("page[cursor]", body.page.next);
     }
 
-    if (pipeline) {
-      // The v2 pipeline ID is a v3 run ID, not a v3 pipeline definition ID.
+    if (run) {
       const workflows: Workflow[] = [];
       const workflowsUrl = new URL(
         "https://circleci.com/api/v3/workflows?" +
           new URLSearchParams({
-            "filter[run_id]": pipeline.id,
+            "filter[run_id]": run.id,
             order_by: "created desc",
             "page[limit]": "20",
           }).toString()
