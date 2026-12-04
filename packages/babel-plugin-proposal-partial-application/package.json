@@ -17,7 +17,10 @@
     "babel-plugin"
   ],
   "dependencies": {
+    "@babel/helper-compilation-targets": "workspace:^",
+    "@babel/helper-optional-chaining": "workspace:^",
     "@babel/helper-plugin-utils": "workspace:^",
+    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^",
     "@babel/plugin-syntax-partial-application": "workspace:^"
   },
   "peerDependencies": {
@@ -25,7 +28,8 @@
   },
   "devDependencies": {
     "@babel/core": "workspace:^",
-    "@babel/helper-plugin-test-runner": "workspace:^"
+    "@babel/helper-plugin-test-runner": "workspace:^",
+    "@babel/plugin-transform-optional-chaining": "workspace:^"
   },
   "engines": {
     "node": "^22.18.0 || >=24.11.0"
