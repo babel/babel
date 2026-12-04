@@ -5,23 +5,6 @@ const isPublishBundle = process.env.IS_PUBLISH;
 export default {
   runner: "jest-light-runner",
 
-  coverageProvider: "v8",
-  coverageReporters: ["lcov", "text"],
-  collectCoverageFrom: [
-    "packages/*/lib/**/*.{js,cjs,mjs,ts}",
-    "codemods/*/lib/**/*.{js,cjs,mjs,ts}",
-    "eslint/*/lib/**/*.{js,cjs,mjs,ts}",
-  ],
-  coveragePathIgnorePatterns: [
-    "/node_modules/",
-    "<rootDir>/packages/babel-standalone/",
-    "/test/(fixtures|tmp|__data__)/",
-    ".*\\.d\\.ts",
-    "<rootDir>/packages/babel-standalone/.*",
-    "<rootDir>/packages/babel-types/.*/generated/.*",
-    "<rootDir>/packages/babel-helpers/.*/helpers/.*",
-  ],
-
   setupFiles: ["@cspotcode/source-map-support/register"],
 
   testRegex: `./(packages|codemods|eslint)/[^/]+/test/.+\\.m?js$`,
