@@ -571,6 +571,25 @@ describe("evaluation", function () {
     expect(evalResult.confident).toBe(false);
   });
 
+  it.each([
+    ["no option", {}],
+    [
+      "createParenthesizedExpressions",
+      { createParenthesizedExpressions: true },
+    ],
+  ])(
+    "should not evaluate a member expression called in parentheses (%s)",
+    (_, options) => {
+      let member;
+      traverse(parse(`("abc".length)();`, options), {
+        MemberExpression(path) {
+          member = path;
+        },
+      });
+      expect(member.evaluate().confident).toBe(false);
+    },
+  );
+
   it("should evaluate standard global objects when not shadowed", function () {
     const path = getPath("Math.min(1, 2);");
     const evalResult = path.get("body.0.expression").evaluate();
