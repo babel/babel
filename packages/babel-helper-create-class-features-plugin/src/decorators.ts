@@ -2,7 +2,10 @@ import type { NodePath, Scope, Visitor, VisitorBase } from "@babel/core";
 import { types as t, template } from "@babel/core";
 import ReplaceSupers from "@babel/helper-replace-supers";
 import type { PluginAPI, PluginObject, PluginPass } from "@babel/core";
-import { skipTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
+import {
+  skipTransparentExprWrappers,
+  walkUpTransparentExprWrappers,
+} from "@babel/helper-skip-transparent-expression-wrappers";
 import {
   privateNameVisitorFactory,
   type PrivateNameVisitorState,
@@ -923,13 +926,14 @@ function checkPrivateMethodUpdateError(
     PrivateName(path, state) {
       if (!state.privateNamesMap.has(path.node.id.name)) return;
 
-      const parentPath = path.parentPath;
-      const parentParentPath = parentPath.parentPath;
+      // `(this.#x) = 123` and `this.#x! = 123` update `this.#x` too.
+      const { node: member, parentPath: parentParentPath } =
+        walkUpTransparentExprWrappers(path.parentPath);
 
       if (
         // this.bar().#x = 123;
         (parentParentPath.node.type === "AssignmentExpression" &&
-          parentParentPath.node.left === parentPath.node) ||
+          parentParentPath.node.left === member) ||
         // this.#x++;
         parentParentPath.node.type === "UpdateExpression" ||
         // ([...this.#x] = foo);
@@ -938,11 +942,17 @@ function checkPrivateMethodUpdateError(
         parentParentPath.node.type === "ArrayPattern" ||
         // ({ a: this.#x } = bar);
         (parentParentPath.node.type === "ObjectProperty" &&
-          parentParentPath.node.value === parentPath.node &&
+          parentParentPath.node.value === member &&
           parentParentPath.parentPath.type === "ObjectPattern") ||
+        // ([this.#x = 1] = foo);
+        // ({ a: this.#x = 1 } = bar);
+        (parentParentPath.node.type === "AssignmentPattern" &&
+          parentParentPath.node.left === member) ||
         // for (this.#x of []);
-        (parentParentPath.node.type === "ForOfStatement" &&
-          parentParentPath.node.left === parentPath.node)
+        // for (this.#x in {});
+        ((parentParentPath.node.type === "ForOfStatement" ||
+          parentParentPath.node.type === "ForInStatement") &&
+          parentParentPath.node.left === member)
       ) {
         throw path.buildCodeFrameError(
           `Decorated private methods are read-only, but "#${path.node.id.name}" is updated via this expression.`,
