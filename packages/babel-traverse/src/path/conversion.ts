@@ -30,13 +30,6 @@ import {
   isFunction,
   isAssignmentPattern,
   isRestElement,
-  isParenthesizedExpression,
-  isTSAsExpression,
-  isTSInstantiationExpression,
-  isTSNonNullExpression,
-  isTSSatisfiesExpression,
-  isTSTypeAssertion,
-  isTypeCastExpression,
   getFunctionName,
   cloneNode,
   variableDeclaration,
@@ -54,25 +47,7 @@ import type { Visitor } from "../types.ts";
 import { setup } from "./context.ts";
 import { getOrCreateCachedPaths } from "../cache.ts";
 import type Scope from "../scope/index.ts";
-
-// Same as `walkUpTransparentExprWrappers` from
-// `@babel/helper-skip-transparent-expression-wrappers`, which depends on this
-// package. Parentheses and type assertions don't change how an expression is
-// used: in `(super.x as any)()`, `super.x` is called.
-function walkUpTransparentExprWrappers(path: NodePath): NodePath {
-  while (
-    isParenthesizedExpression(path.parent) ||
-    isTSAsExpression(path.parent) ||
-    isTSInstantiationExpression(path.parent) ||
-    isTSNonNullExpression(path.parent) ||
-    isTSSatisfiesExpression(path.parent) ||
-    isTSTypeAssertion(path.parent) ||
-    isTypeCastExpression(path.parent)
-  ) {
-    path = path.parentPath!;
-  }
-  return path;
-}
+import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
 
 export function ensureBlock(
   this: NodePath<
