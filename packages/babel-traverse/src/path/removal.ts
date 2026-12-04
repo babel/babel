@@ -8,15 +8,16 @@ import { REMOVED, SHOULD_SKIP } from "./index.ts";
 import * as t from "@babel/types";
 import { updateSiblingKeys } from "./modification.ts";
 import { resync } from "./context.ts";
+import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
 
 export function remove(this: NodePath<t.Node | null>) {
   _assertUnremoved.call(this);
 
   resync.call(this);
 
+  const outer = walkUpTransparentExprWrappers(this);
   const handledByHook =
-    this.parentPath &&
-    hooks.some(fn => fn(this as NodePath<t.Node>, this.parentPath));
+    outer.parentPath && hooks.some(fn => fn(outer, outer.parentPath));
 
   if (!handledByHook) {
     if (this.node && !this.opts?.noScope) {

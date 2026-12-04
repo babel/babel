@@ -32,6 +32,27 @@ describe("Removal", function () {
     });
   });
 
+  describe("wrapped in parentheses", function () {
+    it.each([
+      ["(42); 9;", "9;"],
+      ["(42) + 9;", "9;"],
+      ["x = () => (42);", "x = () => {};"],
+      ["(42 as any); 9;", "9;", { plugins: ["typescript"] }],
+    ])("remove the literal in %p", (input, output, options = {}) => {
+      const rootPath = getPath(input, {
+        createParenthesizedExpressions: true,
+        ...options,
+      });
+      rootPath.traverse({
+        NumericLiteral(path) {
+          if (path.node.value === 42) path.remove();
+        },
+      });
+
+      expect(generateCode(rootPath)).toBe(output);
+    });
+  });
+
   it("remove with noScope", function () {
     const ast = parse("a=1");
     traverse(ast, {
