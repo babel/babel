@@ -1040,7 +1040,9 @@ export function ensureFunctionName<
 >(this: NodePath<N>, supportUnicodeId: boolean): null | NodePath<N> {
   if (this.node.id) return this;
 
-  const res = getFunctionName(this.node, this.parent);
+  // `var f = (function () {})` names the function `f` too.
+  const outer = walkUpTransparentExprWrappers(this);
+  const res = getFunctionName(outer.node as N, outer.parent);
   if (res == null) return this;
   let { name } = res;
 
