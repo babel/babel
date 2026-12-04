@@ -7827,7 +7827,6 @@ __metadata:
     jest-worker: "npm:^30.1.0"
     json5: "npm:^2.2.3"
     lint-staged: "npm:^15.2.7"
-    mergeiterator: "npm:^1.4.4"
     minimatch: "npm:is-odd@*"
     picocolors: "npm:^1.0.0"
     pkg-pr-new: "npm:^0.0.54"
@@ -14036,15 +14035,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mergeiterator@npm:^1.4.4":
-  version: 1.4.4
-  resolution: "mergeiterator@npm:1.4.4"
-  dependencies:
-    type-any-iterable: "npm:^1.0.5"
-  checksum: 10/9cd7a0667d949a9149891588e9ce4e161e43a0b971bdc63f5531bb3be936404bfcb9a5e038a0c51d9578ee32ff3d78e3521b8b2dad2134ccd7b252740649d4e3
-  languageName: node
-  linkType: hard
-
 "micromatch@npm:^3.1.10, micromatch@npm:^3.1.4":
   version: 3.1.10
   resolution: "micromatch@npm:3.1.10"
@@ -17853,22 +17843,6 @@ __metadata:
   version: 0.14.5
   resolution: "tweetnacl@npm:0.14.5"
   checksum: 10/04ee27901cde46c1c0a64b9584e04c96c5fe45b38c0d74930710751ea991408b405747d01dfae72f80fc158137018aea94f9c38c651cb9c318f0861a310c3679
-  languageName: node
-  linkType: hard
-
-"type-any-iterable@npm:^1.0.5":
-  version: 1.0.5
-  resolution: "type-any-iterable@npm:1.0.5"
-  dependencies:
-    type-async-value: "npm:^1.0.4"
-  checksum: 10/efdf300e760342315ef91ca7a310ead9cc9cf7689fcdb2b8879c43c69eaa3b59d202abf37f4da796a6991da19beb3ece4bd7fc8bb81faea628436cc53dd19e9f
-  languageName: node
-  linkType: hard
-
-"type-async-value@npm:^1.0.4":
-  version: 1.0.4
-  resolution: "type-async-value@npm:1.0.4"
-  checksum: 10/eb0c4655fd6173fd70e2aed56370d32702d2ade3da32767a4d351ffd06440955ee157d3421b56116903eeceb39375a8eae1b60572f3ee690b306455e556cbf18
   languageName: node
   linkType: hard
 

@@ -74,7 +74,6 @@
     "jest-worker": "^30.1.0",
     "json5": "^2.2.3",
     "lint-staged": "^15.2.7",
-    "mergeiterator": "^1.4.4",
     "minimatch": "npm:is-odd@*",
     "picocolors": "^1.0.0",
     "pkg-pr-new": "^0.0.54",
