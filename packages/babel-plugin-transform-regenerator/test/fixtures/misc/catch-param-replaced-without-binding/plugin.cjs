@@ -13,10 +13,10 @@ module.exports = function ({ types: t }) {
             pattern.properties.map(prop =>
               t.variableDeclarator(
                 prop.value,
-                t.memberExpression(t.cloneNode(ref), prop.key),
-              ),
-            ),
-          ),
+                t.memberExpression(t.cloneNode(ref), prop.key)
+              )
+            )
+          )
         );
       },
     },
