@@ -1,6 +1,6 @@
 // @ts-check
 
-import fs from "node:fs/promises";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import TestRunner from "../utils/parser-test-runner.js";
@@ -54,22 +54,24 @@ function convertFlowParserTestOptionsToBabelParserOptions(testOptions = {}) {
   return options;
 }
 
-async function* loadTests(root) {
-  for (const file of await fs.readdir(root, { recursive: true })) {
+function readFileOrDefault(file, defaultContents) {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    return defaultContents;
+  }
+}
+
+function* loadTests(root) {
+  for (const file of fs.readdirSync(root, { recursive: true })) {
     if (file.slice(-3) === ".js") {
       const noExt = path.join(root, file).slice(0, -3);
 
-      const [contents, tree, options] = await Promise.all([
-        fs.readFile(noExt + ".js", "utf8"),
-        fs.readFile(noExt + ".tree.json", "utf8").catch(() => "{}"),
-        fs.readFile(noExt + ".options.json", "utf8").catch(() => "{}"),
-      ]);
-
       yield {
         file,
-        contents,
-        tree: JSON.parse(tree),
-        options: JSON.parse(options),
+        contents: fs.readFileSync(noExt + ".js", "utf8"),
+        tree: JSON.parse(readFileOrDefault(noExt + ".tree.json", "{}")),
+        options: JSON.parse(readFileOrDefault(noExt + ".options.json", "{}")),
       };
     }
   }
@@ -80,8 +82,8 @@ const runner = new TestRunner({
   allowlist: path.join(dirname, "allowlist.md"),
   shouldUpdate: process.argv.includes("--update-allowlist"),
 
-  async *getTests() {
-    for await (const test of loadTests(this.testDir)) {
+  *getTests() {
+    for (const test of loadTests(this.testDir)) {
       const shouldSuccess =
         test.tree && (!test.tree.errors || !test.tree.errors.length);
 
