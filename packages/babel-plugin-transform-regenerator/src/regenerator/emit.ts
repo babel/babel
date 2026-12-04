@@ -839,8 +839,9 @@ export class Emitter {
               const handlerScope = path.get("handler").scope;
               const ids = paramPath.getBindingIdentifiers();
               const names = Object.keys(ids);
-              // @babel/plugin-transform-optional-catch-binding < 8.1.5 adds the
-              // catch parameter without registering it.
+              // @babel/plugin-transform-destructuring < 7.17.12 replaces the catch
+              // parameter, and @babel/plugin-transform-optional-catch-binding < 7.29.17
+              // adds it, without registering it.
               if (
                 names.some(
                   name =>
