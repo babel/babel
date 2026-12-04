@@ -78,9 +78,6 @@ jobs:
           STRIP_BABEL_VERSION_FLAG: true
           # Type checking is done by the "Lint" jobs
           TSCHECK_EMIT_ONLY: true
-      - name: Build Makefile.js
-        run: |
-          node ./scripts/pack-script.ts
       - name: Generate readmes
         run: |
           make generate-readme
@@ -141,6 +138,9 @@ jobs:
         run: yarn install
       - name: Prepublish
         # Linting is done by the "Lint" job
+        # cmd runs make.cmd, which Windows contributors without GNU make use
+        # ("Build Babel Artifacts on Windows" runs the Makefile).
+        shell: cmd
         run: make prepublish-no-lint
 
   lint:
