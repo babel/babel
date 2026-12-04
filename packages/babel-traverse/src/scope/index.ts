@@ -53,6 +53,7 @@ import {
 } from "@babel/types";
 import * as t from "@babel/types";
 import { scope as scopeCache } from "../cache.ts";
+import { walkUpTransparentExprWrappers } from "../path/lib/transparent-expr-wrappers.ts";
 import type { ExplodedVisitor, Visitor } from "../types.ts";
 
 export type { BindingKind };
@@ -1065,13 +1066,14 @@ class Scope {
     // equal to the number of function parameters, we can safely
     // inject the binding into the parameter list (unless it ends
     // with a rest parameter, which must be the last one).
+    const callee = walkUpTransparentExprWrappers(path);
     if (
       !init &&
       !unique &&
       (kind === "var" || kind === "let") &&
       isAnonymousFunctionExpression(path) &&
-      isCallExpression(path.parent, { callee: path.node }) &&
-      path.parent.arguments.length <= path.node.params.length &&
+      isCallExpression(callee.parent, { callee: callee.node }) &&
+      callee.parent.arguments.length <= path.node.params.length &&
       (path.node.params.length === 0 ||
         !isRestElement(path.node.params[path.node.params.length - 1])) &&
       isIdentifier(id)
