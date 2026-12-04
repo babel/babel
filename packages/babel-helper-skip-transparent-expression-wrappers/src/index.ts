@@ -59,3 +59,15 @@ export function skipTransparentExprWrapperNodes(
   }
   return node;
 }
+
+/**
+ * Return the outermost transparent expression wrapper around `path`, or
+ * `path` itself when it is not wrapped. The parent of the result shows how
+ * the expression is used: in `(a.b as any)()`, it is the call of `a.b`.
+ */
+export function walkUpTransparentExprWrappers(path: NodePath): NodePath {
+  while (isTransparentExprWrapper(path.parent)) {
+    path = path.parentPath!;
+  }
+  return path;
+}
