@@ -121,9 +121,10 @@ const memberExpressionOptimisationVisitor: Visitor<State> = {
       const { parentPath } = path;
 
       // Is this identifier the right hand side of a default parameter?
+      const paramPath = walkUpTransparentExprWrappers(path).parentPath;
       if (
-        parentPath.listKey === "params" &&
-        (parentPath.key as number) < state.offset
+        paramPath.listKey === "params" &&
+        (paramPath.key as number) < state.offset
       ) {
         return;
       }
