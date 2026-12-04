@@ -836,12 +836,23 @@ export class Emitter {
                     "Please add @babel/plugin-transform-destructuring to your Babel config.",
                 );
               }
+              const handlerScope = path.get("handler").scope;
+              const ids = paramPath.getBindingIdentifiers();
+              const names = Object.keys(ids);
+              // @babel/plugin-transform-destructuring < 7.17.12 replaces the catch
+              // parameter, and @babel/plugin-transform-optional-catch-binding < 7.29.17
+              // adds it, without registering it.
+              if (
+                names.some(
+                  name =>
+                    handlerScope.getOwnBinding(name)?.identifier !== ids[name],
+                )
+              ) {
+                handlerScope.crawl();
+              }
               // The catch clause becomes part of the function body, so its
               // bindings become function-level temporaries.
-              const handlerScope = path.get("handler").scope;
-              for (const name of Object.keys(
-                paramPath.getBindingIdentifiers(),
-              )) {
+              for (const name of names) {
                 handlerScope.rename(name, self.makeTempVar().name);
               }
               if (useNewHelpers) {
