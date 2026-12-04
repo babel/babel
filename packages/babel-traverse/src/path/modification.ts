@@ -29,6 +29,7 @@ import type {
   NodeListType,
   NodePaths,
 } from "./index.ts";
+import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
 
 /**
  * Insert the provided nodes before the current one.
@@ -43,9 +44,10 @@ export function insertBefore<Nodes extends NodeOrNodeList<t.Node>>(
   const nodes = _verifyNodeList.call(this, nodes_);
 
   const { parentPath, parent } = this;
+  const statementPath = walkUpTransparentExprWrappers(this).parentPath;
 
   if (
-    parentPath.isExpressionStatement() ||
+    statementPath.isExpressionStatement() ||
     parentPath.isLabeledStatement() ||
     // https://github.com/babel/babel/issues/15293
     // When Babel transforms `export class String { field }`, the class properties plugin will inject the defineProperty
@@ -57,7 +59,7 @@ export function insertBefore<Nodes extends NodeOrNodeList<t.Node>>(
     isExportNamedDeclaration(parent) ||
     (parentPath.isExportDefaultDeclaration() && this.isDeclaration())
   ) {
-    return parentPath.insertBefore(nodes as Nodes);
+    return statementPath.insertBefore(nodes as Nodes);
   } else if (
     (this.isNodeType("Expression") && !this.isJSXElement()) ||
     (parentPath.isForStatement() && this.key === "init")
@@ -149,10 +151,11 @@ export function _containerInsertAfter<Nodes extends NodeList<t.Node>>(
 const last = <T>(arr: T[]) => arr[arr.length - 1];
 
 function isHiddenInSequenceExpression(path: NodePath): boolean {
+  const { node, parent, parentPath } = walkUpTransparentExprWrappers(path);
   return (
-    isSequenceExpression(path.parent) &&
-    (last(path.parent.expressions) !== path.node ||
-      isHiddenInSequenceExpression(path.parentPath))
+    isSequenceExpression(parent) &&
+    (last(parent.expressions) !== node ||
+      isHiddenInSequenceExpression(parentPath))
   );
 }
 
@@ -194,14 +197,15 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
   const nodes = _verifyNodeList.call(this, nodes_);
 
   const { parentPath, parent } = this;
+  const statementPath = walkUpTransparentExprWrappers(this).parentPath;
   if (
-    parentPath.isExpressionStatement() ||
+    statementPath.isExpressionStatement() ||
     parentPath.isLabeledStatement() ||
     // see insertBefore
     isExportNamedDeclaration(parent) ||
     (parentPath.isExportDefaultDeclaration() && this.isDeclaration())
   ) {
-    return parentPath.insertAfter(
+    return statementPath.insertAfter(
       nodes.map(node => {
         // Usually after an expression we can safely insert another expression:
         //   A.insertAfter(B)
