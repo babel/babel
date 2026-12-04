@@ -122,6 +122,18 @@ describe("modification", function () {
   });
 
   describe("insertBefore", function () {
+    it("inserts before an expression statement wrapped in parentheses", function () {
+      const fnPath = getPath("function f() { (42); return 1; }", {
+        createParenthesizedExpressions: true,
+      });
+      const literal = fnPath.get("body.body.0.expression.expression");
+      literal.insertBefore(t.returnStatement(t.numericLiteral(8)));
+
+      expect(generateCode(fnPath)).toBe(
+        "function f() {\n  return 8;\n  (42);\n  return 1;\n}",
+      );
+    });
+
     it("returns inserted path with BlockStatement", function () {
       const rootPath = getPath("if (x) { y; }");
       const path = rootPath.get("consequent.body.0");
@@ -232,6 +244,28 @@ describe("modification", function () {
   });
 
   describe("insertAfter", function () {
+    it("inserts after an expression statement wrapped in parentheses", function () {
+      const fnPath = getPath("function f() { (42); return 1; }", {
+        createParenthesizedExpressions: true,
+      });
+      const literal = fnPath.get("body.body.0.expression.expression");
+      literal.insertAfter(t.returnStatement(t.numericLiteral(8)));
+
+      expect(generateCode(fnPath)).toBe(
+        "function f() {\n  (42);\n  return 8;\n  return 1;\n}",
+      );
+    });
+
+    it("inserts after an expression hidden in a sequence through parentheses", function () {
+      const path = getPath("((x++), 9);", {
+        createParenthesizedExpressions: true,
+      });
+      const update = path.get("expression.expression.expressions.0.expression");
+      update.insertAfter(t.numericLiteral(8));
+
+      expect(generateCode(path)).toBe("((x++, 8), 9);");
+    });
+
     it("returns inserted path with BlockStatement with ExpressionStatement", function () {
       const rootPath = getPath("if (x) { y; }");
       const path = rootPath.get("consequent.body.0");
