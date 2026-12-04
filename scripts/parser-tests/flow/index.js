@@ -3,7 +3,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import merge from "mergeiterator";
 import TestRunner from "../utils/parser-test-runner.js";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -55,27 +54,8 @@ function convertFlowParserTestOptionsToBabelParserOptions(testOptions = {}) {
   return options;
 }
 
-async function* readdirRecursive(root, dir = ".") {
-  const names = await fs.readdir(path.join(root, dir));
-
-  const dirs = [];
-
-  for (const name of names) {
-    const file = path.join(dir, name);
-    const stats = await fs.stat(path.join(root, file));
-    if (!stats.isDirectory()) {
-      if (!file) continue;
-      yield file;
-    } else {
-      dirs.push(readdirRecursive(root, file));
-    }
-  }
-
-  yield* merge(dirs);
-}
-
 async function* loadTests(root) {
-  for await (const file of readdirRecursive(root)) {
+  for (const file of await fs.readdir(root, { recursive: true })) {
     if (file.slice(-3) === ".js") {
       const noExt = path.join(root, file).slice(0, -3);
 

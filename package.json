@@ -72,7 +72,6 @@
     "json5": "^2.2.3",
     "knip": "^6.35.1",
     "lint-staged": "^17.0.0",
-    "mergeiterator": "^1.4.4",
     "p-limit": "^7.2.0",
     "pkg-pr-new": "^0.0.54",
     "prettier": "^3.9.5",
