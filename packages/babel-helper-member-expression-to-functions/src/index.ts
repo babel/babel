@@ -23,7 +23,7 @@ import {
   updateExpression,
 } from "@babel/types";
 import type * as t from "@babel/types";
-import { isTransparentExprWrapper } from "@babel/helper-skip-transparent-expression-wrappers";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 import { willPathCastToBoolean } from "./util.ts";
 
 class AssignmentMemoiser {
@@ -373,11 +373,7 @@ const handler = {
     // Type assertions and parentheses don't change how a member is used:
     // `(MEMBER as any) = VALUE`, `MEMBER!++` and `MEMBER!(ARGS)` assign to,
     // update and call MEMBER too.
-    let wrapped: NodePath = member;
-    while (isTransparentExprWrapper(wrapped.parent)) {
-      wrapped = wrapped.parentPath!;
-    }
-    const { node, parent, parentPath } = wrapped;
+    const { node, parent, parentPath } = walkUpTransparentExprWrappers(member);
 
     // MEMBER++   ->   _set(MEMBER, (ref = _get(MEMBER), ref2 = ref++, ref)), ref2
     // ++MEMBER   ->   _set(MEMBER, (ref = _get(MEMBER), ++ref))
@@ -504,7 +500,7 @@ const handler = {
       return;
     }
 
-    if (parentPath.isTaggedTemplateExpression()) {
+    if (parentPath.isTaggedTemplateExpression({ tag: node })) {
       // MEMBER   ->   _get(MEMBER).bind(this)
       member.replaceWith(this.boundGet(member));
     } else {
