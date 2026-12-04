@@ -30,6 +30,13 @@ import {
   isFunction,
   isAssignmentPattern,
   isRestElement,
+  isParenthesizedExpression,
+  isTSAsExpression,
+  isTSInstantiationExpression,
+  isTSNonNullExpression,
+  isTSSatisfiesExpression,
+  isTSTypeAssertion,
+  isTypeCastExpression,
   getFunctionName,
   cloneNode,
   variableDeclaration,
@@ -46,6 +53,25 @@ import type NodePath from "./index.ts";
 import type { Visitor } from "../types.ts";
 import { setup } from "./context.ts";
 import type Scope from "../scope/index.ts";
+
+// Same as `walkUpTransparentExprWrappers` from
+// `@babel/helper-skip-transparent-expression-wrappers`, which depends on this
+// package. Parentheses and type assertions don't change how an expression is
+// used: in `(super.x as any)()`, `super.x` is called.
+function walkUpTransparentExprWrappers(path: NodePath): NodePath {
+  while (
+    isParenthesizedExpression(path.parent) ||
+    isTSAsExpression(path.parent) ||
+    isTSInstantiationExpression(path.parent) ||
+    isTSNonNullExpression(path.parent) ||
+    isTSSatisfiesExpression(path.parent) ||
+    isTSTypeAssertion(path.parent) ||
+    isTypeCastExpression(path.parent)
+  ) {
+    path = path.parentPath!;
+  }
+  return path;
+}
 
 export function ensureBlock(
   this: NodePath<
@@ -457,16 +483,17 @@ function hoistFunctionEnvironment(
         : // @ts-expect-error super property must not contain private name
           superProp.get("property").node.name;
 
-      const superParentPath = superProp.parentPath;
+      const { node: outerNode, parentPath: superParentPath } =
+        walkUpTransparentExprWrappers(superProp);
 
       const isAssignment = superParentPath.isAssignmentExpression({
-        left: superProp.node,
+        left: outerNode,
       });
       const isCall = superParentPath.isCallExpression({
-        callee: superProp.node,
+        callee: outerNode,
       });
       const isTaggedTemplate = superParentPath.isTaggedTemplateExpression({
-        tag: superProp.node,
+        tag: outerNode,
       });
       const superBinding = getSuperPropBinding(thisEnvFn, isAssignment, key);
 
@@ -552,11 +579,13 @@ function standardizeSuperProperty(
 ):
   | [NodePath<t.MemberExpression>]
   | [NodePath<t.MemberExpression>, NodePath<t.MemberExpression>] {
+  const { node: outerNode, parentPath: outerParentPath } =
+    walkUpTransparentExprWrappers(superProp);
   if (
-    superProp.parentPath.isAssignmentExpression() &&
-    superProp.parentPath.node.operator !== "="
+    outerParentPath.isAssignmentExpression({ left: outerNode }) &&
+    outerParentPath.node.operator !== "="
   ) {
-    const assignmentPath = superProp.parentPath;
+    const assignmentPath = outerParentPath;
 
     const op = assignmentPath.node.operator.slice(0, -1) as
       LogicalOp | BinaryOp;
@@ -635,8 +664,8 @@ function standardizeSuperProperty(
       assignmentPath.get("left") as NodePath<t.MemberExpression>,
       assignmentPath.get("right").get("left") as NodePath<t.MemberExpression>,
     ];
-  } else if (superProp.parentPath.isUpdateExpression()) {
-    const updateExpr = superProp.parentPath;
+  } else if (outerParentPath.isUpdateExpression()) {
+    const updateExpr = outerParentPath;
 
     const tmp = superProp.scope.generateDeclaredUidIdentifier("tmp");
     const computedKey = superProp.node.computed
@@ -668,14 +697,14 @@ function standardizeSuperProperty(
         ),
         binaryExpression(
           // map `++` to `+`, and `--` to `-`
-          superProp.parentPath.node.operator[0] as "+" | "-",
+          updateExpr.node.operator[0] as "+" | "-",
           identifier(tmp.name),
           numericLiteral(1),
         ),
       ),
     ];
 
-    if (!superProp.parentPath.node.prefix) {
+    if (!updateExpr.node.prefix) {
       parts.push(identifier(tmp.name));
     }
 
