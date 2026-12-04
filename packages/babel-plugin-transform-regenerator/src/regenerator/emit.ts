@@ -842,7 +842,6 @@ export class Emitter {
               // @babel/plugin-transform-optional-catch-binding < 8.1.5 adds the
               // catch parameter without registering it.
               if (
-                !process.env.BABEL_8_BREAKING &&
                 names.some(
                   name =>
                     handlerScope.getOwnBinding(name)?.identifier !== ids[name],
