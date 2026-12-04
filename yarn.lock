@@ -7777,7 +7777,6 @@ __metadata:
     json5: "npm:^2.2.3"
     knip: "npm:^6.35.1"
     lint-staged: "npm:^17.0.0"
-    mergeiterator: "npm:^1.4.4"
     p-limit: "npm:^7.2.0"
     pkg-pr-new: "npm:^0.0.54"
     prettier: "npm:^3.9.5"
@@ -13357,15 +13356,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mergeiterator@npm:^1.4.4":
-  version: 1.4.4
-  resolution: "mergeiterator@npm:1.4.4"
-  dependencies:
-    type-any-iterable: "npm:^1.0.5"
-  checksum: 10/9cd7a0667d949a9149891588e9ce4e161e43a0b971bdc63f5531bb3be936404bfcb9a5e038a0c51d9578ee32ff3d78e3521b8b2dad2134ccd7b252740649d4e3
-  languageName: node
-  linkType: hard
-
 "micromatch@npm:^3.1.10, micromatch@npm:^3.1.4":
   version: 3.1.10
   resolution: "micromatch@npm:3.1.10"
@@ -17129,22 +17119,6 @@ __metadata:
   version: 0.0.6
   resolution: "tunnel@npm:0.0.6"
   checksum: 10/cf1ffed5e67159b901a924dbf94c989f20b2b3b65649cfbbe4b6abb35955ce2cf7433b23498bdb2c5530ab185b82190fce531597b3b4a649f06a907fc8702405
-  languageName: node
-  linkType: hard
-
-"type-any-iterable@npm:^1.0.5":
-  version: 1.0.5
-  resolution: "type-any-iterable@npm:1.0.5"
-  dependencies:
-    type-async-value: "npm:^1.0.4"
-  checksum: 10/efdf300e760342315ef91ca7a310ead9cc9cf7689fcdb2b8879c43c69eaa3b59d202abf37f4da796a6991da19beb3ece4bd7fc8bb81faea628436cc53dd19e9f
-  languageName: node
-  linkType: hard
-
-"type-async-value@npm:^1.0.4":
-  version: 1.0.4
-  resolution: "type-async-value@npm:1.0.4"
-  checksum: 10/eb0c4655fd6173fd70e2aed56370d32702d2ade3da32767a4d351ffd06440955ee157d3421b56116903eeceb39375a8eae1b60572f3ee690b306455e556cbf18
   languageName: node
   linkType: hard
 
