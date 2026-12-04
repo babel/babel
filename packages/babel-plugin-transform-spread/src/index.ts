@@ -1,4 +1,5 @@
 import { declare } from "@babel/helper-plugin-utils";
+import { transformOptionalChain } from "@babel/helper-optional-chaining";
 import { skipTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 import { types as t, template } from "@babel/core";
 import type { NodePath, Scope } from "@babel/core";
@@ -24,6 +25,23 @@ export default declare((api, options: Options) => {
   const iterableIsArray = api.assumption("iterableIsArray") ?? options.loose;
   const arrayLikeIsIterable =
     options.allowArrayLike ?? api.assumption("arrayLikeIsIterable");
+  const optionalChainAssumptions = {
+    noDocumentAll: api.assumption("noDocumentAll") ?? false,
+    pureGetters: api.assumption("pureGetters") ?? false,
+  };
+
+  function memoise(
+    node: t.Expression | t.Super,
+    scope: Scope,
+  ): [value: t.Expression | t.Super, ref: t.Expression | t.Super] {
+    const id = scope.maybeGenerateMemoised(node);
+    if (!id) return [node, t.cloneNode(node)];
+    // node must not be Super when `id` is an identifier
+    return [
+      t.assignmentExpression("=", id, node as t.Expression),
+      t.cloneNode(id),
+    ];
+  }
 
   function isConstantArray(node: t.Expression, scope: Scope): boolean {
     if (!t.isIdentifier(node)) return false;
@@ -231,21 +249,34 @@ export default declare((api, options: Options) => {
           node.arguments.push(first);
         }
 
-        const callee = calleePath.node as t.MemberExpression;
+        const callee = calleePath.node as
+          t.MemberExpression | t.OptionalMemberExpression;
 
-        if (t.isMemberExpression(callee)) {
-          const temp = scope.maybeGenerateMemoised(callee.object);
-          if (temp) {
-            callee.object = t.assignmentExpression(
-              "=",
-              temp,
-              // object must not be Super when `temp` is an identifier
-              callee.object as t.Expression,
-            );
-            contextLiteral = temp;
-          } else {
-            contextLiteral = t.cloneNode(callee.object);
-          }
+        if (t.isOptionalMemberExpression(callee) && !callee.optional) {
+          // `(a?.b.c)(...d)` calls `c` with `a.b` as its receiver. Memoising
+          // `a?.b` would end the optional chain, so that a nullish `a` would
+          // throw when reading `.c` before `d` is evaluated. Lower the chain
+          // and memoise the receiver in its last link instead:
+          // `(_a = a) === null || _a === void 0 ? void 0 : (_a$b = _a.b).c`
+          transformOptionalChain(
+            calleePath as NodePath<t.OptionalMemberExpression>,
+            optionalChainAssumptions,
+            {
+              wrapLast(value) {
+                const member = value as t.MemberExpression;
+                [member.object, contextLiteral] = memoise(member.object, scope);
+                return member;
+              },
+            },
+          );
+        } else if (
+          t.isMemberExpression(callee) ||
+          // `(a?.b)(...c)` also calls `b` with `a` as its receiver
+          t.isOptionalMemberExpression(callee)
+        ) {
+          const [object, receiver] = memoise(callee.object, scope);
+          callee.object = object;
+          contextLiteral = receiver;
         }
 
         if (t.isSuper(contextLiteral)) {
