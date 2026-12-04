@@ -79,6 +79,24 @@ function node(args: string[], cwd?: string, inheritStdio?: boolean) {
   return exec(NODE_PATH, args, cwd, inheritStdio);
 }
 
+let gulpPath: string | null | undefined;
+function gulp(args: string[]) {
+  if (gulpPath === undefined) {
+    try {
+      // Starting gulp directly is faster than `yarn gulp`
+      gulpPath = path.join(
+        path.dirname(
+          mod.createRequire(path.resolve("Makefile.js")).resolve("gulp")
+        ),
+        "bin/gulp.js"
+      );
+    } catch {
+      gulpPath = null;
+    }
+  }
+  return gulpPath ? node([gulpPath, ...args]) : yarn(["gulp", ...args]);
+}
+
 function env(fun: () => void, env: NodeJS.ProcessEnv) {
   const envBak = process.env;
   process.env = { ...envBak, ...env };
@@ -114,12 +132,15 @@ target["clean-node-modules"] = function () {
 target["clean"] = function () {
   target["test-clean"]();
 
-  shell.rm("-rf", [
-    ".npmrc",
-    "coverage",
-    "packages/*/npm-debug*",
-    "node_modules/.cache",
-  ]);
+  shell.rm("-rf", [".npmrc", "coverage", "packages/*/npm-debug*"]);
+  // Keep the build cache: its entries are never stale, and it is removed
+  // together with node_modules by clean-all.
+  const cacheDir = "node_modules/.cache";
+  if (existsSync(cacheDir)) {
+    for (const name of readdirSync(cacheDir)) {
+      if (name !== "babel-build") shell.rm("-rf", `${cacheDir}/${name}`);
+    }
+  }
 };
 
 target["test-clean"] = function () {
@@ -174,14 +195,14 @@ target["build"] = function () {
 
   env(
     () => {
-      yarn(["gulp", "build-dev-standalone"]);
+      gulp(["build-dev-standalone"]);
     },
     { BABEL_ENV: "development" }
   );
 };
 
 target["build-standalone"] = function () {
-  yarn(["gulp", "build-babel-standalone"]);
+  gulp(["build-babel-standalone"]);
 };
 
 target["build-bundle"] = function () {
@@ -189,7 +210,7 @@ target["build-bundle"] = function () {
   target["clean-lib"]();
   target["bundle-babel-parser-dts"]();
 
-  yarn(["gulp", "build"]);
+  gulp(["build"]);
 
   target["build-dist"]();
 };
@@ -200,7 +221,7 @@ target["build-no-bundle"] = function () {
 
   env(
     () => {
-      yarn(["gulp", "build-dev"]);
+      gulp(["build-dev"]);
     },
     { BABEL_ENV: "development" }
   );
@@ -254,32 +275,28 @@ function prepublish(check: () => void) {
 }
 
 target["prepublish-build"] = function () {
+  target["clean"]();
   target["clean-lib"]();
   target["clean-runtime-helpers"]();
+  target["clean-ts"]();
 
   node(["scripts/generators/npm-ignore.ts"]);
 
   env(
     () => {
-      target["build-bundle"]();
-    },
-    {
-      NODE_ENV: "production",
-      BABEL_ENV: "production",
-      STRIP_BABEL_VERSION_FLAG: "true",
-      IS_PUBLISH: "true",
-    }
-  );
-
-  env(
-    () => {
-      target["prepublish-build-standalone"]();
+      // The bundles, @babel/standalone, the runtime helpers and the type
+      // declarations are built by a single task, which runs them in parallel.
+      gulp(["build-publish"]);
+      if (!process.env.TSCHECK_EMIT_ONLY) {
+        target["tscheck-helpers"]();
+        yarn(["tsc", "-p", "tsconfig.dts-bundles.json"]);
+      }
       target["clone-license"]();
-      target["prepublish-prepare-dts"]();
       target["build-flow-typings"]();
     },
     {
       NODE_ENV: "production",
+      BABEL_ENV: "production",
       STRIP_BABEL_VERSION_FLAG: "true",
       IS_PUBLISH: "true",
     }
@@ -306,11 +323,11 @@ target["prepublish-prepare-dts"] = function () {
 
 target["bundle-babel-parser-dts"] = function () {
   target["tscheck-babel-parser"]();
-  yarn(["gulp", "bundle-babel-parser-dts"]);
+  gulp(["bundle-babel-parser-dts"]);
 };
 
 target["prepublish-prepare-dts-no-clean"] = function () {
-  yarn(["gulp", "bundle-dts"]);
+  gulp(["bundle-dts"]);
   if (!process.env.TSCHECK_EMIT_ONLY) {
     yarn(["tsc", "-p", "tsconfig.dts-bundles.json"]);
   }
@@ -319,7 +336,7 @@ target["prepublish-prepare-dts-no-clean"] = function () {
 target["watch-perf"] = function () {
   env(
     () => {
-      yarn(["gulp", "watch-perf"]);
+      gulp(["watch-perf"]);
     },
     {
       NODE_ENV: "production",
@@ -359,7 +376,7 @@ target["generate-tsconfig"] = function () {
 };
 
 target["generate-type-helpers"] = function () {
-  yarn(["gulp", "generate-type-helpers"]);
+  gulp(["generate-type-helpers"]);
 };
 
 target["clone-license"] = function () {
@@ -507,7 +524,7 @@ target["watch"] = function () {
 
   env(
     () => {
-      yarn(["gulp", "watch"]);
+      gulp(["watch"]);
     },
     {
       BABEL_ENV: "development",

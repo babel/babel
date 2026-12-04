@@ -5648,22 +5648,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rollup/plugin-babel@npm:^7.0.0":
-  version: 7.0.0
-  resolution: "@rollup/plugin-babel@npm:7.0.0"
+"@rollup/plugin-babel@npm:^7.2.0":
+  version: 7.2.0
+  resolution: "@rollup/plugin-babel@npm:7.2.0"
   dependencies:
     "@babel/helper-module-imports": "npm:^7.18.6"
     "@rollup/pluginutils": "npm:^5.0.1"
+    workerpool: "npm:^9.0.0"
   peerDependencies:
     "@babel/core": ^7.0.0
     "@types/babel__core": ^7.1.9
-    rollup: ^2.0.0||^3.0.0||^4.0.0
+    rollup: ^2.78.0||^3.0.0||^4.0.0||^5.0.0
   peerDependenciesMeta:
     "@types/babel__core":
       optional: true
     rollup:
       optional: true
-  checksum: 10/0fa85b5dc077d26e9648ba2d2958f8dfed2a47e4657d2a05b73fdd1f8047a80045e890e6935f66963f1167e6e7c1a9188fa74bfd465dfdfe78a0174285a87b84
+  checksum: 10/a907ea2443eda3f2247c50dea9489a0d23c3112842196494b3da0623f0d4a2c84d7552aa89caefc50ecd0d1722b8d00cf927696e2e69367d9816e35886a6ca50
   languageName: node
   linkType: hard
 
@@ -7743,7 +7744,7 @@ __metadata:
     "@babel/runtime": "npm:^8.0.0"
     "@cspotcode/source-map-support": "catalog:"
     "@eslint/js": "npm:^10.0.1"
-    "@rollup/plugin-babel": "npm:^7.0.0"
+    "@rollup/plugin-babel": "npm:^7.2.0"
     "@rollup/plugin-commonjs": "patch:@rollup/plugin-commonjs@npm%3A29.0.2#~/.yarn/patches/@rollup-plugin-commonjs-npm-29.0.2-18c3a497d8.patch"
     "@rollup/plugin-json": "npm:^6.1.0"
     "@rollup/plugin-node-resolve": "npm:^16.0.3"
@@ -18168,6 +18169,13 @@ __metadata:
   dependencies:
     errno: "npm:~0.1.7"
   checksum: 10/f1d25cdc3a837ddbd17f65e5e02dff0ad71d35a0cda6dad6d221541f13f846d22b7fa7d024761e2e248b0b08aec8c8ed1bb6b80b3e4cdbab11703772bfd95987
+  languageName: node
+  linkType: hard
+
+"workerpool@npm:^9.0.0":
+  version: 9.3.4
+  resolution: "workerpool@npm:9.3.4"
+  checksum: 10/afe729dde73bb541ba84d023813cc920b8e930e453295f58af3c45a3e42e11a2dbb6202f2a693358892d40d1e315b9a14f142d2dfd46a6078b23deda42680495
   languageName: node
   linkType: hard
 
