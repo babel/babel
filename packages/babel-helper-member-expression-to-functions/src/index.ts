@@ -172,12 +172,13 @@ const handler = {
 
       const willEndPathCastToBoolean = willPathCastToBoolean(endPath);
 
-      const rootParentPath = endPath.parentPath;
+      const endOuterPath = walkUpTransparentExprWrappers(endPath);
+      const rootParentPath = endOuterPath.parentPath as NodePath<t.Expression>;
       if (rootParentPath.isUpdateExpression({ argument: node })) {
         throw member.buildCodeFrameError(`can't handle update expression`);
       }
       const isAssignment = rootParentPath.isAssignmentExpression({
-        left: endPath.node,
+        left: endOuterPath.node,
       });
       const isDeleteOperation = rootParentPath.isUnaryExpression({
         operator: "delete",
@@ -235,10 +236,14 @@ const handler = {
       // See https://github.com/microsoft/TypeScript/issues/10421
       const isOptionalCall = (_: t.Node): _ is t.OptionalCallExpression =>
         parentIsOptionalCall;
-      // if parentIsCall is true, it implies that node.extra.parenthesized is always true
+      // Parentheses and type assertions don't change how the member is used:
+      // `(a?.#b)()` calls it. If parentIsCall is true, the member is wrapped.
+      const outerPath = walkUpTransparentExprWrappers(member);
       const parentIsCall =
-        parentPath.isCallExpression({ callee: node }) ||
-        parentPath.isTaggedTemplateExpression({ tag: node });
+        outerPath.parentPath.isCallExpression({ callee: outerPath.node }) ||
+        outerPath.parentPath.isTaggedTemplateExpression({
+          tag: outerPath.node,
+        });
       // Only `a?.#b = c` assigns to the member: `c = a?.#b` reads it
       const parentIsAssignment = parentPath.isAssignmentExpression({
         left: node,
@@ -280,11 +285,11 @@ const handler = {
       }
 
       let context: t.Identifier | undefined;
-      const endParentPath = endPath.parentPath as NodePath<t.Expression>;
+      const endParentPath = rootParentPath;
       if (
         isMemberExpression(regular) &&
         endParentPath.isOptionalCallExpression({
-          callee: endPath.node,
+          callee: endOuterPath.node,
           optional: true,
         })
       ) {
