@@ -1,5 +1,6 @@
 import { template, types as t } from "@babel/core";
 import type { NodePath, Visitor, Scope } from "@babel/core";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 
 import type { ModuleMetadata } from "./normalize-and-load-metadata.ts";
 
@@ -296,10 +297,12 @@ const rewriteReferencesVisitor: Visitor<RewriteReferencesVisitorState> = {
       // Preserve the binding location so that sourcemaps are nicer.
       ref.loc = path.node.loc;
 
+      // `(f)()` calls `f` too, so it needs `(0, _m.f)()` like `f()`
+      const outer = walkUpTransparentExprWrappers(path);
       if (
-        (path.parentPath.isCallExpression({ callee: path.node }) ||
-          path.parentPath.isOptionalCallExpression({ callee: path.node }) ||
-          path.parentPath.isTaggedTemplateExpression({ tag: path.node })) &&
+        (outer.parentPath.isCallExpression({ callee: outer.node }) ||
+          outer.parentPath.isOptionalCallExpression({ callee: outer.node }) ||
+          outer.parentPath.isTaggedTemplateExpression({ tag: outer.node })) &&
         t.isMemberExpression(ref)
       ) {
         path.replaceWith(t.sequenceExpression([t.numericLiteral(0), ref]));
