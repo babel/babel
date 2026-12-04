@@ -45,6 +45,23 @@ function isInType(path: NodePath) {
   }
 }
 
+function isAmbientDeclaration(node: t.Node | null | undefined) {
+  switch (node?.type) {
+    case "ClassDeclaration":
+    case "VariableDeclaration":
+    case "TSEnumDeclaration":
+    case "TSModuleDeclaration":
+    case "TSDeclareFunction":
+      return !!node.declare;
+    default:
+      return false;
+  }
+}
+
+function isInAmbientDeclaration(path: NodePath) {
+  return !!path.findParent(p => isAmbientDeclaration(p.node));
+}
+
 // Track programs which contain imports/exports of values, so that we can include
 // empty exports for programs that do not, but were parsed as modules. This allows
 // tools to infer unambiguously that results are ESM.
@@ -400,17 +417,14 @@ export default declare((api, opts: Options) => {
               }
             } else if (
               stmt.isTSTypeAliasDeclaration() ||
-              (stmt.isTSDeclareFunction() && stmt.get("id").isIdentifier()) ||
               stmt.isTSInterfaceDeclaration() ||
-              stmt.isClassDeclaration({ declare: true }) ||
-              stmt.isTSEnumDeclaration({ declare: true }) ||
-              (stmt.isTSModuleDeclaration({ declare: true }) &&
-                stmt.get("id").isIdentifier())
+              stmt.isTSDeclareFunction() || // without "declare"
+              isAmbientDeclaration(stmt.node)
             ) {
-              registerGlobalType(
-                programScope,
-                (stmt.node.id as t.Identifier).name,
-              );
+              const { id } = stmt.node as t.Node & { id?: t.Node | null };
+              if (t.isIdentifier(id)) {
+                registerGlobalType(programScope, id.name);
+              }
             }
           }
         },
@@ -804,7 +818,7 @@ export default declare((api, opts: Options) => {
     pragmaFragImportName: string;
   }) {
     for (const path of binding.referencePaths) {
-      if (!isInType(path)) {
+      if (!isInType(path) && !isInAmbientDeclaration(path)) {
         return false;
       }
     }
