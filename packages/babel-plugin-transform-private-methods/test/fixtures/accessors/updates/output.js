@@ -19,12 +19,12 @@ class Cl {
     this.publicField = newValue;
   }
   testUpdates() {
-    var _this$privateFieldVal, _this$privateFieldVal2, _this$privateFieldVal3, _this$privateFieldVal4, _this$privateFieldVal5;
+    var _this$privateFieldVal, _this$privateFieldVal2, _this$privateFieldVal3;
     babelHelpers.classPrivateFieldSet2(_privateField, this, 0);
     this.publicField = 0;
-    babelHelpers.classPrivateSetter(_Cl_brand, _set_privateFieldValue, this, (babelHelpers.classPrivateSetter(_Cl_brand, _set_privateFieldValue, this, (_this$privateFieldVal3 = babelHelpers.classPrivateGetter(_Cl_brand, this, _get_privateFieldValue), _this$privateFieldVal4 = _this$privateFieldVal3++, _this$privateFieldVal3)), _this$privateFieldVal4));
+    babelHelpers.classPrivateSetter(_Cl_brand, _set_privateFieldValue, this, (babelHelpers.classPrivateSetter(_Cl_brand, _set_privateFieldValue, this, (_this$privateFieldVal = babelHelpers.classPrivateGetter(_Cl_brand, this, _get_privateFieldValue), _this$privateFieldVal2 = _this$privateFieldVal++, _this$privateFieldVal)), _this$privateFieldVal2));
     this.publicFieldValue = this.publicFieldValue++;
-    babelHelpers.classPrivateSetter(_Cl_brand, _set_privateFieldValue, this, (_this$privateFieldVal5 = babelHelpers.classPrivateGetter(_Cl_brand, this, _get_privateFieldValue), ++_this$privateFieldVal5));
+    babelHelpers.classPrivateSetter(_Cl_brand, _set_privateFieldValue, this, (_this$privateFieldVal3 = babelHelpers.classPrivateGetter(_Cl_brand, this, _get_privateFieldValue), ++_this$privateFieldVal3));
     ++this.publicFieldValue;
     babelHelpers.classPrivateSetter(_Cl_brand, _set_privateFieldValue, this, babelHelpers.classPrivateGetter(_Cl_brand, this, _get_privateFieldValue) + 1);
     this.publicFieldValue += 1;

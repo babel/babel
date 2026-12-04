@@ -913,7 +913,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/helper-member-expression-to-functions@workspace:packages/babel-helper-member-expression-to-functions"
   dependencies:
-    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
+    "@babel/helper-optional-chaining": "workspace:^"
     "@babel/traverse": "workspace:^"
     "@babel/types": "workspace:^"
   languageName: unknown
@@ -1003,6 +1003,17 @@ __metadata:
   dependencies:
     "@babel/generator": "workspace:^"
     "@babel/parser": "workspace:^"
+    "@babel/types": "workspace:^"
+  languageName: unknown
+  linkType: soft
+
+"@babel/helper-optional-chaining@workspace:^, @babel/helper-optional-chaining@workspace:packages/babel-helper-optional-chaining":
+  version: 0.0.0-use.local
+  resolution: "@babel/helper-optional-chaining@workspace:packages/babel-helper-optional-chaining"
+  dependencies:
+    "@babel/core": "workspace:^"
+    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
+    "@babel/traverse": "workspace:^"
     "@babel/types": "workspace:^"
   languageName: unknown
   linkType: soft
@@ -1433,10 +1444,10 @@ __metadata:
   resolution: "@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining@workspace:packages/babel-plugin-bugfix-v8-spread-parameters-in-optional-chaining"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/helper-optional-chaining": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
     "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
-    "@babel/plugin-transform-optional-chaining": "workspace:^"
     "@babel/traverse": "workspace:^"
   peerDependencies:
     "@babel/core": ^8.0.0
@@ -1671,11 +1682,11 @@ __metadata:
   resolution: "@babel/plugin-proposal-optional-chaining-assign@workspace:packages/babel-plugin-proposal-optional-chaining-assign"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/helper-optional-chaining": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
     "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
     "@babel/plugin-syntax-optional-chaining-assign": "workspace:^"
-    "@babel/plugin-transform-optional-chaining": "workspace:^"
   peerDependencies:
     "@babel/core": ^8.0.0
   languageName: unknown
@@ -3102,9 +3113,9 @@ __metadata:
   resolution: "@babel/plugin-transform-optional-chaining@workspace:packages/babel-plugin-transform-optional-chaining"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/helper-optional-chaining": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
-    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
     "@babel/plugin-transform-block-scoping": "workspace:^"
     "@babel/traverse": "workspace:^"
   peerDependencies:

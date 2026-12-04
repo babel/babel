@@ -21,19 +21,19 @@ class Foo {
     function fnDeep() {
       return deep;
     }
-    function f(o, r = (() => o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _m)[_m]())()) {
+    function f(o, r = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _m)[_m]()) {
       return r;
     }
-    function g(o, r = (_ref => (_ref = (() => o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf(), _m)[_m])()) == null ? void 0 : _ref())()) {
+    function g(o, r = o == null ? void 0 : ((_ref, _ref2) => (_ref = (_ref2 = babelHelpers.classPrivateFieldLooseBase(babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf(), _m))[_m]) == null ? void 0 : _ref.call(_ref2))()) {
       return r;
     }
     function h(fnDeep, r = ((_fnDeep$very$o$Foo, _fnDeep$very$o) => (_fnDeep$very$o$Foo = fnDeep == null || (_fnDeep$very$o = fnDeep().very.o) == null ? void 0 : _fnDeep$very$o.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o$Foo, _m)[_m]())()) {
       return r;
     }
-    function i(fn, r = ((_getSelf, _ref2) => (_getSelf = (_ref2 = (() => fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self])()) == null ? void 0 : _ref2.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf.self, _m)[_m]())()) {
+    function i(fn, r = fn == null ? void 0 : ((_getSelf, _ref3) => (_getSelf = (_ref3 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null ? void 0 : _ref3.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf.self, _m)[_m]())()) {
       return r;
     }
-    function j(fn, r = ((_babelHelpers$classPr, _babelHelpers$classPr2) => (_babelHelpers$classPr = (_babelHelpers$classPr2 = babelHelpers.classPrivateFieldLooseBase(babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf().self, _m))[_m]) == null ? void 0 : _babelHelpers$classPr.call(_babelHelpers$classPr2))()) {
+    function j(fn, r = ((_ref4, _ref5) => (_ref4 = (_ref5 = babelHelpers.classPrivateFieldLooseBase(babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf().self, _m))[_m]) == null ? void 0 : _ref4.call(_ref5))()) {
       return r;
     }
     f(o);
