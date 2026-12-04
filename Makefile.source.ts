@@ -79,22 +79,17 @@ function node(args: string[], cwd?: string, inheritStdio?: boolean) {
   return exec(NODE_PATH, args, cwd, inheritStdio);
 }
 
-let gulpPath: string | null | undefined;
 function gulp(args: string[]) {
-  if (gulpPath === undefined) {
-    try {
-      // Starting gulp directly is faster than `yarn gulp`
-      gulpPath = path.join(
-        path.dirname(
-          mod.createRequire(path.resolve("Makefile.js")).resolve("gulp")
-        ),
-        "bin/gulp.js"
-      );
-    } catch {
-      gulpPath = null;
-    }
-  }
-  return gulpPath ? node([gulpPath, ...args]) : yarn(["gulp", ...args]);
+  return node(["Gulpfile.ts", ...args]);
+}
+
+// `make gulp <task>...` runs the build tasks defined in Gulpfile.ts. It is
+// handled before shelljs runs the targets, since the task names can also be
+// names of targets.
+if (process.argv[2] === "gulp") {
+  gulp(process.argv.slice(3));
+  // eslint-disable-next-line n/no-process-exit
+  process.exit(0);
 }
 
 function env(fun: () => void, env: NodeJS.ProcessEnv) {

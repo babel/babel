@@ -36,7 +36,7 @@ jobs:
       - name: Build babel parser
         run: |
           yarn install --immutable --mode=skip-build
-          yarn gulp build-rollup
+          make gulp build-rollup
       - name: Update test262 allow list
         run: |
           make test-test262-update-allowlist

@@ -13,6 +13,18 @@ YARN := yarn
 NODE := $(YARN) node
 MAKEJS := node Makefile.js
 
+# `make gulp <task>...` runs the build tasks defined in Gulpfile.ts: the goals
+# after `gulp` are task names, not the targets below.
+ifeq ($(firstword $(MAKECMDGOALS)),gulp)
+GULP_TASKS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+
+.PHONY: gulp $(GULP_TASKS)
+gulp:
+	node Gulpfile.ts $(GULP_TASKS)
+
+$(GULP_TASKS):
+	@:
+else
 
 .PHONY: build build-dist watch lint fix clean test-clean test-only test test-ci publish bootstrap
 
@@ -44,7 +56,7 @@ build-standalone:
 	$(MAKEJS) build-standalone
 
 build-standalone-ci: bootstrap-only
-	$(YARN) gulp build-dev-standalone
+	node Gulpfile.ts build-dev-standalone
 	$(MAKE) build-flow-typings
 
 prepublish-build-standalone:
@@ -132,7 +144,7 @@ clean-all:
 
 
 build-no-bundle-ci: bootstrap-only
-	$(YARN) gulp build-dev
+	node Gulpfile.ts build-dev
 	$(MAKE) build-flow-typings
 
 # Does not work on Windows; use "$(YARN) jest" instead
@@ -195,3 +207,4 @@ new-version-checklist:
 new-version:
 	$(MAKEJS) new-version
 
+endif
