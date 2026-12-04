@@ -1,0 +1,7 @@
+{
+  "plugins": [
+    ["proposal-decorators", { "version": "2023-11" }],
+    "syntax-typescript"
+  ],
+  "throws": "Decorated private methods are read-only, but \"#x\" is updated via this expression."
+}
