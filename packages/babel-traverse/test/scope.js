@@ -1472,6 +1472,49 @@ describe("scope", () => {
       const bindingA = program.get("body.1.body").scope.getBinding("a");
       expect(bindingA.constantViolations).toHaveLength(1);
     });
+
+    it("assignments to an identifier in TypeScript assertions", () => {
+      const program = getPath(
+        `
+          let a, b, c, d, e, f, g;
+          (a as any) = 1;
+          b!++;
+          [<any>c] = [];
+          ({ x: (d satisfies any) = 1 } = {});
+          for ((e as any) of []);
+          for (f! in {});
+          (g as any).x = 1;
+        `,
+        { sourceType: "module", plugins: ["typescript"] },
+      );
+
+      for (const name of ["a", "b", "c", "d", "e", "f"]) {
+        const binding = program.scope.getBinding(name);
+        expect([name, binding.constant]).toEqual([name, false]);
+        expect(binding.constantViolations).toHaveLength(1);
+      }
+      expect(program.scope.getBinding("g").constant).toBe(true);
+    });
+
+    it("assignments to a parenthesized identifier", () => {
+      const program = getPath(
+        `
+          let a, b, c, d;
+          (a) = 1;
+          (b)++;
+          for ((c) of []);
+          (d).x = 1;
+        `,
+        { createParenthesizedExpressions: true },
+      );
+
+      for (const name of ["a", "b", "c"]) {
+        const binding = program.scope.getBinding(name);
+        expect([name, binding.constant]).toEqual([name, false]);
+        expect(binding.constantViolations).toHaveLength(1);
+      }
+      expect(program.scope.getBinding("d").constant).toBe(true);
+    });
   });
 
   describe("hasBinding", () => {

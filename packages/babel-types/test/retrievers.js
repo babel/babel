@@ -302,6 +302,58 @@ describe("retrievers", function () {
         getBody("__proto__ = {}")[0].expression,
         ["__proto__"],
       ],
+      [
+        "TypeScript assertions around assignment targets",
+        getBody(
+          "[a!, (b as any) = 1, { c: (d satisfies any) }, ...(<any>e)] = [];",
+          { sourceType: "module", plugins: ["typescript"] },
+        )[0].expression,
+        ["e", "d", "b", "a"],
+      ],
+      [
+        "TypeScript assertion around an assigned identifier",
+        getBody("(x as any) = 1", {
+          sourceType: "module",
+          plugins: ["typescript"],
+        })[0].expression,
+        ["x"],
+      ],
+      [
+        "TypeScript assertion around an updated identifier",
+        getBody("x!++", { sourceType: "module", plugins: ["typescript"] })[0]
+          .expression,
+        ["x"],
+      ],
+      [
+        "TypeScript assertion in a for-of statement",
+        getBody("for ((x as any) of []);", {
+          sourceType: "module",
+          plugins: ["typescript"],
+        })[0],
+        ["x"],
+      ],
+      [
+        "TypeScript assertion around a member expression",
+        getBody("(x.y as any) = 1", {
+          sourceType: "module",
+          plugins: ["typescript"],
+        })[0].expression,
+        [],
+      ],
+      [
+        "Flow type cast around an updated identifier",
+        getBody("(x: any)++", { sourceType: "module", plugins: ["flow"] })[0]
+          .expression,
+        ["x"],
+      ],
+      [
+        "parenthesized assignment targets",
+        getBody("[(a), ((b))] = [];", {
+          sourceType: "module",
+          createParenthesizedExpressions: true,
+        })[0].expression,
+        ["b", "a"],
+      ],
     ])("%s", (_, program, bindingNames) => {
       const ids = t.getAssignmentIdentifiers(program);
       expect(Object.keys(ids)).toEqual(bindingNames);
