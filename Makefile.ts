@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/dot-notation */
 
-import "shelljs/make.js";
+// This script only depends on Node.js builtins: `make bootstrap` runs it
+// before (and while) node_modules is reinstalled.
+
 import path from "node:path";
 import mod from "node:module";
 import {
@@ -9,27 +11,49 @@ import {
   readdirSync,
   existsSync,
   mkdirSync,
+  rmSync,
+  globSync,
 } from "node:fs";
-import { execaSync } from "execa";
+import { spawnSync } from "node:child_process";
 
 mod.enableCompileCache?.();
 
-const shell = global as any as typeof import("shelljs");
-const target = new Proxy((global as any).target, {
-  set: function (obj, prop, value, receiver) {
-    return Reflect.set(obj, prop, value, receiver);
-  },
-  get: function (obj, prop, receiver) {
-    console.log(`make ${prop as string}`);
-    return Reflect.get(obj, prop, receiver);
+type Target = (args?: string[]) => void;
+
+const targets: Record<string, Target> = Object.create(null);
+const doneTargets = new Set<string>();
+
+function runTarget(name: string, args?: string[]) {
+  if (doneTargets.has(name)) return;
+  doneTargets.add(name);
+  targets[name](args);
+}
+
+// `target["name"] = fn` defines a target, and `target["name"]()` runs it,
+// unless it already ran.
+const target: Record<string, Target> = new Proxy(targets, {
+  get(_, name: string) {
+    console.log(`make ${name}`);
+    return () => runTarget(name);
   },
 });
+
 const SOURCES = ["packages", "codemods", "eslint"];
 
-const YARN_PATH = shell.which("yarn")!.stdout;
-const NODE_PATH = process.execPath; // `yarn node` is so slow on Windows
+// Run the Yarn release checked into the repository directly, as the global
+// `yarn` command would do: it avoids its startup cost and, on Windows,
+// spawning a .cmd shim.
+const YARN_PATH = path.resolve(
+  import.meta.dirname,
+  /^yarnPath: *(\S+)/m.exec(
+    readFileSync(path.join(import.meta.dirname, ".yarnrc.yml"), "utf8")
+  )![1]
+);
 
-shell.config.verbose = true;
+const COMMANDS: Record<string, string[]> = {
+  node: [process.execPath],
+  yarn: [process.execPath, YARN_PATH],
+};
 
 function exec(
   executable: string,
@@ -38,32 +62,38 @@ function exec(
   inheritStdio = true,
   noExit = false
 ): string {
-  console.log(
-    `${executable
-      .replaceAll(YARN_PATH, "yarn")
-      .replaceAll(NODE_PATH, "node")} ${args.join(" ")}`
-  );
+  console.log(`${executable} ${args.join(" ")}`);
 
-  try {
-    return execaSync(executable, args, {
-      stdio: inheritStdio ? "inherit" : undefined,
-      cwd: cwd && path.resolve(cwd),
-      env: process.env,
-    }).stdout!;
-  } catch (error: any) {
-    if (inheritStdio && error.exitCode !== 0) {
-      console.error(
-        new Error(
-          `\ncommand: ${executable} ${args.join(" ")}\ncode: ${error.exitCode}`
-        )
-      );
+  const [file, ...fileArgs] = COMMANDS[executable] ?? [executable];
+  const result = spawnSync(file, [...fileArgs, ...args], {
+    stdio: inheritStdio ? "inherit" : ["inherit", "pipe", "pipe"],
+    cwd: cwd && path.resolve(cwd),
+    // `env()` replaces `process.env`, which Node.js >= 26.11 no longer passes
+    // to child processes by default.
+    env: process.env,
+    encoding: "utf8",
+    maxBuffer: 100 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const exitCode = result.status ?? 1;
+    const error = Object.assign(
+      new Error(
+        `\ncommand: ${executable} ${args.join(" ")}\ncode: ${exitCode}` +
+          (inheritStdio ? "" : `\n${result.stderr}`)
+      ),
+      { exitCode }
+    );
+    if (inheritStdio) {
+      console.error(error);
       if (!noExit) {
         // eslint-disable-next-line n/no-process-exit
-        process.exit(error.exitCode);
+        process.exit(exitCode);
       }
     }
     throw error;
   }
+  return inheritStdio ? "" : result.stdout.replace(/\r?\n$/, "");
 }
 
 function yarn(
@@ -72,20 +102,33 @@ function yarn(
   inheritStdio?: boolean,
   noExit?: boolean
 ) {
-  return exec(YARN_PATH, args, cwd, inheritStdio, noExit);
+  return exec("yarn", args, cwd, inheritStdio, noExit);
 }
 
 function node(args: string[], cwd?: string, inheritStdio?: boolean) {
-  return exec(NODE_PATH, args, cwd, inheritStdio);
+  return exec("node", args, cwd, inheritStdio);
 }
 
 function gulp(args: string[]) {
   return node(["Gulpfile.ts", ...args]);
 }
 
+// Like `rm -rf`, with glob patterns expanded.
+function rm(patterns: string | string[]) {
+  patterns = [patterns].flat();
+  console.error(`rm -rf ${patterns.join(" ")}`);
+  for (const pattern of patterns) {
+    for (const file of globSync(pattern)) {
+      // On Windows, removing a directory fails while another process (e.g.
+      // an antivirus) still has one of its files open: retry for a while.
+      rmSync(file, { recursive: true, force: true, maxRetries: 10 });
+    }
+  }
+}
+
 // `make gulp <task>...` runs the build tasks defined in Gulpfile.ts. It is
-// handled before shelljs runs the targets, since the task names can also be
-// names of targets.
+// handled before the targets, since the task names can also be names of
+// targets.
 if (process.argv[2] === "gulp") {
   gulp(process.argv.slice(3));
   // eslint-disable-next-line n/no-process-exit
@@ -104,11 +147,11 @@ function env(fun: () => void, env: NodeJS.ProcessEnv) {
  */
 
 target["clean-all"] = function () {
-  shell.rm("-rf", ["package-lock.json", ".changelog"]);
+  rm(["package-lock.json", ".changelog"]);
 
   SOURCES.forEach(source => {
-    shell.rm("-rf", `${source}/*/test/tmp`);
-    shell.rm("-rf", `${source}/*/package-lock.json`);
+    rm(`${source}/*/test/tmp`);
+    rm(`${source}/*/package-lock.json`);
   });
 
   target["clean"]();
@@ -118,42 +161,39 @@ target["clean-all"] = function () {
 };
 
 target["clean-node-modules"] = function () {
-  shell.rm("-rf", "node_modules");
+  rm("node_modules");
   SOURCES.forEach(source => {
-    shell.rm("-rf", `${source}/*/node_modules`);
+    rm(`${source}/*/node_modules`);
   });
 };
 
 target["clean"] = function () {
   target["test-clean"]();
 
-  shell.rm("-rf", [".npmrc", "coverage", "packages/*/npm-debug*"]);
+  rm([".npmrc", "coverage", "packages/*/npm-debug*"]);
   // Keep the build cache: its entries are never stale, and it is removed
   // together with node_modules by clean-all.
   const cacheDir = "node_modules/.cache";
   if (existsSync(cacheDir)) {
     for (const name of readdirSync(cacheDir)) {
-      if (name !== "babel-build") shell.rm("-rf", `${cacheDir}/${name}`);
+      if (name !== "babel-build") rm(`${cacheDir}/${name}`);
     }
   }
 };
 
 target["test-clean"] = function () {
   SOURCES.forEach(source => {
-    shell.rm("-rf", `${source}/*/test/tmp`);
-    shell.rm("-rf", `${source}/*/test-fixtures.json`);
+    rm(`${source}/*/test/tmp`);
+    rm(`${source}/*/test-fixtures.json`);
   });
 };
 
 target["clean-lib"] = function () {
-  shell.rm(
-    "-rf",
-    SOURCES.map(source => `${source}/*/lib`)
-  );
+  rm(SOURCES.map(source => `${source}/*/lib`));
 };
 
 target["clean-runtime-helpers"] = function () {
-  shell.rm("-rf", [
+  rm([
     "packages/babel-runtime/helpers/**/*.js",
     "packages/babel-runtime-corejs2/helpers/**/*.js",
     "packages/babel-runtime-corejs3/helpers/**/*.js",
@@ -360,9 +400,9 @@ target["tscheck-helpers"] = function () {
 
 target["clean-ts"] = function () {
   // ts doesn't generate declaration files after we remove the output directory manually when incremental==true
-  shell.rm("-rf", "tsconfig.tsbuildinfo");
-  shell.rm("-rf", "*/*/tsconfig.tsbuildinfo");
-  shell.rm("-rf", "dts");
+  rm("tsconfig.tsbuildinfo");
+  rm("*/*/tsconfig.tsbuildinfo");
+  rm("dts");
 };
 
 target["generate-tsconfig"] = function () {
@@ -565,7 +605,7 @@ function bootstrapParserTests(
 
   const dir = "./build/" + name.toLowerCase();
 
-  shell.rm("-rf", dir);
+  rm(dir);
   console.log("mkdir -p build");
   mkdirSync("build", { recursive: true });
 
@@ -638,3 +678,25 @@ target["new-version"] = function () {
   exec("git", ["pull", "--rebase"]);
   yarn(["release-tool", "version", "-f", "@babel/standalone"]);
 };
+
+// `node Makefile.ts <target>... [-- <args>]` runs the targets in order, passing
+// the arguments after `--` to each of them.
+{
+  const argv = process.argv.slice(2);
+  const dashes = argv.indexOf("--");
+  const names = dashes === -1 ? argv : argv.slice(0, dashes);
+  const args = dashes === -1 ? undefined : argv.slice(dashes + 1);
+
+  if (names.length === 1 && names[0] === "--help") {
+    console.log(`Available targets:\n  ${Object.keys(targets).join("\n  ")}`);
+  } else {
+    for (const name of names) {
+      if (!(name in targets)) {
+        console.error(`no such target: ${name}`);
+        // eslint-disable-next-line n/no-process-exit
+        process.exit(1);
+      }
+    }
+    for (const name of names) runTarget(name, args);
+  }
+}
