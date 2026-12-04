@@ -234,11 +234,12 @@ export function transformOptionalChain(
   const ifNullishVoid =
     !ifNullishBoolean && t.isUnaryExpression(ifNullish, { operator: "void" });
 
+  const outerPath = walkUpTransparentExprWrappers(replacementPath);
   const isEvaluationValueIgnored =
-    (t.isExpressionStatement(replacementPath.parent) &&
-      !replacementPath.isCompletionRecord()) ||
-    (t.isSequenceExpression(replacementPath.parent) &&
-      last(replacementPath.parent.expressions) !== replacementPath.node);
+    (t.isExpressionStatement(outerPath.parent) &&
+      !outerPath.isCompletionRecord()) ||
+    (t.isSequenceExpression(outerPath.parent) &&
+      last(outerPath.parent.expressions) !== outerPath.node);
 
   // prettier-ignore
   const tpl = ifNullishFalse
