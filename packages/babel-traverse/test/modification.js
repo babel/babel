@@ -294,6 +294,18 @@ describe("modification", function () {
   });
 
   describe("insertAfter", function () {
+    it("does not treat the type of an assertion in a for initializer as the initializer", function () {
+      const path = getPath("for (run() as number; false;);", {
+        plugins: ["typescript"],
+      });
+      const type = path.get("init.typeAnnotation");
+
+      expect(() => type.insertAfter(t.numericLiteral(8))).toThrow();
+      expect(generate(path.parentPath.node).code).toBe(
+        "for (run() as number; false;);",
+      );
+    });
+
     it.each([
       ["for ((<X />); false;);", { createParenthesizedExpressions: true }],
       ["for (((<X /> as unknown)!); false;);", { plugins: ["typescript"] }],

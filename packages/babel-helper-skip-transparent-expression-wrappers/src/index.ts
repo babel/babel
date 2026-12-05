@@ -66,7 +66,7 @@ export function skipTransparentExprWrapperNodes(
  * the expression is used: in `(a.b as any)()`, it is the call of `a.b`.
  */
 export function walkUpTransparentExprWrappers(path: NodePath): NodePath {
-  while (isTransparentExprWrapper(path.parent)) {
+  while (path.key === "expression" && isTransparentExprWrapper(path.parent)) {
     path = path.parentPath!;
   }
   return path;

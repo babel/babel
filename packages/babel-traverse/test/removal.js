@@ -33,6 +33,14 @@ describe("Removal", function () {
   });
 
   describe("wrapped in parentheses", function () {
+    it("does not remove an assertion when removing its type", function () {
+      const rootPath = getPath("run() as number;", { plugins: ["typescript"] });
+      const type = rootPath.get("body.0.expression.typeAnnotation");
+
+      expect(() => type.remove()).toThrow();
+      expect(generateCode(rootPath)).toBe("run() as number;");
+    });
+
     it.each([
       ["(42); 9;", "9;"],
       ["(42) + 9;", "9;"],

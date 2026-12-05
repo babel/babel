@@ -18,13 +18,14 @@ export function walkUpTransparentExprWrappers(
   path: NodePath<t.Node | null>,
 ): NodePath {
   while (
-    isParenthesizedExpression(path.parent) ||
-    isTSAsExpression(path.parent) ||
-    isTSInstantiationExpression(path.parent) ||
-    isTSNonNullExpression(path.parent) ||
-    isTSSatisfiesExpression(path.parent) ||
-    isTSTypeAssertion(path.parent) ||
-    isTypeCastExpression(path.parent)
+    path.key === "expression" &&
+    (isParenthesizedExpression(path.parent) ||
+      isTSAsExpression(path.parent) ||
+      isTSInstantiationExpression(path.parent) ||
+      isTSNonNullExpression(path.parent) ||
+      isTSSatisfiesExpression(path.parent) ||
+      isTSTypeAssertion(path.parent) ||
+      isTypeCastExpression(path.parent))
   ) {
     path = path.parentPath!;
   }
