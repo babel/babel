@@ -8,7 +8,12 @@ import {
   pushHoistedVars,
   registerScopeInfo,
 } from "./scope.ts";
-import { getExtendsHelper, getLiteralKeyString } from "./util.ts";
+import {
+  getExtendsHelper,
+  getLiteralKeyString,
+  hasMemberTarget,
+  type PatternTarget,
+} from "./util.ts";
 
 /**
  * Where the reference to an object literal, captured by its methods using
@@ -65,6 +70,22 @@ function getObjectRefSite(path: NodePath<t.ObjectExpression>): ObjectRefSite {
 /** For `t.traverseFast`: stop at a `super` node. */
 function stopAtSuper(node: t.Node) {
   return t.isSuper(node) ? t.traverseFast.stop : undefined;
+}
+
+const isSuperMember = (member: t.MemberExpression) => t.isSuper(member.object);
+
+/**
+ * Whether a pattern or the head of a for-in/of statement assigns a `super`
+ * member, which helper-replace-supers can't replace.
+ */
+function destructuresToSuper(method: t.Node): boolean {
+  return t.traverseFast(method, node =>
+    (t.isForXStatement(node) ||
+      (t.isAssignmentExpression(node) && t.isPattern(node.left))) &&
+    hasMemberTarget(node.left as PatternTarget, isSuperMember)
+      ? t.traverseFast.stop
+      : undefined,
+  );
 }
 
 /** `__proto__: value`, which sets the prototype of the object literal. */
@@ -164,9 +185,12 @@ export function transformObjectSpread(
       accessorKeys.add(key);
     }
     // The first object is the final target, so its native methods already
-    // have the right home object, without capturing a shared header binding.
-    if (captureInHeader && !seenSpread) continue;
+    // have the right home object.
+    if (!seenSpread) continue;
     if (!t.traverseFast(prop.node, stopAtSuper)) continue;
+    // The method keeps its native `super`, even if its home object is not
+    // the target.
+    if (destructuresToSuper(prop.node)) continue;
     const forget = collectScopeInfo(prop);
     new ReplaceSupers({
       methodPath: prop,
