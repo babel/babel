@@ -1,0 +1,6 @@
+{
+  "plugins": ["transform-parameters"],
+  "assumptions": {
+    "ignoreFunctionLength": true
+  }
+}

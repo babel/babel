@@ -251,6 +251,45 @@ export interface ParamReference {
 
 type Binding = NonNullable<ReturnType<Scope["getOwnBinding"]>>;
 
+/**
+ * Where a reference in the parameters of `fn` is evaluated: the index of
+ * its parameter (`user`), and whether it is evaluated later (`deferred`).
+ * Returns null for the references of the body, and of type annotations.
+ */
+export function getParamReferenceSite(
+  reference: NodePath,
+  fn: NodePath,
+): Pick<ParamReference, "user" | "deferred"> | null {
+  let deferred = false;
+  let path: NodePath | null = reference;
+  // Whether `path` is a decorator, or the parameter it decorates
+  let decorator = false;
+  for (; path && path.parentPath !== fn; path = path.parentPath) {
+    // e.g. the Flow annotation `a: typeof b`
+    if (isTypeAnnotation(path)) return null;
+    const parent = path.parentPath;
+    decorator =
+      path.listKey === "decorators" ||
+      (decorator &&
+        (path.listKey === "params" ||
+          path.key === "left" ||
+          path.key === "parameter"));
+    deferred ||=
+      !!parent &&
+      // Not the computed key of a method, its decorators or the decorators
+      // of its parameters
+      (parent.isFunction()
+        ? path.key !== "key" && !decorator
+        : path.key === "value" &&
+          parent.isProperty() &&
+          !parent.isObjectProperty() &&
+          !parent.node.static);
+  }
+  return path?.listKey === "params"
+    ? { user: path.key as number, deferred }
+    : null;
+}
+
 function getBindingReferences(
   binding: Binding,
   fn: NodePath,
@@ -261,37 +300,8 @@ function getBindingReferences(
     ...binding.referencePaths,
     ...binding.constantViolations,
   ]) {
-    let deferred = false;
-    let path: NodePath | null = reference;
-    // Whether `path` is a decorator, or the parameter it decorates
-    let decorator = false;
-    for (; path && path.parentPath !== fn; path = path.parentPath) {
-      // e.g. the Flow annotation `a: typeof b`
-      if (isTypeAnnotation(path)) {
-        path = null;
-        break;
-      }
-      const parent = path.parentPath;
-      decorator =
-        path.listKey === "decorators" ||
-        (decorator &&
-          (path.listKey === "params" ||
-            path.key === "left" ||
-            path.key === "parameter"));
-      deferred ||=
-        !!parent &&
-        // Not the computed key of a method, its decorators or the decorators
-        // of its parameters
-        (parent.isFunction()
-          ? path.key !== "key" && !decorator
-          : path.key === "value" &&
-            parent.isProperty() &&
-            !parent.isObjectProperty() &&
-            !parent.node.static);
-    }
-    if (path?.listKey === "params") {
-      references.push({ owner, user: path.key as number, deferred });
-    }
+    const site = getParamReferenceSite(reference, fn);
+    if (site) references.push({ owner, ...site });
   }
   return references;
 }
