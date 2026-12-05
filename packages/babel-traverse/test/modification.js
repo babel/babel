@@ -363,6 +363,26 @@ describe("modification", function () {
       }
     });
 
+    it("keeps the value of an assignment whose target the inserted declaration initializes", function () {
+      const fnPath = getPath("function f() { { var x; return x = 1; } }");
+      let assignment;
+      fnPath.traverse({
+        AssignmentExpression(path) {
+          assignment = path;
+          path.stop();
+        },
+      });
+      assignment.insertAfter(
+        t.variableDeclaration("var", [
+          t.variableDeclarator(t.identifier("x"), t.numericLiteral(2)),
+        ]),
+      );
+
+      expect(generateCode(assignment.parentPath)).toMatch(
+        /return _temp = x = 1, x = 2, _temp;/,
+      );
+    });
+
     it("reads again the target of an assignment that the inserted node does not assign", function () {
       const fnPath = getPath("function f() { { var x; return x = 1; } }");
       let assignment;

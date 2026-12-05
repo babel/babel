@@ -22,6 +22,7 @@ import {
   isSequenceExpression,
   isSuper,
   isUpdateExpression,
+  isVariableDeclarator,
   thisExpression,
   traverseFast,
 } from "@babel/types";
@@ -190,8 +191,12 @@ function isAlmostConstantAssignment(
       traverseFast(node, child =>
         (isAssignmentExpression(child) ||
           isUpdateExpression(child) ||
-          isForXStatement(child)) &&
-        name in getAssignmentIdentifiers(child)
+          isForXStatement(child) ||
+          isVariableDeclarator(child)) &&
+        name in
+          getAssignmentIdentifiers(
+            isVariableDeclarator(child) ? child.id : child,
+          )
           ? traverseFast.stop
           : undefined,
       ),
