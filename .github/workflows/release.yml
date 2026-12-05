@@ -114,6 +114,7 @@ jobs:
       - ensure-npm-packages-exist
     environment: npm
     permissions:
+      contents: read
       id-token: write
     # The default condition is success(), but this is false when one of the previous jobs is skipped
     if: |
