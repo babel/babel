@@ -101,24 +101,33 @@ export function getMemberTarget(target: t.Node): t.MemberExpression | null {
   return t.isMemberExpression(node) ? node : null;
 }
 
-/** Whether one of the assignment targets of the pattern is a member expression. */
-export function hasMemberTarget(target: PatternTarget): boolean {
+/**
+ * Whether one of the assignment targets of the pattern is a member
+ * expression, accepted by `test` if given.
+ */
+export function hasMemberTarget(
+  target: PatternTarget,
+  test?: (member: t.MemberExpression) => boolean,
+): boolean {
   if (!target) return false;
   switch (target.type) {
     case "ObjectPattern":
       return target.properties.some(prop =>
         hasMemberTarget(
           prop.type === "RestElement" ? prop : (prop.value as PatternTarget),
+          test,
         ),
       );
     case "ArrayPattern":
-      return target.elements.some(hasMemberTarget);
+      return target.elements.some(element => hasMemberTarget(element, test));
     case "AssignmentPattern":
-      return hasMemberTarget(target.left);
+      return hasMemberTarget(target.left, test);
     case "RestElement":
-      return hasMemberTarget(target.argument);
-    default:
-      return getMemberTarget(target) !== null;
+      return hasMemberTarget(target.argument, test);
+    default: {
+      const member = getMemberTarget(target);
+      return member !== null && (!test || test(member));
+    }
   }
 }
 
