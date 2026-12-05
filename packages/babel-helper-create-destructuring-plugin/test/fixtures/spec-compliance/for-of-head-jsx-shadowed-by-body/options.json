@@ -1,0 +1,12 @@
+{
+  "plugins": [
+    "transform-object-rest-spread",
+    "transform-destructuring",
+    [
+      "transform-react-jsx",
+      {
+        "runtime": "classic"
+      }
+    ]
+  ]
+}
