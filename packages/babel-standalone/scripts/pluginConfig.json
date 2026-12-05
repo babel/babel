@@ -90,6 +90,7 @@
     "transform-unicode-regex",
     "transform-explicit-resource-management",
     "proposal-import-defer",
-    "proposal-filtered-namespaces"
+    "proposal-filtered-namespaces",
+    "proposal-import-sync"
   ]
 }
