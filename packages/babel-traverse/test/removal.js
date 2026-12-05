@@ -51,6 +51,18 @@ describe("Removal", function () {
       expect(generateCode(rootPath)).toBe("f(9, 1, 2);");
     });
 
+    it("marks every removed wrapper as removed", function () {
+      const { rootPath, literal } = getWrappedLiteral();
+      const wrapper = literal.parentPath;
+      literal.remove();
+
+      expect(wrapper.removed).toBe(true);
+      expect(() => wrapper.remove()).toThrow(
+        "NodePath has been removed so is read-only.",
+      );
+      expect(generateCode(rootPath)).toBe("f(1, 2);");
+    });
+
     it("does not remove an assertion when removing its type", function () {
       const rootPath = getPath("run() as number;", { plugins: ["typescript"] });
       const type = rootPath.get("body.0.expression.typeAnnotation");

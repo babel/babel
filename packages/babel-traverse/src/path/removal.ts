@@ -42,7 +42,11 @@ export function remove(this: NodePath<t.Node | null>) {
       _replaceWith.call(outer, null);
     }
 
-    if (outer !== this) markRemoved(outer);
+    for (let path = this.parentPath; path !== outer.parentPath;) {
+      const { parentPath } = path;
+      markRemoved(path);
+      path = parentPath;
+    }
   }
 
   markRemoved(this);
