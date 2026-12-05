@@ -27,5 +27,5 @@ jobs:
         with:
           github-token: ${{ secrets.BOT_TOKEN }}
           script: |
-            const { default: repl } = await import('${{ github.workspace }}/scripts/actions/repl.ts');
+            const { default: repl } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/actions/repl.ts`);
             await repl(github, context);
