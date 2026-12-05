@@ -8,34 +8,35 @@ function f(_ref, _c = void 0, ...args) {
   var args = args.concat(1);
   return args;
 }
-function h(_ref2, _j = void 0, ...k) {
+function h(_ref2, _j = void 0, ..._ref3) {
   let i = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref2), _ref2)), []);
   let j = _j === void 0 ? id(() => k) : _j;
+  let k = _ref3;
   return function (k) {
     var k = [];
     return j();
   }(k);
 }
-function gen(_ref3, _n = void 0, ...m) {
-  let l = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref3), _ref3)), []);
+function gen(_ref4, _n = void 0, ...m) {
+  let l = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref4), _ref4)), []);
   let n = _n === void 0 ? g() : _n;
   return function* () {
     yield [n, m];
   }();
 }
-function k(_ref4 = void 0, ..._ref5) {
-  let _ref6 = _ref4 === void 0 ? {} : _ref4,
-    d = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref6), _ref6)), []);
-  let [x] = _ref5;
+function k(_ref5 = void 0, ..._ref6) {
+  let _ref7 = _ref5 === void 0 ? {} : _ref5,
+    d = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref7), _ref7)), []);
+  let [x] = _ref6;
   return function (x) {
     var x = 5;
     return x;
   }(x);
 }
-function m(_ref7 = void 0, ..._ref8) {
-  let _ref9 = _ref7 === void 0 ? {} : _ref7,
-    d = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref9), _ref9)), []);
-  let [y, z = () => y] = _ref8;
+function m(_ref8 = void 0, ..._ref9) {
+  let _ref0 = _ref8 === void 0 ? {} : _ref8,
+    d = babelHelpers.objectWithoutProperties(Object.assign(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref0), _ref0)), []);
+  let [y, z = () => y] = _ref9;
   return function (y) {
     var y = 6;
     return [y, z()];

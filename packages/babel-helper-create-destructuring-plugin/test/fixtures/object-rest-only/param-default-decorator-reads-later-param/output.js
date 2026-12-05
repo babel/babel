@@ -27,8 +27,8 @@ function g(_ref3, _c2 = void 0, _ref4) {
   let b = _ref4;
 }
 
-// A method runs later
-function h(_ref5, _c3 = void 0, b) {
+// A method may run before `b` is initialized
+function h(_ref5, _c3 = void 0, _ref6) {
   let {
       a = class {
         m() {
@@ -38,4 +38,5 @@ function h(_ref5, _c3 = void 0, b) {
     } = _ref5,
     r = babelHelpers.objectWithoutProperties(_ref5, _excluded3);
   let c = _c3 === void 0 ? d() : _c3;
+  let b = _ref6;
 }

@@ -256,7 +256,7 @@ type Binding = NonNullable<ReturnType<Scope["getOwnBinding"]>>;
  * its parameter (`user`), and whether it is evaluated later (`deferred`).
  * Returns null for the references of the body, and of type annotations.
  */
-export function getParamReferenceSite(
+function getParamReferenceSite(
   reference: NodePath,
   fn: NodePath,
 ): Pick<ParamReference, "user" | "deferred"> | null {

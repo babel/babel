@@ -495,19 +495,15 @@ export default function convertFunctionParams(
             shouldTransformParam(i) ||
             (copyFrom !== -1 && i >= copyFrom) ||
             (moved && isPatternEvaluationObservable(param, functionScope)));
-        // Read by a moved parameter, not by its closures: they run after
-        // this one is initialized. The other moved parameters, and the ones
-        // read from `arguments`, are already declared in order.
+        // Read by a moved parameter, or by its closures, which it may call
+        // before this one is initialized. The other moved parameters, and the
+        // ones read from `arguments`, are already declared in order.
         readEarly[i] =
           moved &&
           !readsArguments &&
           (!moves || isName || isLooseDefault(param)) &&
           getReferences().some(
-            ref =>
-              ref.owner === i &&
-              ref.user < i &&
-              !ref.deferred &&
-              shouldTransform[ref.user],
+            ref => ref.owner === i && ref.user < i && shouldTransform[ref.user],
           );
         shouldTransform[i] = moves || readEarly[i];
         if (shouldTransform[i]) {
