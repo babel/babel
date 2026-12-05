@@ -45,7 +45,7 @@ jobs:
             yarn release-tool version --dry ${{ inputs.force-release-all && '--all' || '' }} "$VERSION"
           else
             git diff --name-only HEAD^..HEAD
-          fi;
+          fi
 
   ensure-npm-packages-exist:
     name: Ensure npm packages exist
@@ -98,8 +98,8 @@ jobs:
         id: branch-name
         run: |
           branch="release/temp/$(git describe --abbrev=0)"
-          echo $branch
-          echo "branch=$branch" >> $GITHUB_OUTPUT
+          echo "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
       - name: Push to GitHub
         run: |
@@ -155,7 +155,7 @@ jobs:
       - name: Generate babel-types docs
         continue-on-error: true
         run: |
-          mkdir build
+          mkdir -p build
           node ./packages/babel-types/scripts/generators/docs.ts > ./build/types.md
 
       - name: Upload babel-types docs
@@ -293,7 +293,7 @@ jobs:
             echo "No babel-types docs changes."
             exit 0
           else
-            echo "hasChanges=true" >> $GITHUB_OUTPUT
+            echo "hasChanges=true" >> "$GITHUB_OUTPUT"
           fi
           git checkout -b update-types-docs
           git config user.name "Babel Bot"

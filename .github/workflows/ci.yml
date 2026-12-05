@@ -476,7 +476,9 @@ jobs:
         run: make bootstrap-test262
       - name: Get test262 commit
         id: test262-commit
-        run: echo "sha1=$(git -C build/test262 rev-parse HEAD)" >> $GITHUB_OUTPUT
+        run: |
+          sha=$(git -C build/test262 rev-parse HEAD)
+          echo "sha1=$sha" >> "$GITHUB_OUTPUT"
       - name: Prepare test262 chunks
         run: |
           cd babel-test262-runner
