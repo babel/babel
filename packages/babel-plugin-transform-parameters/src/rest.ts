@@ -5,8 +5,9 @@ import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-ex
 import {
   collectParamReferences,
   collectShadowedParamsNames,
+  declareMovedParams,
+  getParamNames,
   getParamsInitBlock,
-  hasDirectEval,
   referencesBodyDeclaration,
   restInitStatements,
   wrapBodyInScopeIIFE,
@@ -371,6 +372,9 @@ export default function convertFunctionRest(
         collectShadowedParamsNames(params[i], scope, shadowedParams);
       }
       init = wrapBodyInScopeIIFE(path, shadowedParams).init;
+    } else if (!isPattern) {
+      // The loop building the array declares it with `var`
+      declareMovedParams(path, getParamNames([restPath.node]), true);
     }
   }
 
@@ -387,9 +391,11 @@ export default function convertFunctionRest(
       t.isIdentifier(param) ? param.name : "ref",
     );
 
-    // A direct eval of the body can redeclare the bindings with `var`, which
-    // would conflict with a lexical declaration (not with one before an IIFE).
-    const kind = init || beforeBody || !hasDirectEval(path) ? "let" : "var";
+    // The IIFE isolates the body, and its direct eval, from the declaration.
+    const kind =
+      init || beforeBody
+        ? "let"
+        : declareMovedParams(path, getParamNames([param])).kind;
     declar = t.variableDeclaration(kind, [
       t.variableDeclarator(param, t.cloneNode(rest)),
     ]);

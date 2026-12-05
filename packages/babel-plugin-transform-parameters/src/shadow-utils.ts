@@ -66,7 +66,7 @@ export function getGlobalsUsage(path: NodePath): GlobalsUsage | undefined {
  * `var`s named like the parameters, which would conflict with the lexical
  * declarations initializing the parameters moved into the body.
  */
-export function hasDirectEval(path: NodePath<t.Function>): boolean {
+function hasDirectEval(path: NodePath<t.Function>): boolean {
   if (getGlobalsUsage(path)?.eval === false) return false;
   return t.traverseFast(path.node.body, findDirectEval);
 }
@@ -575,14 +575,18 @@ function preserveAnnexBParameterExclusions(
  * eval of the body could redeclare them with `var`, which would conflict
  * with lexical declarations, they use `var` instead and that exclusion is
  * kept with blockers around the block functions (see
- * preserveAnnexBParameterExclusions). Returns the kind, and whether blockers
- * were inserted (their blocks have new scopes).
+ * preserveAnnexBParameterExclusions). So do the callers that can only declare
+ * them with `var` (`needsVar`). Returns the kind, and whether blockers were
+ * inserted (their blocks have new scopes).
  */
 export function declareMovedParams(
   path: NodePath<t.Function>,
   names: ReadonlySet<string>,
+  needsVar = false,
 ): { kind: "let" | "var"; blockers: boolean } {
-  if (!hasDirectEval(path)) return { kind: "let", blockers: false };
+  if (!needsVar && !hasDirectEval(path)) {
+    return { kind: "let", blockers: false };
+  }
   path.ensureBlock();
   return {
     kind: "var",
