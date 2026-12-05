@@ -373,6 +373,32 @@ function transformForXHead(
   registerReplacement(paths, path.get("body").scope);
 }
 
+/**
+ * A lexical head creating closures is lowered when entering the loop, before
+ * transform-block-scoping visits it: the closures capture the bindings of
+ * each iteration, which it only looks for in the body.
+ */
+function transformForXStatement(
+  path: NodePath<t.ForXStatement>,
+  file: PluginPass,
+  options: ResolvedOptions,
+) {
+  const { left } = path.node;
+  if (
+    t.isVariableDeclaration(left) &&
+    left.kind !== "var" &&
+    t.traverseFast(left, node =>
+      t.isFunction(node) || t.isClass(node) ? t.traverseFast.stop : undefined,
+    )
+  ) {
+    transformForXHead(
+      path.get("left") as NodePath<t.VariableDeclaration>,
+      file,
+      options,
+    );
+  }
+}
+
 function transformForXHeadPattern(
   path: NodePath<t.ObjectPattern | t.ArrayPattern>,
   file: PluginPass,
@@ -450,6 +476,7 @@ function guard<T extends t.Node>(
 export function buildDestructuringVisitor(): Visitor<PluginPass> {
   const visitor: Visitor<PluginPass> = {
     ExportNamedDeclaration: guard(transformExportNamedDeclaration),
+    ForXStatement: guard(transformForXStatement),
     ObjectPattern: guard(transformForXHeadPattern),
     ArrayPattern: guard(transformForXHeadPattern),
     CatchClause: guard(transformCatchClause),
