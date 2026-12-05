@@ -598,13 +598,15 @@ const wellKnownSymbols = new Set([
   "unscopables",
 ]);
 
-/** Whether an expression already produces a string or symbol property key. */
+/**
+ * Whether an expression already produces a string or symbol property key.
+ * A well-known symbol may be `undefined` in older runtimes.
+ */
 export function isPropertyKeyExpression(key: t.Node, scope: Scope): boolean {
   return (
     t.isStringLiteral(key) ||
     t.isTemplateLiteral(key) ||
     t.isUnaryExpression(key, { operator: "typeof" }) ||
-    isWellKnownSymbol(key, scope) ||
     isSymbolFor(key, scope)
   );
 }
