@@ -458,6 +458,7 @@ jobs:
     if: github.repository == 'babel/babel'
     outputs:
       test262-commit: ${{ steps.test262-commit.outputs.sha1 }}
+      runner-commit: ${{ steps.runner.outputs.commit }}
     steps:
       - *checkout
       - name: Use Node.js latest
@@ -466,6 +467,7 @@ jobs:
           node-version: 26
           check-latest: true
       - name: Checkout test runner
+        id: runner
         uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -518,7 +520,7 @@ jobs:
           persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
-          ref: main
+          ref: ${{ needs.test262-prepare.outputs.runner-commit }}
       - name: Install test runner
         run: |
           cd babel-test262-runner
@@ -575,7 +577,7 @@ jobs:
         with:
           repository: babel/babel-test262-runner
           path: babel-test262-runner
-          ref: main
+          ref: ${{ needs.test262-prepare.outputs.runner-commit }}
           persist-credentials: false
       - name: Install test runner
         working-directory: babel-test262-runner
