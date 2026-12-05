@@ -48,6 +48,9 @@ const cachedResolutions = new Map<string, string>();
 const contextModuleCache = new WeakMap();
 
 function resolveModule(id: string, basedir: string) {
+  // A relative basedir depends on the working directory: resolve it before
+  // using it in the cache key, as resolve.sync would.
+  basedir = path.resolve(basedir);
   const key = `${basedir}\0${id}`;
   let filename = cachedResolutions.get(key);
   if (filename === undefined) {

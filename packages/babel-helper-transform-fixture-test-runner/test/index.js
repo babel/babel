@@ -71,6 +71,25 @@ describe("helper-transform-fixture-test-runner", function () {
     runCodeInTestContext(code, opts, createTestContext());
   });
 
+  it("should resolve a relative filename against the working directory", () => {
+    const oldCwd = process.cwd();
+    try {
+      for (const dir of ["a", "b"]) {
+        process.chdir(
+          fileURLToPath(
+            new URL(`fixtures/relative-basedir/${dir}`, import.meta.url),
+          ),
+        );
+        runCodeInTestContext(
+          `expect(require("./dep.js")).toBe(${JSON.stringify(dir)});`,
+          { filename: "exec.js" },
+        );
+      }
+    } finally {
+      process.chdir(oldCwd);
+    }
+  });
+
   it("should stop when infinite loop", () => {
     expect(() => {
       runCodeInTestContext(`while (true) {}`, {
