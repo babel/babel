@@ -36,7 +36,6 @@ describe("isDefaultEvaluationObservable", () => {
     "!0",
     "undefined",
     "NaN",
-    "(0, Infinity)",
     "[1, -1]",
     "({ a: -1 })",
     "`${-1}`",
@@ -60,6 +59,7 @@ describe("isDefaultEvaluationObservable", () => {
     "delete x.y",
     "1 + 2",
     "(0, x)",
+    "(0, Infinity)",
     // A binding may be reassigned or in its TDZ
     "let x = 1; x",
     "let undefined; undefined",
