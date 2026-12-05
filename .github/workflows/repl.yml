@@ -16,6 +16,7 @@ jobs:
   repl-comment:
     name: Create or update REPL comment
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # The REPL script polls CircleCI for up to 10 minutes.
     if: |
       github.repository == 'babel/babel' &&
       github.event.workflow_run.event == 'pull_request'
