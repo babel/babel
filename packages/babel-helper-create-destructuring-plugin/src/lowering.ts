@@ -773,9 +773,10 @@ export class Lowering {
     if (this.#needsRequireObjectCoercible(properties, plans, ref, lowersRest)) {
       if (full) {
         this.#effect(
-          t.callExpression(this.addHelper("objectDestructuringEmpty"), [
-            ref.use(),
-          ]),
+          t.callExpression(
+            this.addHelper("objectDestructuringEmpty"),
+            isPureVoid(ref.expr, scope) ? [] : [ref.use()],
+          ),
         );
       } else {
         // An empty untranspiled pattern performs the check
