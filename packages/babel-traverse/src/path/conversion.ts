@@ -811,10 +811,10 @@ function getBinding(
       const wrapper = thisEnvFn as NodePath<t.FunctionExpression>;
       const [paramPath] = wrapper.pushContainer("params", id);
       wrapper.scope.registerBinding("param", paramPath);
-      (wrapper.parentPath as NodePath<t.CallExpression>).pushContainer(
-        "arguments",
-        init(data)!,
-      );
+      (
+        walkUpTransparentExprWrappers(wrapper)
+          .parentPath as NodePath<t.CallExpression>
+      ).pushContainer("arguments", init(data)!);
     } else {
       thisEnvFn.scope.push({
         id: id,
