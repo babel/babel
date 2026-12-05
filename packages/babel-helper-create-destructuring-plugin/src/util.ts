@@ -447,13 +447,18 @@ export function isTemporary(scope: Scope, name: string): boolean {
   return !!temporaries.get(scope.getProgramParent())?.has(name);
 }
 
-/** Whether one of `nodes` contains an identifier with one of `names`. */
+/**
+ * Whether one of `nodes` contains an identifier with one of `names`, or JSX,
+ * which references its tag and the names of the JSX transform (`React`).
+ */
 function referencesName(nodes: t.Node[], names: ReadonlySet<string>): boolean {
   return (
     names.size > 0 &&
     nodes.some(node =>
       t.traverseFast(node, child =>
-        t.isIdentifier(child) && names.has(child.name)
+        (t.isIdentifier(child) && names.has(child.name)) ||
+        t.isJSXElement(child) ||
+        t.isJSXFragment(child)
           ? t.traverseFast.stop
           : undefined,
       ),
