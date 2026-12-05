@@ -32,22 +32,27 @@ export function remove(this: NodePath<t.Node | null>) {
       Object.keys(bindings).forEach(name => scope.removeBinding(name));
     }
 
-    this.shareCommentsWithSiblings();
+    outer.shareCommentsWithSiblings();
 
-    if (Array.isArray(this.container)) {
-      this.container.splice(this.key as number, 1);
-      updateSiblingKeys.call(this, this.key as number, -1);
+    if (Array.isArray(outer.container)) {
+      outer.container.splice(outer.key as number, 1);
+      updateSiblingKeys.call(outer, outer.key as number, -1);
     } else {
-      _replaceWith.call(this, null);
+      _replaceWith.call(outer, null);
     }
+
+    if (outer !== this) markRemoved(outer);
   }
 
-  // Mark the path as removed.
-  this._traverseFlags |= SHOULD_SKIP | REMOVED;
-  if (this.parent) {
-    getCachedPaths(this)?.delete(this.node!);
+  markRemoved(this);
+}
+
+function markRemoved(path: NodePath<t.Node | null>) {
+  path._traverseFlags |= SHOULD_SKIP | REMOVED;
+  if (path.parent) {
+    getCachedPaths(path)?.delete(path.node!);
   }
-  this.node = null;
+  path.node = null;
 }
 
 export function _assertUnremoved(this: NodePath<t.Node | null>) {
