@@ -16,6 +16,7 @@ export function remove(this: NodePath<t.Node | null>) {
   resync.call(this);
 
   const outer = walkUpTransparentExprWrappers(this);
+  if (outer !== this) resync.call(outer);
   const handledByHook =
     outer.parentPath && hooks.some(fn => fn(outer, outer.parentPath));
 

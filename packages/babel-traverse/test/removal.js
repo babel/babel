@@ -2,6 +2,7 @@ import { parse } from "@babel/parser";
 
 import traverse from "../lib/index.js";
 import generate from "@babel/generator";
+import * as t from "@babel/types";
 
 function getPath(code, parserOpts = {}) {
   const ast = parse(code, parserOpts);
@@ -33,6 +34,23 @@ describe("Removal", function () {
   });
 
   describe("wrapped in parentheses", function () {
+    function getWrappedLiteral() {
+      const rootPath = getPath("f(1, (((42))), 2);", {
+        createParenthesizedExpressions: true,
+      });
+      const call = rootPath.get("body.0.expression");
+      const literal = call.get("arguments.1.expression.expression.expression");
+      return { rootPath, call, literal };
+    }
+
+    it("removes the wrapper after the argument list changed", function () {
+      const { rootPath, call, literal } = getWrappedLiteral();
+      call.node.arguments.unshift(t.numericLiteral(9));
+      literal.remove();
+
+      expect(generateCode(rootPath)).toBe("f(9, 1, 2);");
+    });
+
     it("does not remove an assertion when removing its type", function () {
       const rootPath = getPath("run() as number;", { plugins: ["typescript"] });
       const type = rootPath.get("body.0.expression.typeAnnotation");
