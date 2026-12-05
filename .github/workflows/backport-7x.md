@@ -11,7 +11,6 @@ on:
   pull_request_target:
     types: [closed, labeled]
     branches: [main]
-    forks: ["*"]
 if: >-
   github.event.pull_request.merged == true && (
     (github.event.action == 'labeled' && github.event.label.name == '7.x: needs backport') ||
