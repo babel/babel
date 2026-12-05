@@ -17,6 +17,45 @@ export interface Options {
   throwIfClosureRequired?: boolean;
 }
 
+// `conflictingFunctionsVisitor` renames the functions whose bindings are
+// `hoisted`. Such a binding is registered for a function declaration, which
+// another plugin can then turn into something else (e.g. a `var`) without
+// updating the binding. Its name is one that a function or class declaration
+// has when the pass starts or when the first declaration is transformed:
+// functions created later in the pass get a new name from `scope.generateUid`,
+// keep the name of the declaration they replace, or are in an expression,
+// where the search does not look. Skipping the search for other names avoids
+// walking the whole block for every declaration, which costs
+// O(declarations × statements).
+const declaredFunctionNames = new WeakMap<
+  PluginPass,
+  { names: Set<string>; updated: boolean }
+>();
+
+function addDeclaredFunctionNames(state: PluginPass, names: Set<string>) {
+  t.traverseFast(state.file.ast.program, node => {
+    if (
+      (t.isFunctionDeclaration(node) || t.isClassDeclaration(node)) &&
+      node.id
+    ) {
+      names.add(node.id.name);
+    }
+  });
+}
+
+function mayDeclareFunctionNamed(state: PluginPass, names: string[]) {
+  let declared = declaredFunctionNames.get(state);
+  if (!declared) {
+    declared = { names: new Set(), updated: false };
+    declaredFunctionNames.set(state, declared);
+  }
+  if (!declared.updated) {
+    addDeclaredFunctionNames(state, declared.names);
+    declared.updated = true;
+  }
+  return names.some(name => declared.names.has(name));
+}
+
 export default declare((api, opts: Options) => {
   api.assertVersion(REQUIRED_VERSION("^7.0.0-0 || ^8.0.0"));
 
@@ -30,6 +69,12 @@ export default declare((api, opts: Options) => {
 
   return {
     name: "transform-block-scoping",
+
+    pre() {
+      const names = new Set<string>();
+      addDeclaredFunctionNames(this, names);
+      declaredFunctionNames.set(this, { names, updated: false });
+    },
 
     visitor: {
       Loop(path: NodePath<t.Loop>, state) {
@@ -293,9 +338,11 @@ function transformBlockScopedVariable(
     }
   }
 
-  blockScope.path.traverse(conflictingFunctionsVisitor, {
-    names: bindingNames,
-  });
+  if (mayDeclareFunctionNamed(state, bindingNames)) {
+    blockScope.path.traverse(conflictingFunctionsVisitor, {
+      names: bindingNames,
+    });
+  }
 
   // Pushing to the loop's own scope would place the sentinel at the start of
   // its body, overwriting the values assigned by the loop head. Initialize it
