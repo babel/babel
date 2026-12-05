@@ -1,6 +1,7 @@
 import { types as t } from "@babel/core";
 import type { File, NodePath, Scope } from "@babel/core";
 import { preventNamedEvaluation } from "@babel/helper-named-evaluation";
+import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-expression-wrappers";
 import { isDefaultEvaluationObservable } from "@babel/plugin-transform-parameters";
 import { FEATURES } from "./features.ts";
 import { adoptMovedPaths } from "./scope.ts";
@@ -94,6 +95,12 @@ export function getLoweredValue(
   return last;
 }
 
+/** The member expression assigned by `target`, e.g. `a.b` in `a.b as T`. */
+export function getMemberTarget(target: t.Node): t.MemberExpression | null {
+  const node = skipTransparentExprWrapperNodes(target);
+  return t.isMemberExpression(node) ? node : null;
+}
+
 /** Whether one of the assignment targets of the pattern is a member expression. */
 export function hasMemberTarget(target: PatternTarget): boolean {
   if (!target) return false;
@@ -111,7 +118,7 @@ export function hasMemberTarget(target: PatternTarget): boolean {
     case "RestElement":
       return hasMemberTarget(target.argument);
     default:
-      return t.isMemberExpression(target);
+      return getMemberTarget(target) !== null;
   }
 }
 
