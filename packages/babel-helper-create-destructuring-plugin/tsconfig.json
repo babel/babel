@@ -18,6 +18,9 @@
       "path": "../../packages/babel-helper-replace-supers"
     },
     {
+      "path": "../../packages/babel-helper-skip-transparent-expression-wrappers"
+    },
+    {
       "path": "../../packages/babel-plugin-transform-parameters"
     },
     {

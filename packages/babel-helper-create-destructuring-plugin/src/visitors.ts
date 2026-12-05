@@ -1,6 +1,10 @@
 import { types as t } from "@babel/core";
 import type { NodePath, PluginPass, Scope, Visitor } from "@babel/core";
 import { isAnonymousFunctionDefinition } from "@babel/helper-named-evaluation";
+import {
+  isTransparentExprWrapper,
+  skipTransparentExprWrapperNodes,
+} from "@babel/helper-skip-transparent-expression-wrappers";
 import { removeStatement } from "@babel/plugin-transform-parameters";
 import {
   FEATURES,
@@ -244,6 +248,18 @@ function transformVariableDeclaration(
   removeUndeclared?.(paths);
 }
 
+/**
+ * Whether the parent of the expression uses its reference rather than its
+ * value: `delete (a = b)` and `(a = b.c)()` are not `delete b` and `b.c()`.
+ */
+function isReferenceContext(path: NodePath): boolean {
+  while (isTransparentExprWrapper(path.parent)) path = path.parentPath!;
+  const { parent, key } = path;
+  return t.isUnaryExpression(parent)
+    ? parent.operator === "delete" || parent.operator === "typeof"
+    : key === "callee" || key === "tag";
+}
+
 function transformAssignmentExpression(
   path: NodePath<t.AssignmentExpression>,
   file: PluginPass,
@@ -296,13 +312,22 @@ function transformAssignmentExpression(
     removeStatement(parentPath);
     return;
   }
-  const expression =
+  let expression =
     expressions.length === 0
       ? // e.g. `({} = {}, x)`: nothing is evaluated and the value is unused.
         t.buildUndefinedNode()
       : expressions.length === 1
         ? expressions[0]
         : t.sequenceExpression(expressions);
+  const value = skipTransparentExprWrapperNodes(expression);
+  if (
+    (t.isIdentifier(value) ||
+      t.isMemberExpression(value) ||
+      t.isOptionalMemberExpression(value)) &&
+    isReferenceContext(path)
+  ) {
+    expression = t.sequenceExpression([t.numericLiteral(0), expression]);
+  }
   expression.loc = node.loc;
   registerReplacement(path.replaceWith(expression), scope);
 }
