@@ -21,6 +21,8 @@ jobs:
       - &checkout
         name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - &setup-node
         name: Use Node.js latest
         uses: actions/setup-node@v7
@@ -466,6 +468,7 @@ jobs:
       - name: Checkout test runner
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
           ref: main
@@ -510,6 +513,7 @@ jobs:
       - name: Checkout test runner
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
           ref: main

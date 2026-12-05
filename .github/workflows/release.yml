@@ -35,6 +35,7 @@ jobs:
       - name: Checkout the new tag
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: This release will publish the following packages
         run: |
@@ -50,6 +51,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
@@ -115,6 +118,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Use Node.js latest
         uses: actions/setup-node@v7
@@ -171,6 +175,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Check if releasing from main
