@@ -123,6 +123,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.git-version.outputs.branch }}
           persist-credentials: false
           fetch-depth: 0
       - name: Use Node.js latest
@@ -131,10 +132,6 @@ jobs:
           node-version: 26
           check-latest: true
           package-manager-cache: false # Never use the cache in release builds to avoid cache poisoning.
-      - name: Checkout the temporary branch
-        if: needs.git-version.result == 'success'
-        run: git checkout ${{ needs.git-version.outputs.branch }}
-
       - name: Set @babel-bot as committer
         run: |
           git config user.name "Babel Bot"
@@ -236,10 +233,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.git-version.outputs.branch }}
           fetch-depth: 0
-      - name: Checkout the temporary branch
-        if: needs.git-version.result == 'success'
-        run: git checkout ${{ needs.git-version.outputs.branch }}
 
       - name: Update CHANGELOG.md
         uses: babel/actions/update-changelog@v2
