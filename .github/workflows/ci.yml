@@ -115,6 +115,12 @@ jobs:
     #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
       - *checkout
+      # The pnpm linker hardlinks files from Yarn's global folder. Hardlinks
+      # cannot cross drives (Yarn would copy every file instead), so keep it
+      # on the same drive as the checkout.
+      - name: Move Yarn's global folder to the checkout drive
+        shell: bash
+        run: echo "YARN_GLOBAL_FOLDER=$RUNNER_TEMP/yarn-berry" >> "$GITHUB_ENV"
       - *setup-node
       - name: Build babel artifacts
         shell: bash
@@ -136,6 +142,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - *checkout
+      # The pnpm linker hardlinks files from Yarn's global folder. Hardlinks
+      # cannot cross drives (Yarn would copy every file instead), so keep it
+      # on the same drive as the checkout.
+      - name: Move Yarn's global folder to the checkout drive
+        shell: bash
+        run: echo "YARN_GLOBAL_FOLDER=$RUNNER_TEMP/yarn-berry" >> "$GITHUB_ENV"
       - *setup-node
       - name: Install
         run: yarn install
@@ -236,7 +248,7 @@ jobs:
           node ./packages/babel-node/scripts/list-node-flags.js
       - name: Test on node.js ${{ matrix.node-version }}
         run: |
-          node ./node_modules/.bin/jest --ci
+          node ./node_modules/jest/bin/jest.js --ci
         env:
           BABEL_ENV: test
           TEST_FUZZ: true
@@ -252,6 +264,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - *checkout
+      # The pnpm linker hardlinks files from Yarn's global folder. Hardlinks
+      # cannot cross drives (Yarn would copy every file instead), so keep it
+      # on the same drive as the checkout.
+      - name: Move Yarn's global folder to the checkout drive
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "YARN_GLOBAL_FOLDER=$RUNNER_TEMP/yarn-berry" >> "$GITHUB_ENV"
       - *setup-node
       - name: Install
         run: yarn install
@@ -350,6 +369,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - *checkout
+      # The pnpm linker hardlinks files from Yarn's global folder. Hardlinks
+      # cannot cross drives (Yarn would copy every file instead), so keep it
+      # on the same drive as the checkout.
+      - name: Move Yarn's global folder to the checkout drive
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "YARN_GLOBAL_FOLDER=$RUNNER_TEMP/yarn-berry" >> "$GITHUB_ENV"
       - *setup-node
       - name: Install
         run: yarn install
@@ -448,7 +474,7 @@ jobs:
       - name: Downgrade ESLint to ${{ matrix.eslint-version }}
         run: yarn up eslint@catalog:babel-eslint--${{ matrix.eslint-version }} eslint-plugin-import@catalog:babel-eslint--${{ matrix.eslint-version }} @eslint/js@catalog:babel-eslint--${{ matrix.eslint-version }}
       - name: Run babel/eslint tests
-        run: node ./node_modules/.bin/jest eslint
+        run: node ./node_modules/jest/bin/jest.js eslint
 
   test262-prepare:
     name: test262 - Prepare for running in parallel
@@ -694,13 +720,16 @@ jobs:
         uses: CodSpeedHQ/action@v5
         with:
           mode: ${{ matrix.mode }}
+          # --import resolves the plugin from the cwd, and only the benchmark
+          # workspace depends on it
+          working-directory: benchmark
           # CodSpeed's node wrapper first runs each process only to read the
           # V8 flags the plugin needs. --import loads the plugin first, so that
           # run ends before the Babel packages are loaded.
           run: >-
             xargs -P "${{ matrix.parallel }}" -L 1 sh -c
-            'exec node --import @codspeed/tinybench-plugin --expose-gc --no-allocation-site-pretenuring "./benchmark/$0" --only-current --fixture="$1" ${{ matrix.args }}'
-            < benchmark-cases.txt
+            'exec node --import @codspeed/tinybench-plugin --expose-gc --no-allocation-site-pretenuring "./$0" --only-current --fixture="$1" ${{ matrix.args }}'
+            < ../benchmark-cases.txt
 
   required-checks:
     name: Required Checks
