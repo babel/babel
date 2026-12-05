@@ -188,8 +188,10 @@ function transformVariableDeclaration(
   options: ResolvedOptions,
 ) {
   const { node, parent, scope } = path;
-  // The head of a for-in/of statement is lowered with the statement
-  if (t.isForXStatement(parent, { left: node })) return;
+  if (t.isForXStatement(parent, { left: node })) {
+    transformForXHead(path, file, options);
+    return;
+  }
   if (node.declare || !declarationNeedsLowering(node, options.features)) {
     return;
   }
@@ -305,11 +307,16 @@ function transformAssignmentExpression(
   registerReplacement(path.replaceWith(expression), scope);
 }
 
-function transformForXStatement(
-  path: NodePath<t.ForXStatement>,
+/**
+ * Lower the head of a for-in/of statement when the head is visited, so that
+ * plugins transforming the whole loop (e.g. transform-for-of) run first.
+ */
+function transformForXHead(
+  headPath: NodePath<t.VariableDeclaration | t.ObjectPattern | t.ArrayPattern>,
   _: PluginPass,
   options: ResolvedOptions,
 ) {
+  const path = headPath.parentPath as NodePath<t.ForXStatement>;
   const { node, scope } = path;
   const { left } = node;
   const isDeclaration = t.isVariableDeclaration(left);
@@ -330,9 +337,11 @@ function transformForXStatement(
   const ref = scope.generateUidIdentifier("ref");
   // Only assigned by the loop head, before each iteration
   markTemporary(scope, ref.name);
-  node.left = t.variableDeclaration(isDeclaration ? left.kind : "var", [
-    t.variableDeclarator(ref),
-  ]);
+  headPath.replaceWith(
+    t.variableDeclaration(isDeclaration ? left.kind : "var", [
+      t.variableDeclarator(ref),
+    ]),
+  );
 
   const statements: t.Statement[] = [];
   if (isDeclaration) {
@@ -362,6 +371,16 @@ function transformForXStatement(
   // The pattern will be handled by the VariableDeclaration or
   // AssignmentExpression visitor.
   registerReplacement(paths, path.get("body").scope);
+}
+
+function transformForXHeadPattern(
+  path: NodePath<t.ObjectPattern | t.ArrayPattern>,
+  file: PluginPass,
+  options: ResolvedOptions,
+) {
+  if (t.isForXStatement(path.parent, { left: path.node })) {
+    transformForXHead(path, file, options);
+  }
 }
 
 function transformCatchClause(
@@ -431,7 +450,8 @@ function guard<T extends t.Node>(
 export function buildDestructuringVisitor(): Visitor<PluginPass> {
   const visitor: Visitor<PluginPass> = {
     ExportNamedDeclaration: guard(transformExportNamedDeclaration),
-    ForXStatement: guard(transformForXStatement),
+    ObjectPattern: guard(transformForXHeadPattern),
+    ArrayPattern: guard(transformForXHeadPattern),
     CatchClause: guard(transformCatchClause),
     AssignmentExpression: guard(transformAssignmentExpression),
     VariableDeclaration: guard(transformVariableDeclaration),
