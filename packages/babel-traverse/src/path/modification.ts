@@ -63,7 +63,7 @@ export function insertBefore<Nodes extends NodeOrNodeList<t.Node>>(
     return statementPath.insertBefore(nodes as Nodes);
   } else if (
     (this.isNodeType("Expression") && !this.isJSXElement()) ||
-    (parentPath.isForStatement() && this.key === "init")
+    (statementPath.isForStatement() && outerPath.key === "init")
   ) {
     if (this.node) nodes.push(this.node);
     // @ts-expect-error todo(flow->ts): check that nodes is an array of statements
@@ -224,7 +224,7 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
     (this.isNodeType("Expression") &&
       !this.isJSXElement() &&
       !parentPath.isJSXElement()) ||
-    (parentPath.isForStatement() && this.key === "init")
+    (statementPath.isForStatement() && outerPath.key === "init")
   ) {
     const self = this as NodePath<t.Expression | t.VariableDeclaration>;
     if (self.node) {

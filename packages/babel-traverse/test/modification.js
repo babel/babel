@@ -123,6 +123,28 @@ describe("modification", function () {
 
   describe("insertBefore", function () {
     it.each([
+      ["for ((<X />); false;);", { createParenthesizedExpressions: true }],
+      ["for (((<X /> as unknown)!); false;);", { plugins: ["typescript"] }],
+    ])(
+      "inserts before a wrapped JSX element in a for initializer (%p)",
+      (input, options) => {
+        const path = getPath(input, {
+          ...options,
+          plugins: ["jsx", ...(options.plugins ?? [])],
+        });
+        let element;
+        path.traverse({
+          JSXElement(p) {
+            element ??= p;
+          },
+        });
+        element.insertBefore(t.callExpression(t.identifier("mark"), []));
+
+        expect(generate(path.node).code).toMatch(/\(mark\(\), <X \/>\)/);
+      },
+    );
+
+    it.each([
       ["f((<X />), 9);", { createParenthesizedExpressions: true }],
       ["f(((<X /> as unknown)!), 9);", { plugins: ["typescript"] }],
     ])(
@@ -272,6 +294,30 @@ describe("modification", function () {
   });
 
   describe("insertAfter", function () {
+    it.each([
+      ["for ((<X />); false;);", { createParenthesizedExpressions: true }],
+      ["for (((<X /> as unknown)!); false;);", { plugins: ["typescript"] }],
+    ])(
+      "inserts after a wrapped JSX element in a for initializer (%p)",
+      (input, options) => {
+        const path = getPath(input, {
+          ...options,
+          plugins: ["jsx", ...(options.plugins ?? [])],
+        });
+        let element;
+        path.traverse({
+          JSXElement(p) {
+            element ??= p;
+          },
+        });
+        element.insertAfter(t.callExpression(t.identifier("mark"), []));
+
+        expect(generate(path.node).code).toMatch(
+          /\(_temp = <X \/>, mark\(\), _temp\)/,
+        );
+      },
+    );
+
     it.each([
       ["f((<X />), 9);", { createParenthesizedExpressions: true }],
       ["f(((<X /> as unknown)!), 9);", { plugins: ["typescript"] }],
