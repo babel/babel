@@ -4,7 +4,7 @@ function h({ a = b, ...r }, ...b) {}
 function i([{ a = b, ...r }, b]) {}
 function j({ ...r }, { a = b }, b) {}
 
-// Read by a closure, after it is initialized
+// Read by a closure, which may run before it is initialized
 function k({ a = () => b, ...r }, b) {}
 
 // Bound before the pattern

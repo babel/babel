@@ -18,10 +18,11 @@ const h = (_ref5, _ref6) => {
   return a;
 };
 
-// Read by a closure, after it is initialized
-function i(_ref7, b) {
+// Read by a closure, which may run before it is initialized
+function i(_ref7, _ref8) {
   let {
     a = () => b
   } = _ref7;
+  let b = _ref8;
   return a();
 }

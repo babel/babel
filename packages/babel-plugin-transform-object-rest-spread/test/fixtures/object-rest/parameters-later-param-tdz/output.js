@@ -41,19 +41,20 @@ function j(_ref9, _ref0, _ref1) {
   let b = _ref1;
 }
 
-// Read by a closure, after it is initialized
-function k(_ref10, b) {
+// Read by a closure, which may run before it is initialized
+function k(_ref10, _ref11) {
   let {
       a = () => b
     } = _ref10,
     r = babelHelpers.objectWithoutProperties(_ref10, _excluded5);
+  let b = _ref11;
 }
 
 // Bound before the pattern
-function l(b, _ref11) {
-  let [c, _ref12] = _ref11,
+function l(b, _ref12) {
+  let [c, _ref13] = _ref12,
     {
       a = b + c
-    } = _ref12,
-    r = babelHelpers.objectWithoutProperties(_ref12, _excluded6);
+    } = _ref13,
+    r = babelHelpers.objectWithoutProperties(_ref13, _excluded6);
 }

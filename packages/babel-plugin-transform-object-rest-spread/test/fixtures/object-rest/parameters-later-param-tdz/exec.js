@@ -32,7 +32,7 @@ function j({ ...r }, { a = b }, b) {
 expect(() => j({}, {}, 1)).toThrow(ReferenceError);
 expect(j({}, { a: 2 }, 1)).toBe(2);
 
-// Read by a closure, after it is initialized
+// Read by a closure, which may run before it is initialized
 function k({ a = () => b, ...r }, b) {
   return a();
 }

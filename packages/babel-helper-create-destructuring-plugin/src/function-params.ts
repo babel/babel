@@ -5,7 +5,6 @@ import {
   declareMovedParams,
   getBlockFunctionNames,
   getParamNames,
-  getParamReferenceSite,
   getParamsInitBlock,
   isDefaultEvaluationObservable,
   isPatternEvaluationObservable,
@@ -66,10 +65,9 @@ function checkConflict(
     conflict = binding
       ? binding.kind !== "param" ||
         isRedeclaredInBody(functionScope, name) ||
-        // A name bound later in the list is read in its TDZ, unless by a
-        // closure: function f({ a = x, ...r }, x) {}
-        (!state.bound.has(name) &&
-          !getParamReferenceSite(path, functionScope.path)?.deferred)
+        // A name bound later in the list is read in its TDZ, also by a
+        // closure called by the pattern: function f({ a = x, ...r }, x) {}
+        !state.bound.has(name)
       : // The body also declares its sloppy block functions (Annex B)
         inMoved &&
         state.blockFunctions.has(name) &&

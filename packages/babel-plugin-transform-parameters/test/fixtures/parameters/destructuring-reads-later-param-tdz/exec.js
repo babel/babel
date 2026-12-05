@@ -16,7 +16,7 @@ const h = ({ a = b }, b) => a;
 expect(() => h({}, 1)).toThrow(ReferenceError);
 expect(h({ a: 2 }, 1)).toBe(2);
 
-// Read by a closure, after it is initialized
+// Read by a closure, which may run before it is initialized
 function i({ a = () => b }, b) {
   return a();
 }
