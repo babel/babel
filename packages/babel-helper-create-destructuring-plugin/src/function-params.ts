@@ -5,6 +5,7 @@ import {
   declareMovedParams,
   getBlockFunctionNames,
   getParamNames,
+  getParamReferenceSite,
   getParamsInitBlock,
   isDefaultEvaluationObservable,
   isPatternEvaluationObservable,
@@ -33,6 +34,8 @@ interface ConflictState {
   movedNodes: ReadonlySet<t.Node>;
   /** How many moved patterns the visited node is nested in. */
   movedDepth: number;
+  /** The names bound by the parameters before the visited node. */
+  bound: Set<string>;
   conflict: boolean;
 }
 
@@ -61,7 +64,12 @@ function checkConflict(
     // A parameter redeclared in the body is a different binding there,
     // e.g. for closures: function f({ a = () => x }, x) { var x; }
     conflict = binding
-      ? binding.kind !== "param" || isRedeclaredInBody(functionScope, name)
+      ? binding.kind !== "param" ||
+        isRedeclaredInBody(functionScope, name) ||
+        // A name bound later in the list is read in its TDZ, unless by a
+        // closure: function f({ a = x, ...r }, x) {}
+        (!state.bound.has(name) &&
+          !getParamReferenceSite(path, functionScope.path)?.deferred)
       : // The body also declares its sloppy block functions (Annex B)
         inMoved &&
         state.blockFunctions.has(name) &&
@@ -86,8 +94,12 @@ const conflictVisitor: Visitor<ConflictState> = {
   ReferencedIdentifier: checkConflict,
   // Assigned names resolve like references, e.g. `y` in `{ v = (y = 5) }`
   BindingIdentifier(path, state) {
+    const { name } = path.node;
     // A declaration, not an assignment
-    if (path.scope.bindingIdentifierEquals(path.node.name, path.node)) return;
+    if (path.scope.bindingIdentifierEquals(name, path.node)) {
+      if (path.scope === state.functionScope) state.bound.add(name);
+      return;
+    }
     checkConflict(path, state);
   },
 };
@@ -291,17 +303,26 @@ export function transformFunctionParams(
     ownerOf: Map<string, number>,
     movedNodes: ReadonlySet<t.Node>,
   ) => {
+    const bound = new Set<string>();
     for (let i = 0; i < params.length; i++) {
+      const { node } = params[i];
       // Nothing in it can reference a name
-      if (isPlainPattern(params[i].node)) continue;
+      const plain = isPlainPattern(node);
+      // The traversal doesn't visit the parameter itself
+      if (plain || t.isIdentifier(node)) {
+        for (const name of Object.keys(t.getBindingIdentifiers(node))) {
+          bound.add(name);
+        }
+      }
+      if (plain) continue;
       const state: ConflictState = {
         ownerOf,
         functionScope,
         blockFunctions,
         index: i,
         movedNodes,
-        // The traversal doesn't visit the parameter itself
-        movedDepth: movedNodes.has(params[i].node) ? 1 : 0,
+        movedDepth: movedNodes.has(node) ? 1 : 0,
+        bound,
         conflict: false,
       };
       params[i].traverse(conflictVisitor, state);

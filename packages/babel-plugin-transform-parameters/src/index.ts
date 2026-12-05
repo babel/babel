@@ -21,6 +21,7 @@ export {
   declareMovedParams,
   getBlockFunctionNames,
   getParamNames,
+  getParamReferenceSite,
   getParamsInitBlock,
   isRedeclaredInBody,
   moveParamToTemporary,

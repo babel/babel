@@ -22,6 +22,7 @@ import {
   redeclaresArguments,
   referencesBodyDeclaration,
   wrapBodyInScopeIIFE,
+  type ParamReference,
 } from "./shadow-utils.ts";
 
 const buildDefaultParam = template.statement(`
@@ -450,14 +451,18 @@ export default function convertFunctionParams(
   // that would otherwise be evaluated before a parameter moved into the body,
   // and the ones following a default value read from `arguments`.
   let shouldTransform: boolean[] = [];
+  // The parameters read by a parameter moved into the body before them, in
+  // their TDZ: they are declared after it, even identifiers.
+  let readEarly: boolean[] = [];
   let readsArguments = false;
   // The parameters referencing a binding moved into the body, which they
   // would not see from the list: they are moved too.
   const forced = new Set<number>();
   const paramNodes = path.node.params;
   const functionScope = path.scope;
-  const references =
-    shouldTransformParam || nativeDefaults ? collectParamReferences(path) : [];
+  // Not needed for most functions whose parameters all move
+  let references: ParamReference[] | undefined;
+  const getReferences = () => (references ??= collectParamReferences(path));
   // Whether the other parameters reference the identifier of the rest
   // parameter, which convertFunctionRest then declares after them. Computed
   // before a pattern is replaced with a temporary identifier.
@@ -465,36 +470,46 @@ export default function convertFunctionParams(
   const restReferenced =
     t.isRestElement(lastParam) &&
     t.isIdentifier(lastParam.argument) &&
-    references.some(
+    getReferences().some(
       ref => ref.owner === paramNodes.length - 1 && ref.user !== ref.owner,
     );
+  /** `a = 1`, which becomes `if (a === undefined) a = 1` in the body. */
+  const isLooseDefault = (param: t.Node) =>
+    !!isLooseFunctionLength &&
+    t.isAssignmentPattern(param) &&
+    t.isIdentifier(param.left);
   const pickMovedParams = () => {
     for (;;) {
       shouldTransform = [];
+      readEarly = [];
       readsArguments = false;
       let moved = false;
       paramNodes.forEach((param, i) => {
-        shouldTransform[i] =
-          // A native identifier only moves when it is read early (see below)
-          (!(nativeDefaults && isPlainName(param)) &&
-            (forced.has(i) ||
-              readsArguments ||
-              !shouldTransformParam ||
-              shouldTransformParam(i) ||
-              (copyFrom !== -1 && i >= copyFrom) ||
-              (moved &&
-                isPatternEvaluationObservable(param, functionScope)))) ||
-          // A parameter read by a parameter moved into the body is declared
-          // after it, to stay in its TDZ. Not when it is read by a closure,
-          // which runs after it is initialized.
-          (nativeDefaults &&
-            references.some(
-              ref =>
-                ref.owner === i &&
-                ref.user < i &&
-                !ref.deferred &&
-                shouldTransform[ref.user],
-            ));
+        const isName = isPlainName(param);
+        const moves =
+          // A native identifier only moves when it is read early
+          !(nativeDefaults && isName) &&
+          (forced.has(i) ||
+            readsArguments ||
+            !shouldTransformParam ||
+            shouldTransformParam(i) ||
+            (copyFrom !== -1 && i >= copyFrom) ||
+            (moved && isPatternEvaluationObservable(param, functionScope)));
+        // Read by a moved parameter, not by its closures: they run after
+        // this one is initialized. The other moved parameters, and the ones
+        // read from `arguments`, are already declared in order.
+        readEarly[i] =
+          moved &&
+          !readsArguments &&
+          (!moves || isName || isLooseDefault(param)) &&
+          getReferences().some(
+            ref =>
+              ref.owner === i &&
+              ref.user < i &&
+              !ref.deferred &&
+              shouldTransform[ref.user],
+          );
+        shouldTransform[i] = moves || readEarly[i];
         if (shouldTransform[i]) {
           moved = true;
           if (readsDefaults && t.isAssignmentPattern(param)) {
@@ -502,19 +517,14 @@ export default function convertFunctionParams(
           }
         }
       });
-      const conflict = references.find(ref => {
-        const owner = paramNodes[ref.owner];
-        return (
+      if (!shouldTransform.includes(false)) break;
+      const conflict = getReferences().find(
+        ref =>
           shouldTransform[ref.owner] &&
           !shouldTransform[ref.user] &&
           // Its default value moves, but the identifier stays in the list
-          !(
-            isLooseFunctionLength &&
-            t.isAssignmentPattern(owner) &&
-            t.isIdentifier(owner.left)
-          )
-        );
-      });
+          !(isLooseDefault(paramNodes[ref.owner]) && !readEarly[ref.owner]),
+      );
       if (!conflict || forced.has(conflict.user)) break;
       forced.add(conflict.user);
     }
@@ -610,7 +620,7 @@ export default function convertFunctionParams(
     if (!shouldTransform[i]) continue;
 
     // Read early: declared after the parameters reading it
-    const movesName = nativeDefaults && isPlainName(param.node);
+    const movesName = readEarly[i] && isPlainName(param.node);
     const transformedRestNodes: t.Statement[] = [];
     if (replaceRestElement) {
       replaceRestElement(path, param, transformedRestNodes, declarationKind);
@@ -623,7 +633,7 @@ export default function convertFunctionParams(
 
       const undefinedNode = t.buildUndefinedNode();
 
-      if (left.isIdentifier() && isLooseFunctionLength) {
+      if (left.isIdentifier() && isLooseFunctionLength && !readEarly[i]) {
         body.push(
           buildLooseDefaultParam({
             ASSIGNMENT_IDENTIFIER: t.cloneNode(left.node),
