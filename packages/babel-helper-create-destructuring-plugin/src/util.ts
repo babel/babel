@@ -211,9 +211,14 @@ export function isInitializedReference(node: t.Node, scope: Scope): boolean {
 const referencesArgumentsCache = new WeakMap<t.Function, boolean>();
 
 function findArgumentsReference(node: t.Node) {
-  // Other functions have their own arguments object
+  // Other functions have their own arguments object, but the computed key of
+  // a method uses the enclosing one
   if (t.isFunction(node) && !t.isArrowFunctionExpression(node)) {
-    return t.traverseFast.skip;
+    return t.isMethod(node) &&
+      node.computed &&
+      t.traverseFast(node.key, findArgumentsReference)
+      ? t.traverseFast.stop
+      : t.traverseFast.skip;
   }
   if (
     t.isIdentifier(node, { name: "arguments" }) ||
