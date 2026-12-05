@@ -21,6 +21,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # "yarn release-tool version" looks for the latest tags in the
           # commit history, but it doesn't need the old trees and blobs.
           fetch-depth: 0
@@ -65,6 +66,8 @@ jobs:
         run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       # Pin node to 22 for create-react-app project.
       # The create-react-app e2e breaking test throws
       # http fetch GET https://localhost:4873/zwitch/-/zwitch-1.0.5.tgz attempt 3 failed with ERR_SSL_WRONG_VERSION_NUMBER
