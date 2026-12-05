@@ -925,3 +925,45 @@ describe("arrow function conversion", () => {
     );
   });
 });
+
+describe("arrow function conversion in parameters", () => {
+  it("adds captures to a parenthesized parameter capture function", () => {
+    const ast = parse("function F(cb = () => this) {}");
+    const program = NodePath.get({
+      hub: null,
+      parentPath: null,
+      parent: ast,
+      container: ast,
+      key: "program",
+    }).setContext();
+
+    program.get("body.0.params.0.right").arrowFunctionToExpression();
+
+    const callee = program.get("body.0.params.0.right.callee");
+    callee.replaceWith(t.parenthesizedExpression(callee.node));
+    const captureFn = program.get("body.0.params.0.right.callee.expression");
+    captureFn
+      .get("body")
+      .unshiftContainer(
+        "body",
+        t.expressionStatement(
+          t.arrowFunctionExpression(
+            [],
+            t.metaProperty(t.identifier("new"), t.identifier("target")),
+          ),
+        ),
+      );
+    captureFn.get("body.body.0.expression").arrowFunctionToExpression();
+
+    expect(generate(ast).code).toMatchInlineSnapshot(`
+      "function F(cb = (function (_this, _newtarget) {
+        (function () {
+          return _newtarget;
+        });
+        return function () {
+          return _this;
+        };
+      })(this, new.target)) {}"
+    `);
+  });
+});

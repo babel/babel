@@ -1,5 +1,11 @@
 import type NodePath from "./index.ts";
 import type * as t from "@babel/types";
+import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
+
+function isCallee(path: NodePath): boolean {
+  const { node, parentPath } = walkUpTransparentExprWrappers(path);
+  return parentPath.isCallExpression({ callee: node });
+}
 
 // This file contains Babels metainterpreter that can evaluate static code.
 
@@ -253,10 +259,7 @@ function _evaluate(path: NodePath, state: State): any {
   }
 
   // "foo".length, "foo"[0]
-  if (
-    path.isMemberExpression() &&
-    !path.parentPath.isCallExpression({ callee: path.node })
-  ) {
+  if (path.isMemberExpression() && !isCallee(path)) {
     const property = path.get("property");
     const object = path.get("object");
 

@@ -1,0 +1,7 @@
+{
+  "parserOpts": {
+    "errorRecovery": true,
+    "plugins": [["optionalChainingAssign", { "version": "2023-07" }]]
+  },
+  "throws": "can't handle update expression"
+}

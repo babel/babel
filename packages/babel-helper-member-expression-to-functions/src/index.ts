@@ -23,7 +23,7 @@ import {
   updateExpression,
 } from "@babel/types";
 import type * as t from "@babel/types";
-import { isTransparentExprWrapper } from "@babel/helper-skip-transparent-expression-wrappers";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 import { willPathCastToBoolean } from "./util.ts";
 
 class AssignmentMemoiser {
@@ -172,12 +172,13 @@ const handler = {
 
       const willEndPathCastToBoolean = willPathCastToBoolean(endPath);
 
-      const rootParentPath = endPath.parentPath;
-      if (rootParentPath.isUpdateExpression({ argument: node })) {
+      const endOuterPath = walkUpTransparentExprWrappers(endPath);
+      const rootParentPath = endOuterPath.parentPath as NodePath<t.Expression>;
+      if (rootParentPath.isUpdateExpression({ argument: endOuterPath.node })) {
         throw member.buildCodeFrameError(`can't handle update expression`);
       }
       const isAssignment = rootParentPath.isAssignmentExpression({
-        left: endPath.node,
+        left: endOuterPath.node,
       });
       const isDeleteOperation = rootParentPath.isUnaryExpression({
         operator: "delete",
@@ -235,13 +236,17 @@ const handler = {
       // See https://github.com/microsoft/TypeScript/issues/10421
       const isOptionalCall = (_: t.Node): _ is t.OptionalCallExpression =>
         parentIsOptionalCall;
-      // if parentIsCall is true, it implies that node.extra.parenthesized is always true
+      // Parentheses and type assertions don't change how the member is used:
+      // `(a?.#b)()` calls it. If parentIsCall is true, the member is wrapped.
+      const outerPath = walkUpTransparentExprWrappers(member);
       const parentIsCall =
-        parentPath.isCallExpression({ callee: node }) ||
-        parentPath.isTaggedTemplateExpression({ tag: node });
+        outerPath.parentPath.isCallExpression({ callee: outerPath.node }) ||
+        outerPath.parentPath.isTaggedTemplateExpression({
+          tag: outerPath.node,
+        });
       // Only `a?.#b = c` assigns to the member: `c = a?.#b` reads it
-      const parentIsAssignment = parentPath.isAssignmentExpression({
-        left: node,
+      const parentIsAssignment = outerPath.parentPath.isAssignmentExpression({
+        left: outerPath.node,
       });
       startingOptional.replaceWith(toNonOptional(startingOptional, baseRef));
       if (isOptionalCall(parent)) {
@@ -258,7 +263,11 @@ const handler = {
         parentPath.replaceWith(this.delete(member));
       } else if (parentIsAssignment) {
         // `a?.#b = c` to `(a == null ? void 0 : a.#b = c)`
-        handleAssignment(this, member, parentPath);
+        handleAssignment(
+          this,
+          member,
+          outerPath.parentPath as NodePath<t.AssignmentExpression>,
+        );
       } else {
         member.replaceWith(this.get(member));
       }
@@ -280,11 +289,11 @@ const handler = {
       }
 
       let context: t.Identifier | undefined;
-      const endParentPath = endPath.parentPath as NodePath<t.Expression>;
+      const endParentPath = rootParentPath;
       if (
         isMemberExpression(regular) &&
         endParentPath.isOptionalCallExpression({
-          callee: endPath.node,
+          callee: endOuterPath.node,
           optional: true,
         })
       ) {
@@ -373,11 +382,7 @@ const handler = {
     // Type assertions and parentheses don't change how a member is used:
     // `(MEMBER as any) = VALUE`, `MEMBER!++` and `MEMBER!(ARGS)` assign to,
     // update and call MEMBER too.
-    let wrapped: NodePath = member;
-    while (isTransparentExprWrapper(wrapped.parent)) {
-      wrapped = wrapped.parentPath!;
-    }
-    const { node, parent, parentPath } = wrapped;
+    const { node, parent, parentPath } = walkUpTransparentExprWrappers(member);
 
     // MEMBER++   ->   _set(MEMBER, (ref = _get(MEMBER), ref2 = ref++, ref)), ref2
     // ++MEMBER   ->   _set(MEMBER, (ref = _get(MEMBER), ++ref))
@@ -504,7 +509,7 @@ const handler = {
       return;
     }
 
-    if (parentPath.isTaggedTemplateExpression()) {
+    if (parentPath.isTaggedTemplateExpression({ tag: node })) {
       // MEMBER   ->   _get(MEMBER).bind(this)
       member.replaceWith(this.boundGet(member));
     } else {

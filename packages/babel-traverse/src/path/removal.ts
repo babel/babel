@@ -8,15 +8,16 @@ import { REMOVED, SHOULD_SKIP } from "./index.ts";
 import * as t from "@babel/types";
 import { updateSiblingKeys } from "./modification.ts";
 import { resync } from "./context.ts";
+import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
 
 export function remove(this: NodePath<t.Node | null>) {
   _assertUnremoved.call(this);
 
   resync.call(this);
 
+  const outer = walkUpTransparentExprWrappers(this);
   const handledByHook =
-    this.parentPath &&
-    hooks.some(fn => fn(this as NodePath<t.Node>, this.parentPath));
+    outer.parentPath && hooks.some(fn => fn(outer, outer.parentPath));
 
   if (!handledByHook) {
     if (this.node && !this.opts?.noScope) {
@@ -31,22 +32,27 @@ export function remove(this: NodePath<t.Node | null>) {
       Object.keys(bindings).forEach(name => scope.removeBinding(name));
     }
 
-    this.shareCommentsWithSiblings();
+    outer.shareCommentsWithSiblings();
 
-    if (Array.isArray(this.container)) {
-      this.container.splice(this.key as number, 1);
-      updateSiblingKeys.call(this, this.key as number, -1);
+    if (Array.isArray(outer.container)) {
+      outer.container.splice(outer.key as number, 1);
+      updateSiblingKeys.call(outer, outer.key as number, -1);
     } else {
-      _replaceWith.call(this, null);
+      _replaceWith.call(outer, null);
     }
+
+    if (outer !== this) markRemoved(outer);
   }
 
-  // Mark the path as removed.
-  this._traverseFlags |= SHOULD_SKIP | REMOVED;
-  if (this.parent) {
-    getCachedPaths(this)?.delete(this.node!);
+  markRemoved(this);
+}
+
+function markRemoved(path: NodePath<t.Node | null>) {
+  path._traverseFlags |= SHOULD_SKIP | REMOVED;
+  if (path.parent) {
+    getCachedPaths(path)?.delete(path.node!);
   }
-  this.node = null;
+  path.node = null;
 }
 
 export function _assertUnremoved(this: NodePath<t.Node | null>) {

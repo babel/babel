@@ -14,6 +14,7 @@ import {
   toComputedKey,
 } from "@babel/types";
 import type * as t from "@babel/types";
+import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
 
 /**
  * Match the current node if it matches the provided `pattern`.
@@ -465,7 +466,8 @@ function _guessExecutionStatusRelativeToDifferentFunctionsInternal(
     const childOfFunction = !!path.find(path => path.node === target.node);
     if (childOfFunction) continue;
 
-    if (path.key !== "callee" || !path.parentPath.isCallExpression()) {
+    const outer = walkUpTransparentExprWrappers(path);
+    if (outer.key !== "callee" || !outer.parentPath.isCallExpression()) {
       // This function is passed as a reference, so we don't
       // know when it will be called.
       return "unknown";

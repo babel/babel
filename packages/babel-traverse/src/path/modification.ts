@@ -29,6 +29,7 @@ import type {
   NodeListType,
   NodePaths,
 } from "./index.ts";
+import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
 
 /**
  * Insert the provided nodes before the current one.
@@ -43,9 +44,11 @@ export function insertBefore<Nodes extends NodeOrNodeList<t.Node>>(
   const nodes = _verifyNodeList.call(this, nodes_);
 
   const { parentPath, parent } = this;
+  const outerPath = walkUpTransparentExprWrappers(this);
+  const statementPath = outerPath.parentPath;
 
   if (
-    parentPath.isExpressionStatement() ||
+    statementPath.isExpressionStatement() ||
     parentPath.isLabeledStatement() ||
     // https://github.com/babel/babel/issues/15293
     // When Babel transforms `export class String { field }`, the class properties plugin will inject the defineProperty
@@ -57,16 +60,16 @@ export function insertBefore<Nodes extends NodeOrNodeList<t.Node>>(
     isExportNamedDeclaration(parent) ||
     (parentPath.isExportDefaultDeclaration() && this.isDeclaration())
   ) {
-    return parentPath.insertBefore(nodes as Nodes);
+    return statementPath.insertBefore(nodes as Nodes);
   } else if (
     (this.isNodeType("Expression") && !this.isJSXElement()) ||
-    (parentPath.isForStatement() && this.key === "init")
+    (statementPath.isForStatement() && outerPath.key === "init")
   ) {
     if (this.node) nodes.push(this.node);
     // @ts-expect-error todo(flow->ts): check that nodes is an array of statements
     return this.replaceExpressionWithStatements(nodes);
-  } else if (Array.isArray(this.container)) {
-    return _containerInsertBefore.call(this, nodes) as NodePaths<Nodes>;
+  } else if (Array.isArray(outerPath.container)) {
+    return _containerInsertBefore.call(outerPath, nodes) as NodePaths<Nodes>;
   } else if (this.isStatementOrBlock()) {
     const node = this.node as t.Statement;
     const shouldInsertCurrentNode =
@@ -149,10 +152,11 @@ export function _containerInsertAfter<Nodes extends NodeList<t.Node>>(
 const last = <T>(arr: T[]) => arr[arr.length - 1];
 
 function isHiddenInSequenceExpression(path: NodePath): boolean {
+  const { node, parent, parentPath } = walkUpTransparentExprWrappers(path);
   return (
-    isSequenceExpression(path.parent) &&
-    (last(path.parent.expressions) !== path.node ||
-      isHiddenInSequenceExpression(path.parentPath))
+    isSequenceExpression(parent) &&
+    (last(parent.expressions) !== node ||
+      isHiddenInSequenceExpression(parentPath))
   );
 }
 
@@ -187,7 +191,10 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
 ): NodePaths<Nodes> {
   _assertUnremoved.call(this);
 
-  if (this.isSequenceExpression()) {
+  const outerPath = walkUpTransparentExprWrappers(this);
+  const statementPath = outerPath.parentPath;
+
+  if (this.isSequenceExpression() && !statementPath.isExpressionStatement()) {
     return last(this.get("expressions")).insertAfter(nodes_);
   }
 
@@ -195,13 +202,13 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
 
   const { parentPath, parent } = this;
   if (
-    parentPath.isExpressionStatement() ||
+    statementPath.isExpressionStatement() ||
     parentPath.isLabeledStatement() ||
     // see insertBefore
     isExportNamedDeclaration(parent) ||
     (parentPath.isExportDefaultDeclaration() && this.isDeclaration())
   ) {
-    return parentPath.insertAfter(
+    return statementPath.insertAfter(
       nodes.map(node => {
         // Usually after an expression we can safely insert another expression:
         //   A.insertAfter(B)
@@ -217,7 +224,7 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
     (this.isNodeType("Expression") &&
       !this.isJSXElement() &&
       !parentPath.isJSXElement()) ||
-    (parentPath.isForStatement() && this.key === "init")
+    (statementPath.isForStatement() && outerPath.key === "init")
   ) {
     const self = this as NodePath<t.Expression | t.VariableDeclaration>;
     if (self.node) {
@@ -270,8 +277,8 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
     }
     // @ts-expect-error todo(flow->ts): check that nodes is an array of statements
     return this.replaceExpressionWithStatements(nodes);
-  } else if (Array.isArray(this.container)) {
-    return _containerInsertAfter.call(this, nodes) as NodePaths<Nodes>;
+  } else if (Array.isArray(outerPath.container)) {
+    return _containerInsertAfter.call(outerPath, nodes) as NodePaths<Nodes>;
   } else if (this.isStatementOrBlock()) {
     const node = this.node as t.Statement;
     const shouldInsertCurrentNode =
