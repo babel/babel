@@ -7,6 +7,8 @@ on:
       - package.json
       - .yarn/releases/*
       - .yarnrc.yml
+      - scripts/ensure-yarn-version-integrity.ts
+      - .github/workflows/package-manager.yml
 
 permissions:
   contents: read
