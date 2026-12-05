@@ -59,6 +59,7 @@ jobs:
   generate:
     name: Regenerate fixtures
     needs: pr-meta
+    cache-mode: none # PR code runs in the scope of the dispatch branch.
     permissions:
       contents: read # to fetch code
     runs-on: windows-latest

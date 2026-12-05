@@ -113,6 +113,7 @@ jobs:
       - git-version
       - ensure-npm-packages-exist
     environment: npm
+    cache-mode: none
     permissions:
       contents: read
       id-token: write
