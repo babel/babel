@@ -534,14 +534,15 @@ const rewriteReferencesVisitor: Visitor<RewriteReferencesVisitorState> = {
         });
 
         if (items.length > 0) {
+          const outer = walkUpTransparentExprWrappers(path);
           let node: t.Node = t.sequenceExpression(items);
-          if (path.parentPath.isExpressionStatement()) {
+          if (outer.parentPath.isExpressionStatement()) {
             node = t.expressionStatement(node);
             // @ts-expect-error todo(flow->ts): avoid mutations
-            node._blockHoist = path.parentPath.node._blockHoist;
+            node._blockHoist = outer.parentPath.node._blockHoist;
           }
 
-          const statement = path.insertAfter(node)[0];
+          const statement = outer.insertAfter(node)[0];
           requeueInParent(statement);
         }
       }
