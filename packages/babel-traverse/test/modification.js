@@ -122,6 +122,34 @@ describe("modification", function () {
   });
 
   describe("insertBefore", function () {
+    it.each([
+      ["f((<X />), 9);", { createParenthesizedExpressions: true }],
+      ["f(((<X /> as unknown)!), 9);", { plugins: ["typescript"] }],
+    ])(
+      "inserts before a wrapped JSX element in a list (%p)",
+      (input, options) => {
+        const path = getPath(input, {
+          ...options,
+          plugins: ["jsx", ...(options.plugins ?? [])],
+        });
+        let element;
+        path.traverse({
+          JSXElement(p) {
+            element ??= p;
+          },
+        });
+        const [inserted] = element.insertBefore(t.numericLiteral(8));
+
+        expect(inserted.listKey).toBe("arguments");
+        expect(inserted.key).toBe(0);
+        expect(path.node.expression.arguments.map(n => n.type)).toEqual([
+          "NumericLiteral",
+          expect.any(String),
+          "NumericLiteral",
+        ]);
+      },
+    );
+
     it("inserts before an expression statement wrapped in parentheses", function () {
       const fnPath = getPath("function f() { (42); return 1; }", {
         createParenthesizedExpressions: true,
@@ -244,6 +272,34 @@ describe("modification", function () {
   });
 
   describe("insertAfter", function () {
+    it.each([
+      ["f((<X />), 9);", { createParenthesizedExpressions: true }],
+      ["f(((<X /> as unknown)!), 9);", { plugins: ["typescript"] }],
+    ])(
+      "inserts after a wrapped JSX element in a list (%p)",
+      (input, options) => {
+        const path = getPath(input, {
+          ...options,
+          plugins: ["jsx", ...(options.plugins ?? [])],
+        });
+        let element;
+        path.traverse({
+          JSXElement(p) {
+            element ??= p;
+          },
+        });
+        const [inserted] = element.insertAfter(t.numericLiteral(8));
+
+        expect(inserted.listKey).toBe("arguments");
+        expect(inserted.key).toBe(1);
+        expect(path.node.expression.arguments.map(n => n.type)).toEqual([
+          expect.any(String),
+          "NumericLiteral",
+          "NumericLiteral",
+        ]);
+      },
+    );
+
     it.each([
       ["no option", {}],
       [

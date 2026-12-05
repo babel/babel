@@ -44,7 +44,8 @@ export function insertBefore<Nodes extends NodeOrNodeList<t.Node>>(
   const nodes = _verifyNodeList.call(this, nodes_);
 
   const { parentPath, parent } = this;
-  const statementPath = walkUpTransparentExprWrappers(this).parentPath;
+  const outerPath = walkUpTransparentExprWrappers(this);
+  const statementPath = outerPath.parentPath;
 
   if (
     statementPath.isExpressionStatement() ||
@@ -67,8 +68,8 @@ export function insertBefore<Nodes extends NodeOrNodeList<t.Node>>(
     if (this.node) nodes.push(this.node);
     // @ts-expect-error todo(flow->ts): check that nodes is an array of statements
     return this.replaceExpressionWithStatements(nodes);
-  } else if (Array.isArray(this.container)) {
-    return _containerInsertBefore.call(this, nodes) as NodePaths<Nodes>;
+  } else if (Array.isArray(outerPath.container)) {
+    return _containerInsertBefore.call(outerPath, nodes) as NodePaths<Nodes>;
   } else if (this.isStatementOrBlock()) {
     const node = this.node as t.Statement;
     const shouldInsertCurrentNode =
@@ -190,7 +191,8 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
 ): NodePaths<Nodes> {
   _assertUnremoved.call(this);
 
-  const statementPath = walkUpTransparentExprWrappers(this).parentPath;
+  const outerPath = walkUpTransparentExprWrappers(this);
+  const statementPath = outerPath.parentPath;
 
   if (this.isSequenceExpression() && !statementPath.isExpressionStatement()) {
     return last(this.get("expressions")).insertAfter(nodes_);
@@ -275,8 +277,8 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
     }
     // @ts-expect-error todo(flow->ts): check that nodes is an array of statements
     return this.replaceExpressionWithStatements(nodes);
-  } else if (Array.isArray(this.container)) {
-    return _containerInsertAfter.call(this, nodes) as NodePaths<Nodes>;
+  } else if (Array.isArray(outerPath.container)) {
+    return _containerInsertAfter.call(outerPath, nodes) as NodePaths<Nodes>;
   } else if (this.isStatementOrBlock()) {
     const node = this.node as t.Statement;
     const shouldInsertCurrentNode =
