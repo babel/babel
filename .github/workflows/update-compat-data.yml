@@ -16,6 +16,7 @@ jobs:
   generate:
     name: Update compat-table
     runs-on: ubuntu-latest
+    cache-mode: none
     outputs:
       updated: ${{ steps.updated.outputs.updated }}
       commit: ${{ steps.compat-table.outputs.commit }}
