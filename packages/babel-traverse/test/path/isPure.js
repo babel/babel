@@ -49,7 +49,6 @@ describe("isPure() returns true", () => {
     `~1`,
     `undefined`,
     `[NaN, -Infinity]`,
-    `(0, void undefined)`,
     // They throw, but have no side effects
     `+1n`,
     `"a" in "b"`,
@@ -86,7 +85,14 @@ describe("isPure() returns false", () => {
     expect(path.isPure()).toBe(false);
   });
 
-  it.each(["`${a}`", "tagged`foo`", "delete 1", "(0, x)", "globalThis"])(
+  it.each([
+    "`${a}`",
+    "tagged`foo`",
+    "delete 1",
+    "(0, x)",
+    "(0, void undefined)",
+    "globalThis",
+  ])(
     `NodePath(%p).get("body.0.expression").isPure() should be false`,
     input => {
       const path = getPath(input).get("body.0.expression");

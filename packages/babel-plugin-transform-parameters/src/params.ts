@@ -109,11 +109,6 @@ function isPureEvaluationObservable(node: t.Node, scope: Scope): boolean {
         isPureEvaluationObservable(prop.value, scope),
     );
   }
-  if (t.isSequenceExpression(node)) {
-    return node.expressions.some(expr =>
-      isPureEvaluationObservable(expr, scope),
-    );
-  }
   if (t.isTemplateLiteral(node)) {
     // Converting a primitive to a string doesn't run user code
     return node.expressions.some(
