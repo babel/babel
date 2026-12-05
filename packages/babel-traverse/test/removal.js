@@ -38,6 +38,8 @@ describe("Removal", function () {
       ["(42) + 9;", "9;"],
       ["x = () => (42);", "x = () => {};"],
       ["(42 as any); 9;", "9;", { plugins: ["typescript"] }],
+      ["f(1, (42), 2);", "f(1, 2);"],
+      ["let x = (42);", "let x;"],
     ])("remove the literal in %p", (input, output, options = {}) => {
       const rootPath = getPath(input, {
         createParenthesizedExpressions: true,
