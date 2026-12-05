@@ -44,7 +44,8 @@ import template from "@babel/template";
 import { environmentVisitor, explode } from "../visitors.ts";
 import type NodePath from "./index.ts";
 import type { Visitor } from "../types.ts";
-import { setup } from "./context.ts";
+import { setScope, setup } from "./context.ts";
+import { getOrCreateCachedPaths } from "../cache.ts";
 import type Scope from "../scope/index.ts";
 
 export function ensureBlock(
@@ -71,38 +72,44 @@ export function ensureBlock(
     return bodyNode;
   }
 
-  const statements: t.Statement[] = [];
+  const statement = body.isStatement()
+    ? body.node
+    : this.isFunction()
+      ? returnStatement(body.node)
+      : expressionStatement(body.node);
 
-  let stringPath = "body";
-  let key;
-  let listKey;
-  if (body.isStatement()) {
-    listKey = "body";
-    key = 0;
-    statements.push(body.node);
-  } else {
-    stringPath += ".body.0";
-    if (this.isFunction()) {
-      key = "argument";
-      statements.push(returnStatement(body.node));
-    } else {
-      key = "expression";
-      statements.push(expressionStatement(body.node));
-    }
+  // The block is empty when its path is set up, which crawls its scope: the
+  // body keeps its path, and the paths of its descendants, so that their
+  // scope information is not registered again through new paths.
+  const block = blockStatement([]);
+  this.node.body = block;
+  const blockPath = this.get("body") as NodePath<t.BlockStatement>;
+  block.body.push(statement);
+
+  let parentPath: NodePath = blockPath;
+  if (statement !== bodyNode) {
+    parentPath = blockPath.get("body.0");
   }
-
-  this.node.body = blockStatement(statements);
-  const parentPath = this.get(stringPath) as NodePath;
-  setup.call(
-    body,
-    parentPath,
-    listKey
-      ? // @ts-expect-error listKey must present in parent path
-        parentPath.node[listKey]
-      : parentPath.node,
-    listKey,
-    key,
-  );
+  getOrCreateCachedPaths(parentPath.node, parentPath).set(bodyNode, body);
+  (body as NodePath).parent = parentPath.node;
+  if (statement === bodyNode) {
+    setup.call(body, parentPath, block.body, "body", 0);
+  } else {
+    setup.call(
+      body,
+      parentPath,
+      statement,
+      null,
+      statement.type === "ReturnStatement" ? "argument" : "expression",
+    );
+  }
+  const outerScope = body.scope;
+  setScope.call(body);
+  // The new block is a scope (e.g. the body of a loop): the paths of the body
+  // that were in the outer scope are in it now.
+  if (body.scope !== outerScope && !body.isScope()) {
+    moveToScope(body, outerScope, body.scope);
+  }
 
   // @ts-expect-error TS throws because ensureBlock returns the body node path
   // however, we don't use the return value and treat it as a transform and
@@ -110,6 +117,21 @@ export function ensureBlock(
   // assertion method
   // TODO: Unify the implementation with the type definition
   return this.node;
+}
+
+/**
+ * Set the scope of the cached descendant paths of `path` that are in `from`
+ * to `to`, without entering nested scopes (whose parent is computed from
+ * their path).
+ */
+function moveToScope(path: NodePath, from: Scope, to: Scope) {
+  if (!path._store) return;
+  for (const child of path._store.values()) {
+    if (child.scope === from) {
+      child.scope = to;
+      moveToScope(child, from, to);
+    }
+  }
 }
 
 /**
@@ -953,12 +975,13 @@ export function splitExportDeclaration(
       exportSpecifier(cloneNode(id), identifier("default")),
     ]);
 
-    this.insertAfter(updatedExportDeclaration);
+    const [exportPath] = this.insertAfter(updatedExportDeclaration);
     this.replaceWith(updatedDeclaration);
 
     if (needBindingRegistration) {
       scope.registerDeclaration(this);
     }
+    moveExportReferences(this, exportPath);
 
     return this;
   } else if (this.get("specifiers").length > 0) {
@@ -973,9 +996,32 @@ export function splitExportDeclaration(
 
   const aliasDeclar = exportNamedDeclaration(null, specifiers);
 
-  this.insertAfter(aliasDeclar);
+  const [exportPath] = this.insertAfter(aliasDeclar);
   this.replaceWith(declaration.node!);
+  moveExportReferences(this, exportPath);
   return this;
+}
+
+/**
+ * The export declaration was registered as a reference of the bindings it
+ * exported, and its path is reused for the declaration: the specifiers of the
+ * new export declaration reference them instead.
+ */
+function moveExportReferences(
+  path: NodePath,
+  exportPath: NodePath<t.ExportNamedDeclaration>,
+) {
+  for (const specifier of exportPath.get("specifiers")) {
+    const local = specifier.get("local") as NodePath<t.Identifier>;
+    const binding = local.scope.getBinding(local.node.name);
+    if (!binding) continue;
+    const index = binding.referencePaths.indexOf(path);
+    if (index === -1) {
+      binding.reference(local);
+    } else {
+      binding.referencePaths[index] = local;
+    }
+  }
 }
 
 const getRefersOuterBindingVisitor = (): Visitor<{
