@@ -244,6 +244,32 @@ describe("modification", function () {
   });
 
   describe("insertAfter", function () {
+    it.each([
+      ["no option", {}],
+      [
+        "createParenthesizedExpressions",
+        { createParenthesizedExpressions: true },
+      ],
+    ])(
+      "inserts a statement after a sequence expression statement (%s)",
+      (_, options) => {
+        const fnPath = getPath(
+          "function f() { ((1, 42)); return 1; }",
+          options,
+        );
+        let sequence;
+        fnPath.traverse({
+          SequenceExpression(path) {
+            sequence = path;
+          },
+        });
+        sequence.insertAfter(t.returnStatement(t.numericLiteral(8)));
+
+        expect(fnPath.get("body.body.1").isReturnStatement()).toBe(true);
+        expect(fnPath.node.body.body[1].argument.value).toBe(8);
+      },
+    );
+
     it("inserts after an expression statement wrapped in parentheses", function () {
       const fnPath = getPath("function f() { (42); return 1; }", {
         createParenthesizedExpressions: true,

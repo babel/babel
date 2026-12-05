@@ -190,14 +190,15 @@ export function insertAfter<Nodes extends NodeOrNodeList<t.Node>>(
 ): NodePaths<Nodes> {
   _assertUnremoved.call(this);
 
-  if (this.isSequenceExpression()) {
+  const statementPath = walkUpTransparentExprWrappers(this).parentPath;
+
+  if (this.isSequenceExpression() && !statementPath.isExpressionStatement()) {
     return last(this.get("expressions")).insertAfter(nodes_);
   }
 
   const nodes = _verifyNodeList.call(this, nodes_);
 
   const { parentPath, parent } = this;
-  const statementPath = walkUpTransparentExprWrappers(this).parentPath;
   if (
     statementPath.isExpressionStatement() ||
     parentPath.isLabeledStatement() ||
