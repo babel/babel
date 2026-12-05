@@ -174,7 +174,7 @@ const handler = {
 
       const endOuterPath = walkUpTransparentExprWrappers(endPath);
       const rootParentPath = endOuterPath.parentPath as NodePath<t.Expression>;
-      if (rootParentPath.isUpdateExpression({ argument: node })) {
+      if (rootParentPath.isUpdateExpression({ argument: endOuterPath.node })) {
         throw member.buildCodeFrameError(`can't handle update expression`);
       }
       const isAssignment = rootParentPath.isAssignmentExpression({
