@@ -382,6 +382,147 @@ describe("api", function () {
     );
   });
 
+  describe("loadResolvedConfig and transformFromAstWithResolvedConfig", () => {
+    function loadResolvedConfigSync(opts) {
+      return babel.loadResolvedConfigSync({ cwd, configFile: false, ...opts });
+    }
+
+    function loadResolvedConfigAsync(opts) {
+      return babel.loadResolvedConfigAsync({ cwd, configFile: false, ...opts });
+    }
+
+    function renamePlugin() {
+      return {
+        visitor: {
+          Identifier(path) {
+            path.node.name = "replaced";
+          },
+        },
+      };
+    }
+
+    it("loadResolvedConfigSync returns the options and plugin passes", () => {
+      const config = loadResolvedConfigSync({
+        filename: "example.js",
+        plugins: [renamePlugin],
+      });
+
+      expect(config.options.filename).toBe(path.join(cwd, "example.js"));
+      expect(config.passes).toHaveLength(1);
+      expect(config.passes[0]).toHaveLength(1);
+    });
+
+    it("transformFromAstWithResolvedConfigSync applies the resolved config", () => {
+      const program = "const identifier = 1";
+      const node = parseSync(program);
+      const config = loadResolvedConfigSync({ plugins: [renamePlugin] });
+
+      expect(
+        babel.transformFromAstWithResolvedConfigSync(node, program, config)
+          .code,
+      ).toBe("const replaced = 1;");
+      expect(node.program.body[0].declarations[0].id.name).toBe(
+        "identifier",
+        "original ast should not have been mutated",
+      );
+    });
+
+    it("can be reused for multiple files", () => {
+      const filenames = [];
+      const config = loadResolvedConfigSync({
+        plugins: [
+          () => ({
+            pre(file) {
+              filenames.push(file.opts.filename);
+            },
+            ...renamePlugin(),
+          }),
+        ],
+      });
+
+      for (const filename of ["a.js", "b.js"]) {
+        config.options.filename = filename;
+        const program = "const identifier = 1";
+        expect(
+          babel.transformFromAstWithResolvedConfigSync(
+            parseSync(program),
+            program,
+            config,
+          ).code,
+        ).toBe("const replaced = 1;");
+      }
+
+      expect(filenames).toEqual(["a.js", "b.js"]);
+    });
+
+    it("loadResolvedConfigAsync and transformFromAstWithResolvedConfigAsync", async () => {
+      const program = "const identifier = 1";
+      const config = await loadResolvedConfigAsync({
+        plugins: [renamePlugin],
+      });
+      const result = await babel.transformFromAstWithResolvedConfigAsync(
+        parseSync(program),
+        program,
+        config,
+      );
+
+      expect(result.code).toBe("const replaced = 1;");
+    });
+
+    it("transformFromAstWithResolvedConfig", async () => {
+      const program = "const identifier = 1";
+      const config = loadResolvedConfigSync({ plugins: [renamePlugin] });
+      const result = await new Promise((resolve, reject) => {
+        babel.transformFromAstWithResolvedConfig(
+          parseSync(program),
+          program,
+          config,
+          (err, res) => (err ? reject(err) : resolve(res)),
+        );
+      });
+
+      expect(result.code).toBe("const replaced = 1;");
+    });
+
+    it("transformFromAstWithResolvedConfig throws on undefined callback", () => {
+      const program = "const identifier = 1";
+      const config = loadResolvedConfigSync({});
+      expect(() =>
+        babel.transformFromAstWithResolvedConfig(
+          parseSync(program),
+          program,
+          config,
+        ),
+      ).toThrowErrorMatchingInlineSnapshot(
+        `"The 'transformFromAstWithResolvedConfig' function expects a callback. If you need to call it synchronously, please use 'transformFromAstWithResolvedConfigSync'."`,
+      );
+    });
+
+    it("returns null for ignored files", () => {
+      const program = "const identifier = 1";
+      const config = loadResolvedConfigSync({
+        filename: "example.js",
+        ignore: ["*.js"],
+      });
+
+      expect(config).toBeNull();
+      expect(
+        babel.transformFromAstWithResolvedConfigSync(
+          parseSync(program),
+          program,
+          config,
+        ),
+      ).toBeNull();
+    });
+
+    it("transformFromAstWithResolvedConfigSync throws without an AST", () => {
+      const config = loadResolvedConfigSync({});
+      expect(() =>
+        babel.transformFromAstWithResolvedConfigSync(null, "", config),
+      ).toThrow("No AST given");
+    });
+  });
+
   it("options throw on falsy true", function () {
     return expect(function () {
       transformSync("", {

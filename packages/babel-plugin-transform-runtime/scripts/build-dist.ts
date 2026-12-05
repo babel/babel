@@ -1,7 +1,12 @@
 import path from "node:path";
 import fs from "node:fs";
 import * as helpers from "@babel/helpers";
-import { transformFromAstSync, template, types as t } from "@babel/core";
+import {
+  loadResolvedConfigSync,
+  transformFromAstWithResolvedConfigSync,
+  template,
+  types as t,
+} from "@babel/core";
 import { fileURLToPath } from "node:url";
 
 // @ts-expect-error Can not find typings for the built JS file
@@ -15,6 +20,11 @@ import polyfillCorejs3 from "babel-plugin-polyfill-corejs3";
 import type { PluginObject, PluginAPI, InputOptions } from "@babel/core";
 
 type PluginItem = NonNullable<InputOptions["plugins"]>[0];
+type ResolvedConfig = NonNullable<ReturnType<typeof loadResolvedConfigSync>>;
+type HelperFileOptions = ResolvedConfig["options"] & {
+  runtimeName: string;
+  helperName: string;
+};
 
 const importTemplate = template.statement({ sourceType: "module" })(`
   import ID from "SOURCE";
@@ -27,6 +37,10 @@ function outputFile(filePath: string, data: string) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, data);
 }
+
+// Resolving the presets and plugins is the slowest part of building a
+// helper, and only depends on the runtime package and the module format.
+const resolvedConfigs = new Map<string, ResolvedConfig>();
 
 writeHelpers("@babel/runtime");
 writeHelpers("@babel/runtime-corejs3", {
@@ -204,23 +218,33 @@ function buildHelper(
   );
   tree.body.push(...helper.nodes);
 
-  return transformFromAstSync(tree, "", {
-    targets: ["ie 5.5", "ios 3.2"], // old enough to guarantee support everywhere
-    filename: helperFilename,
-    presets: [[presetEnv, { modules: false }]],
-    plugins: [
-      polyfillProvider,
-      [transformRuntime, { version: runtimePackageJson.version }],
-      [runtimeRewritePlugin, { runtimeName, helperName }],
-      esm ? null : addDefaultCJSExport,
-    ].filter(Boolean) as PluginItem[],
-  })!.code;
+  const configCacheKey = `${runtimeName} ${esm}`;
+  let resolvedConfig = resolvedConfigs.get(configCacheKey);
+  if (!resolvedConfig) {
+    resolvedConfig = loadResolvedConfigSync({
+      targets: ["ie 5.5", "ios 3.2"], // old enough to guarantee support everywhere
+      filename: helperFilename,
+      presets: [[presetEnv, { modules: false }]],
+      plugins: [
+        polyfillProvider,
+        [transformRuntime, { version: runtimePackageJson.version }],
+        runtimeRewritePlugin,
+        esm ? null : addDefaultCJSExport,
+      ].filter(Boolean) as PluginItem[],
+    })!;
+    resolvedConfigs.set(configCacheKey, resolvedConfig);
+  }
+
+  // runtimeRewritePlugin reads the helper being built from the file options.
+  const options = resolvedConfig.options as HelperFileOptions;
+  options.filename = helperFilename;
+  options.runtimeName = runtimeName;
+  options.helperName = helperName;
+
+  return transformFromAstWithResolvedConfigSync(tree, "", resolvedConfig)!.code;
 }
 
-function runtimeRewritePlugin(
-  _api: PluginAPI,
-  { runtimeName, helperName }: { runtimeName: string; helperName: string }
-): PluginObject {
+function runtimeRewritePlugin(): PluginObject {
   /**
    * Rewrite helper imports to load the adequate module format version
    * @example
@@ -231,7 +255,7 @@ function runtimeRewritePlugin(
    * // returns ast`"./typeof"`
    * @param {*} node The string literal that contains the import path
    */
-  function adjustImportPath(node: t.StringLiteral) {
+  function adjustImportPath(node: t.StringLiteral, runtimeName: string) {
     const helpersPath = path.posix.join(runtimeName, "helpers");
     const helper = node.value.startsWith(helpersPath)
       ? path.basename(node.value)
@@ -244,6 +268,7 @@ function runtimeRewritePlugin(
 
   return {
     pre(file) {
+      const { helperName } = file.opts as HelperFileOptions;
       const original = file.get("helperGenerator");
       file.set("helperGenerator", (name: string) => {
         // make sure that helpers won't insert circular references to themselves
@@ -253,10 +278,11 @@ function runtimeRewritePlugin(
       });
     },
     visitor: {
-      ImportDeclaration(path) {
-        adjustImportPath(path.get("source").node);
+      ImportDeclaration(path, state) {
+        const { runtimeName } = state.file.opts as HelperFileOptions;
+        adjustImportPath(path.get("source").node, runtimeName);
       },
-      CallExpression(path) {
+      CallExpression(path, state) {
         if (
           !path.get("callee").isIdentifier({ name: "require" }) ||
           path.get("arguments").length !== 1
@@ -267,7 +293,8 @@ function runtimeRewritePlugin(
         const firstArg = path.get("arguments")[0];
         if (firstArg.isStringLiteral()) {
           // replace reference to internal helpers with @babel/runtime import path
-          adjustImportPath(firstArg.node);
+          const { runtimeName } = state.file.opts as HelperFileOptions;
+          adjustImportPath(firstArg.node, runtimeName);
         }
       },
     },
