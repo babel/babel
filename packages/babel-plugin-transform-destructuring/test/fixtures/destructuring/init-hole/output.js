@@ -38,7 +38,7 @@ expect(g).toEqual(undefined);
 let thrown;
 try {
   thrown = false;
-  babelHelpers.objectDestructuringEmpty(void 0);
+  babelHelpers.objectDestructuringEmpty();
 } catch (e) {
   thrown = true;
 }
