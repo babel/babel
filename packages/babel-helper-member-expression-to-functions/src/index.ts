@@ -245,8 +245,8 @@ const handler = {
           tag: outerPath.node,
         });
       // Only `a?.#b = c` assigns to the member: `c = a?.#b` reads it
-      const parentIsAssignment = parentPath.isAssignmentExpression({
-        left: node,
+      const parentIsAssignment = outerPath.parentPath.isAssignmentExpression({
+        left: outerPath.node,
       });
       startingOptional.replaceWith(toNonOptional(startingOptional, baseRef));
       if (isOptionalCall(parent)) {
@@ -263,7 +263,11 @@ const handler = {
         parentPath.replaceWith(this.delete(member));
       } else if (parentIsAssignment) {
         // `a?.#b = c` to `(a == null ? void 0 : a.#b = c)`
-        handleAssignment(this, member, parentPath);
+        handleAssignment(
+          this,
+          member,
+          outerPath.parentPath as NodePath<t.AssignmentExpression>,
+        );
       } else {
         member.replaceWith(this.get(member));
       }
