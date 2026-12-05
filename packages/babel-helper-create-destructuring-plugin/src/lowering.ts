@@ -10,6 +10,7 @@ import { FEATURES, type ResolvedOptions } from "./features.ts";
 import { unpackArrayLiteral } from "./array-unpacking.ts";
 import {
   buildObjectExcludingKeys,
+  getMemberTarget,
   hasMemberTarget,
   hasRestElement,
   isInitializedReference,
@@ -512,13 +513,13 @@ export class Lowering {
    * Member references must be evaluated before reading their assigned value:
    * even a constant base can throw if it is null or undefined.
    */
-  #isMemberTarget(target: t.Node): target is t.MemberExpression {
-    return this.isAssignment && t.isMemberExpression(target);
+  #isMemberTarget(target: t.Node): boolean {
+    return this.isAssignment && getMemberTarget(target) !== null;
   }
 
   /** `target = <expression reading ref>` */
   #bindRef(target: t.LVal, ref: Ref, init?: t.Expression) {
-    if (this.#isMemberTarget(target)) ref.memberTarget = target;
+    if (this.isAssignment) ref.memberTarget = getMemberTarget(target);
     this.#bind(target, init ?? ref.use());
   }
 

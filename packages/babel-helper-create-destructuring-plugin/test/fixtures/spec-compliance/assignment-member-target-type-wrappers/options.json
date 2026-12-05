@@ -1,0 +1,8 @@
+{
+  "plugins": [
+    "transform-typescript",
+    "transform-object-rest-spread",
+    "transform-destructuring",
+    "../../../helpers/checkScopeInfo.js"
+  ]
+}
