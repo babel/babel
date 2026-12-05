@@ -5,6 +5,7 @@ on:
     inputs:
       pull_request:
         description: Pull Request number
+        type: number
         required: true
 
 permissions:
