@@ -87,11 +87,18 @@ export function NewExpression(
   parent: t.Node,
 ) {
   const omitArguments =
-    this.format.minified && node.arguments.length === 0 && !node.typeArguments;
+    this.format.minified &&
+    node.arguments.length === 0 &&
+    !node.typeArguments &&
+    // `new f<T>` would end with type arguments, which are ambiguous before
+    // some operators: `new f<T>-x` is `(new f < T) > -x`
+    node.callee.type !== "TSInstantiationExpression";
   const wrapInParens = omitArguments && hasPostfixPart(node, parent);
   if (wrapInParens) this.token("(");
+  const { tokenContext } = this;
   this.word("new");
   this.space();
+  this.tokenContext |= tokenContext & TokenContext.classHeritage;
   this.print(node.callee);
   if (omitArguments) {
     if (wrapInParens) this.token(")");
@@ -202,8 +209,11 @@ export function Import(this: Printer) {
 
 export function AwaitExpression(this: Printer, node: t.AwaitExpression) {
   this.word("await");
-  this.space();
-  this.print(node.argument);
+  // The argument is missing in F# pipelines: `x |> await`
+  if (node.argument) {
+    this.space();
+    this.print(node.argument);
+  }
 }
 
 export function YieldExpression(this: Printer, node: t.YieldExpression) {

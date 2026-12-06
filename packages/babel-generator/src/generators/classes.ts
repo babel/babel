@@ -10,6 +10,7 @@ import { _shouldPrintDecoratorsBeforeExport } from "./expressions.ts";
 import { _tsPrintClassMemberModifiers } from "./typescript.ts";
 import { _variance } from "./flow.ts";
 import { _methodHead } from "./methods.ts";
+import { TokenContext } from "../node/index.ts";
 
 export function ClassDeclaration(
   this: Printer,
@@ -54,6 +55,7 @@ export function ClassDeclaration(
     this.space();
     this.word("extends");
     this.space();
+    this.tokenContext |= TokenContext.classHeritage;
     this.print(node.superClass);
     this.print(node.superTypeArguments);
   }
@@ -154,12 +156,12 @@ export function ClassProperty(this: Printer, node: t.ClassProperty) {
 
   _tsPrintClassMemberModifiers.call(this, node);
 
+  _variance.call(this, node);
   if (node.computed) {
     this.token("[");
     this.print(node.key);
     this.token("]");
   } else {
-    _variance.call(this, node);
     this.print(node.key);
   }
 
@@ -198,13 +200,13 @@ export function ClassAccessorProperty(
   this.word("accessor", true);
   this.space();
 
+  // Todo: Flow does not support class accessor property yet.
+  _variance.call(this, node);
   if (node.computed) {
     this.token("[");
     this.print(node.key);
     this.token("]");
   } else {
-    // Todo: Flow does not support class accessor property yet.
-    _variance.call(this, node);
     this.print(node.key);
   }
 
@@ -232,6 +234,7 @@ export function ClassPrivateProperty(
 ) {
   this.printJoin(node.decorators);
   _tsPrintClassMemberModifiers.call(this, node);
+  _variance.call(this, node);
   this.print(node.key);
   // TS
   if (node.optional) {
@@ -307,6 +310,7 @@ export function StructDeclaration(this: Printer, node: t.StructDeclaration) {
     this.space();
     this.word("extends");
     this.space();
+    this.tokenContext |= TokenContext.classHeritage;
     this.print(node.superClass);
   }
 

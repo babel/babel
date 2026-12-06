@@ -1,8 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-enum-comparison */
 
-import Buffer from "./buffer.ts";
+import Buffer, { LAST_CHAR_KINDS } from "./buffer.ts";
 import type { Loc, Pos } from "./buffer.ts";
-import { isLastChild, parentNeedsParens } from "./node/index.ts";
+import {
+  canBeParenthesized,
+  isLastChild,
+  parentNeedsParens,
+} from "./node/index.ts";
 import { generatorInfosMap } from "./nodes.ts";
 import type * as t from "@babel/types";
 import {
@@ -63,13 +67,6 @@ const enum PRINTER_FLAGS {
   RETAIN_LINES = 1 << 3,
   RETAIN_FUNCTION_PARENS = 1 << 4,
   AUX_COMMENTS = 1 << 5,
-}
-
-const enum LAST_CHAR_KINDS {
-  EMPTY = 0,
-  NORMAL = -1,
-  INTEGER = -2,
-  WORD = -3,
 }
 
 const enum INNER_COMMENTS_STATE {
@@ -433,6 +430,23 @@ class Printer {
           this.getLastChar() === charCodes.plusSign) ||
         (strFirst === charCodes.dash &&
           this.getLastChar() === charCodes.dash) ||
+        // Hack pipe topic tokens next to operators: `^^ ^ 2` must not become
+        // `^^^2`, and `% % 2` must not become `%%2`
+        (strFirst === charCodes.caret &&
+          this.getLastChar() === charCodes.caret) ||
+        (strFirst === charCodes.percentSign &&
+          this.getLastChar() === charCodes.percentSign) ||
+        // Needs spaces to avoid changing `a < <div />` to `a<<div />`, which
+        // would be tokenized as `a << div />`.
+        (strFirst === charCodes.lessThan &&
+          this.getLastChar() === charCodes.lessThan) ||
+        // Needs spaces to avoid changing `f<T> == x` to `f<T>==x`, which would
+        // be tokenized as `f < T >= =x`. Any other `>` is a token on its own:
+        // `x as A<B>==c` and `<a />==c` are tokenized as written.
+        ((strFirst === charCodes.equalsTo ||
+          strFirst === charCodes.greaterThan) &&
+          this.getLastChar() ===
+            LAST_CHAR_KINDS.TS_INSTANTIATION_TYPE_ARGUMENTS) ||
         // Needs spaces to avoid changing '34' to '34.', which would still be a valid number.
         (strFirst === charCodes.dot &&
           this.getLastChar() === LAST_CHAR_KINDS.INTEGER)
@@ -622,6 +636,11 @@ class Printer {
 
     // catch up to this nodes newline if we're behind
     const count = line - this._buf.getCurrentLine();
+    if (count > 0 && this._noLineTerminator) {
+      // The previous token cannot be followed by a line terminator, such as
+      // `async` when a comment in `async *a(\n// c\n) {}` is printed after it
+      return;
+    }
 
     for (let i = 0; i < count; i++) {
       this._newline();
@@ -794,6 +813,7 @@ class Printer {
     }
 
     let indentParenthesized = false;
+    let printLeadingCommentsAfterNode = false;
     if (
       !shouldPrintParens &&
       this._noLineTerminator &&
@@ -802,8 +822,14 @@ class Printer {
           loc &&
           loc.start.line > this._buf.getCurrentLine()))
     ) {
-      shouldPrintParens = true;
-      indentParenthesized = true;
+      if (canBeParenthesized(node)) {
+        shouldPrintParens = true;
+        indentParenthesized = true;
+      } else {
+        // The class body in Flow's `class A implements B<T> {}` can neither
+        // follow a line terminator nor be wrapped in parentheses
+        printLeadingCommentsAfterNode = true;
+      }
     }
 
     let oldNoLineTerminatorAfterNode;
@@ -836,12 +862,20 @@ class Printer {
       this._noLineTerminatorAfterNode = null;
     }
 
-    this._printLeadingComments(node, parent);
+    if (!printLeadingCommentsAfterNode) {
+      this._printLeadingComments(node, parent);
+    }
 
     this.exactSource(
       nodeId === __node("Program") || nodeId === __node("File") ? null : loc,
       printMethod.bind(this, node, parent),
     );
+
+    if (printLeadingCommentsAfterNode && node.leadingComments) {
+      // Flow's `(x): boolean %checks => x`: no line terminator before `=>`
+      if (noLineTerminatorAfter) this._noLineTerminator = true;
+      this._printComments(COMMENT_TYPE.TRAILING, node.leadingComments, node);
+    }
 
     if (shouldPrintParens) {
       this._printTrailingComments(node, parent);

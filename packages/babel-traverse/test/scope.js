@@ -93,6 +93,26 @@ describe("scope", () => {
       });
     });
 
+    describe("catch parameter expression", function () {
+      it("should not have visibility of declarations inside catch body", () => {
+        expect(
+          getPath(`var a = "outside"; try {} catch ([b = a]) { let a; }`)
+            .get("body.1.handler.param.elements.0")
+            .scope.getBinding("a").path.node.init.value,
+        ).toBe("outside");
+      });
+      it("should have visibility on parameter bindings", () => {
+        const handler = getPath(
+          `var a = "outside"; try {} catch ([a, b = a]) {}`,
+        ).get("body.1.handler");
+        const binding = handler.get("param.elements.1").scope.getBinding("a");
+        expect(binding.path).toBe(handler);
+        expect(binding.referencePaths.map(p => p.node)).toEqual([
+          handler.node.param.elements[1].right,
+        ]);
+      });
+    });
+
     describe("import declaration", () => {
       it.each([
         [
@@ -438,6 +458,24 @@ describe("scope", () => {
       expect(
         getPath("var a = 1; var a = 2;").scope.getBinding("a").constant,
       ).toBe(false);
+    });
+
+    it("import bindings constantness", function () {
+      const isConstant = code =>
+        getPath(code, {
+          sourceType: "module",
+          plugins: ["sourcePhaseImports", "deferredImportEvaluation"],
+        }).scope.getBinding("a").constant;
+
+      // Live bindings, that the exporting module might reassign
+      expect(isConstant(`import a from "x";`)).toBe(false);
+      expect(isConstant(`import { a } from "x";`)).toBe(false);
+      expect(isConstant(`import { b as a } from "x";`)).toBe(false);
+
+      // They always refer to the same object
+      expect(isConstant(`import * as a from "x";`)).toBe(true);
+      expect(isConstant(`import defer * as a from "x";`)).toBe(true);
+      expect(isConstant(`import source a from "x";`)).toBe(true);
     });
 
     it("variable constantness in loops", () => {

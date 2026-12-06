@@ -19,8 +19,14 @@ const ErrorCodeRegExp = new RegExp(ErrorCodes.join("|"));
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// tsc only runs the `.ts` and `.tsx` files as tests.
+const TestFilenameRegExp = /\.tsx?$/;
+
 function* loadTests(dir) {
-  const names = fs.readdirSync(dir).map(name => [name, path.join(dir, name)]);
+  const names = fs
+    .readdirSync(dir)
+    .filter(name => TestFilenameRegExp.test(name))
+    .map(name => [name, path.join(dir, name)]);
 
   for (const [name, filename] of names) {
     const encoding = getEncoding(filename);
@@ -32,12 +38,20 @@ function* loadTests(dir) {
   }
 }
 
-const TSTestsPath = path.join(dirname, "../../../build/typescript/tests");
+const TSTestDataPath = path.join(
+  dirname,
+  "../../../build/typescript/tsc/testdata"
+);
+const TSBaselinePath = path.join(
+  TSTestDataPath,
+  "baselines/reference/compiler"
+);
+
+const TSBaselineFilenames = fs.readdirSync(TSBaselinePath);
 
 function generateTSBaselineErrorMap() {
   const errorMap = new Map();
-  const baselineDir = path.join(TSTestsPath, "baselines/reference");
-  for (const filename of fs.readdirSync(baselineDir)) {
+  for (const filename of TSBaselineFilenames) {
     if (filename.endsWith(".errors.txt")) {
       const testBasenameWithoutOptions = filename
         .slice(0, -".errors.txt".length)
@@ -50,6 +64,28 @@ function generateTSBaselineErrorMap() {
 
 const TSBaselineErrorMap = generateTSBaselineErrorMap();
 
+// The basenames of the tests that have at least one baseline, such as
+// `name.types` or `name(target=es2015).errors.txt`.
+function generateTSBaselineTestBasenames() {
+  const basenames = new Set();
+  for (const filename of TSBaselineFilenames) {
+    for (const match of filename.matchAll(/[.(]/g)) {
+      basenames.add(filename.slice(0, match.index));
+    }
+  }
+  return basenames;
+}
+
+const TSBaselineTestBasenames = generateTSBaselineTestBasenames();
+
+// tsc does not run the tests whose compiler options it no longer supports, such as
+// `@alwaysStrict: false` or `@module: system`, so they do not have any baseline.
+function hasBaseline(testName) {
+  return TSBaselineTestBasenames.has(
+    path.basename(testName, path.extname(testName))
+  );
+}
+
 // Check if the baseline errors contain the codes that should also be thrown from babel-parser
 function baselineContainsParserErrorCodes(testName) {
   const testBasename = path.basename(testName, path.extname(testName));
@@ -58,28 +94,23 @@ function baselineContainsParserErrorCodes(testName) {
   }
   return ErrorCodeRegExp.test(
     fs.readFileSync(
-      path.join(
-        TSTestsPath,
-        "baselines/reference",
-        TSBaselineErrorMap.get(testBasename)
-      ),
+      path.join(TSBaselinePath, TSBaselineErrorMap.get(testBasename)),
       "utf8"
     )
   );
 }
 
-const IgnoreRegExp = /@noTypesAndSymbols|ts-ignore|\n#!/;
+const IgnoreRegExp = /ts-ignore|\n#!/;
 
 const runner = new TestRunner({
-  testDir: path.join(TSTestsPath, "./cases/compiler"),
+  testDir: path.join(TSTestDataPath, "tests/cases/compiler"),
   allowlist: path.join(dirname, "allowlist.md"),
   logInterval: 50,
   shouldUpdate: process.argv.includes("--update-allowlist"),
 
   *getTests() {
     for (const test of loadTests(this.testDir)) {
-      if (IgnoreRegExp.test(test.contents)) {
-        yield { id: test.name, expectedError: false, contents: "" };
+      if (IgnoreRegExp.test(test.contents) || !hasBaseline(test.name)) {
         continue;
       }
 
@@ -97,12 +128,16 @@ const runner = new TestRunner({
   },
 });
 
-const AlwaysStrictRegExp = /^\/\/\s*@alwaysStrict:\s*true/m;
+// tsc can also compile other files with a content mapper, they are not JS or TS sources.
+const SourceFilenameRegExp = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+// `.d.ts`, `.d.mts`, `.d.cts`, and `.ts` files whose basename contains `.d.`,
+// such as `.d.css.ts` and `.d.module.css.ts`. See `GetDeclarationFileExtension` in
+// tsc/internal/tspath/extension.go.
+const DeclarationFilenameRegExp = /\.d\.(?:[cm]?ts|[^/]*\.ts)$/;
 const jsxPragmaRegExp = /^\/\/\s*@jsx:\s*\S+/m;
 
 function toFiles(contents, name) {
   const rawContents = contents;
-  const strictMode = AlwaysStrictRegExp.test(rawContents) || void 0;
   const isJSX = jsxPragmaRegExp.test(rawContents);
   return splitTwoslashCodeInfoFiles(rawContents, "default", `${name}/`)
     .map(([filename, lines]) => [
@@ -111,7 +146,7 @@ function toFiles(contents, name) {
     ])
     .filter(
       ([sourceFilename, contents]) =>
-        !/\.(?:css|json|md)$/.test(sourceFilename) &&
+        SourceFilenameRegExp.test(sourceFilename) &&
         // Some test cases deliberately include non-JS content to assert that they are not
         // read by tsc due to an error thrown before.
         !/^\s*(?:This file is not|Nor is this one|content not parsed|not read)/m.test(
@@ -123,14 +158,16 @@ function toFiles(contents, name) {
       contents,
       sourceFilename,
       sourceType: "unambiguous",
-      strictMode,
+      // tsc always parses in strict mode
+      strictMode: true,
       plugins: [
         /\.[cm]?tsx?$/.test(sourceFilename) && [
           "typescript",
-          { dts: sourceFilename.endsWith(".d.ts") },
+          { dts: DeclarationFilenameRegExp.test(sourceFilename) },
         ],
         "decorators-legacy", // For TS parameter decorator
         "decoratorAutoAccessors",
+        "deferredImportEvaluation",
         (isJSX || /\.[tj]sx$/.test(sourceFilename)) && "jsx",
       ].filter(plugin => !!plugin),
     }));

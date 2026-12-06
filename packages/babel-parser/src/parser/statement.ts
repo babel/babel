@@ -119,7 +119,12 @@ export default abstract class StatementParser extends ExpressionParser {
   ): N.Program {
     program.sourceType = sourceType;
     program.interpreter = this.parseInterpreterDirective();
+    const oldStrict = this.state.strict;
     this.parseBlockBody(program, true, true, end);
+    if (!oldStrict) {
+      this.setStrict(false);
+    }
+    this.next();
     if (this.inModule) {
       if (
         !(this.optionFlags & OptionFlags.AllowUndeclaredExports) &&
@@ -328,11 +333,12 @@ export default abstract class StatementParser extends ExpressionParser {
     );
   }
 
-  allowsUsing(): boolean {
-    return (
-      (this.scope.inModule || !this.scope.inTopLevel) &&
-      !this.scope.inBareCaseStatement
-    );
+  recordUsingIfAllowed(): boolean {
+    if (this.scope.inTopLevel) {
+      this.sawUnambiguousESM = true;
+      return this.scope.inModule;
+    }
+    return !this.scope.inBareCaseStatement;
   }
 
   // https://tc39.es/ecma262/#prod-ModuleItem
@@ -474,11 +480,11 @@ export default abstract class StatementParser extends ExpressionParser {
       case tt._await:
         // [+Await] await [no LineTerminator here] using [no LineTerminator here] BindingList[+Using]
         if (this.isAwaitUsing()) {
-          if (!this.allowsUsing()) {
+          if (!this.recordUsingIfAllowed()) {
             this.raise(Errors.UnexpectedUsingDeclaration, node);
           } else if (!allowDeclaration) {
             this.raise(Errors.UnexpectedLexicalDeclaration, node);
-          } else if (!this.recordAwaitIfAllowed()) {
+          } else if (!this.recordAwaitIfAllowed(/* unambiguous */ true)) {
             this.raise(Errors.AwaitUsingNotInAsyncContext, node);
           }
           this.next(); // eat 'await'
@@ -493,7 +499,7 @@ export default abstract class StatementParser extends ExpressionParser {
         ) {
           break;
         }
-        if (!this.allowsUsing()) {
+        if (!this.recordUsingIfAllowed()) {
           this.raise(Errors.UnexpectedUsingDeclaration, this.state.startLoc);
         } else if (!allowDeclaration) {
           this.raise(Errors.UnexpectedLexicalDeclaration, this.state.startLoc);
@@ -832,7 +838,10 @@ export default abstract class StatementParser extends ExpressionParser {
 
     let awaitAt = null;
 
-    if (this.isContextual(tt._await) && this.recordAwaitIfAllowed()) {
+    if (
+      this.isContextual(tt._await) &&
+      this.recordAwaitIfAllowed(/* unambiguous */ true)
+    ) {
       awaitAt = this.state.startLoc;
       this.next();
     }
@@ -860,7 +869,7 @@ export default abstract class StatementParser extends ExpressionParser {
         let kind;
         if (startsWithAwaitUsing) {
           kind = "await using";
-          if (!this.recordAwaitIfAllowed()) {
+          if (!this.recordAwaitIfAllowed(/* unambiguous */ true)) {
             this.raise(Errors.AwaitUsingNotInAsyncContext, this.state.startLoc);
           }
           this.next(); // eat 'await'
@@ -1093,7 +1102,7 @@ export default abstract class StatementParser extends ExpressionParser {
       }
 
       // Parse the catch clause's body.
-      clause.body = this.parseBlock(false, false);
+      clause.body = this.parseBlock(false);
 
       this.scope.exit();
       node.handler = this.finishNode(clause, "CatchClause");
@@ -1221,31 +1230,20 @@ export default abstract class StatementParser extends ExpressionParser {
     return this.finishNode(node, "ExpressionStatement");
   }
 
-  // Parse a semicolon-enclosed block of statements, handling `"use
-  // strict"` declarations when `allowDirectives` is true (used for
-  // function bodies).
+  // Parse a semicolon-enclosed block of statements. Function bodies, which
+  // may contain directives, are parsed by `parseFunctionBody`.
 
   parseBlock(
     this: Parser,
-    allowDirectives: boolean = false,
     createNewLexicalScope: boolean = true,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
   ): N.BlockStatement {
     const node = this.startNode<N.BlockStatement>();
-    if (allowDirectives) {
-      this.state.strictErrors.clear();
-    }
     this.expect(tt.braceL);
     if (createNewLexicalScope) {
       this.scope.enter(ScopeFlag.OTHER);
     }
-    this.parseBlockBody(
-      node,
-      allowDirectives,
-      false,
-      tt.braceR,
-      afterBlockParse,
-    );
+    this.parseBlockBody(node, false, false, tt.braceR);
+    this.next(); // eat `}`
     if (createNewLexicalScope) {
       this.scope.exit();
     }
@@ -1266,21 +1264,23 @@ export default abstract class StatementParser extends ExpressionParser {
     allowDirectives: boolean | undefined | null,
     topLevel: boolean,
     end: TokenType,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-  ): void {
+  ): boolean {
     const body: N.BlockStatementLike["body"] = (node.body = []);
     const directives: N.BlockStatementLike["directives"] = (node.directives =
       []);
-    this.parseBlockOrModuleBlockBody(
+    return this.parseBlockOrModuleBlockBody(
       body,
       allowDirectives ? directives : undefined,
       topLevel,
       end,
-      afterBlockParse,
     );
   }
 
   // Undefined directives means that directives are not allowed.
+  // Parses the statements up to, but not including, `end`, and returns whether
+  // a "use strict" directive was found. A "use strict" directive enables strict
+  // mode, so the caller must restore the previous strictness before eating
+  // `end`, so that the next token is tokenized in the enclosing mode.
   // https://tc39.es/ecma262/#prod-Block
   // https://tc39.es/ecma262/#prod-ModuleBody
   parseBlockOrModuleBlockBody(
@@ -1289,9 +1289,7 @@ export default abstract class StatementParser extends ExpressionParser {
     directives: N.Directive[] | undefined | null,
     topLevel: boolean,
     end: TokenType,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-  ): void {
-    const oldStrict = this.state.strict;
+  ): boolean {
     let hasStrictModeDirective = false;
     let parsedNonDirective = false;
 
@@ -1322,13 +1320,7 @@ export default abstract class StatementParser extends ExpressionParser {
       body.push(stmt);
     }
 
-    afterBlockParse?.call(this, hasStrictModeDirective);
-
-    if (!oldStrict) {
-      this.setStrict(false);
-    }
-
-    this.next();
+    return hasStrictModeDirective;
   }
 
   // Parse a regular `for` loop. The disambiguation code in
@@ -2016,6 +2008,7 @@ export default abstract class StatementParser extends ExpressionParser {
     this.prodParam.enter(ParamKind.PARAM);
     const body: N.Statement[] = (member.body = []);
     this.parseBlockOrModuleBlockBody(body, undefined, false, tt.braceR);
+    this.next(); // eat `}`
     this.prodParam.exit();
     this.scope.exit();
     this.state.labels = oldLabels;
@@ -2221,6 +2214,7 @@ export default abstract class StatementParser extends ExpressionParser {
   ): void {
     if (this.eat(tt._extends)) {
       this.state.canStartArrow = false;
+      this.classHeritageStart = this.state.start;
       node.superClass = this.parseExprSubscripts();
     } else {
       node.superClass = null;

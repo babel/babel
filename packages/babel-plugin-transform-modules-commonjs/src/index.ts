@@ -185,15 +185,31 @@ export default declare((api, options: Options) => {
         this: PluginPass,
         path: NodePath<t.CallExpression | t.ImportExpression>,
       ) {
-        if (!this.file.has("@babel/plugin-proposal-dynamic-import")) return;
-        if (path.isCallExpression() && !t.isImport(path.node.callee)) return;
+        let wrapNamespace: ((ns: t.Expression) => t.Expression) | null = null;
+        if (
+          path.isImportExpression() &&
+          (path.node.phase != null || path.node.sync)
+        ) {
+          // `import.source()`, `import.defer()` and `import.sync()` can't be
+          // compiled to a regular dynamic import, unless a hook (such as the
+          // one defined by @babel/plugin-proposal-import-defer) handles them.
+          // In that case they are compiled regardless of whether regular
+          // dynamic imports are.
+          wrapNamespace = makeInvokers(this.file).getDynamicImportWrapper(
+            path.node,
+          );
+          if (!wrapNamespace) return;
+        } else {
+          if (!this.file.has("@babel/plugin-proposal-dynamic-import")) return;
+          if (path.isCallExpression() && !t.isImport(path.node.callee)) return;
+        }
 
         let { scope } = path;
         do {
           scope.rename("require");
         } while ((scope = scope.parent!));
 
-        transformDynamicImport(path, importInterop, this.file);
+        transformDynamicImport(path, importInterop, this.file, wrapNamespace);
       },
 
       Program: {
@@ -230,7 +246,28 @@ export default declare((api, options: Options) => {
               allowTopLevelThis,
               importInterop,
               wrapReference: hooks.wrapReference,
-              getWrapperPayload: hooks.getWrapperPayload,
+              getWrapperPayload: (source, metadata, importNodes) => {
+                const payload = hooks.getWrapperPayload(
+                  source,
+                  metadata,
+                  importNodes,
+                );
+                if (payload == null) {
+                  // Deferred imports are implemented by a wrapper around the
+                  // module, provided by the import defer plugin.
+                  const deferred = importNodes.find(
+                    node =>
+                      t.isImportDeclaration(node) && node.phase === "defer",
+                  );
+                  if (deferred) {
+                    throw this.file.buildCodeFrameError(
+                      deferred,
+                      "Transforming `import defer * as ns from '...'` requires `@babel/plugin-proposal-import-defer`.",
+                    );
+                  }
+                }
+                return payload;
+              },
               esNamespaceOnly:
                 typeof state.filename === "string" &&
                 state.filename.endsWith(".mjs")
@@ -258,7 +295,7 @@ export default declare((api, options: Options) => {
                 wrapInterop(path, loadExpr, metadata.interop) || loadExpr;
 
               if (metadata.wrap) {
-                const res = hooks.buildRequireWrapper!(
+                const res = hooks.buildRequireWrapper(
                   metadata.name,
                   init,
                   metadata.wrap,

@@ -195,8 +195,11 @@ export function privateNameVisitorFactory<S, V>(
       const visiblePrivateNames = new Map(privateNamesMap);
       const redeclared = [];
       for (const prop of body) {
-        if (!prop.isPrivate()) continue;
-        const { name } = prop.node.key.id;
+        // `accessor #x` also declares a private name
+        if (!prop.isPrivate() && !prop.isClassAccessorProperty()) continue;
+        const { key } = prop.node;
+        if (!t.isPrivateName(key)) continue;
+        const { name } = key.id;
         visiblePrivateNames.delete(name);
         redeclared.push(name);
       }
@@ -1151,6 +1154,15 @@ type ReplaceThisState = {
 
 type ReplaceInnerBindingReferenceState = ReplaceThisState;
 
+// `new.target` is `undefined` in field initializers and static blocks, which
+// are moved out of the class body or into the constructor.
+function replaceNewTarget(path: NodePath<t.MetaProperty>) {
+  const { node } = path;
+  if (node.meta.name === "new" && node.property.name === "target") {
+    path.replaceWith(t.buildUndefinedNode());
+  }
+}
+
 const thisContextVisitor = visitors.environmentVisitor<ReplaceThisState>({
   Identifier(path, state) {
     if (state.argumentsPath && path.node.name === "arguments") {
@@ -1171,14 +1183,11 @@ const thisContextVisitor = visitors.environmentVisitor<ReplaceThisState>({
     state.needsClassRef = true;
     path.replaceWith(t.cloneNode(state.thisRef));
   },
-  MetaProperty(path) {
-    const { node } = path;
-    // if there are `new.target` in static field
-    // we should replace it with `undefined`
-    if (node.meta.name === "new" && node.property.name === "target") {
-      path.replaceWith(t.buildUndefinedNode());
-    }
-  },
+  MetaProperty: replaceNewTarget,
+});
+
+const newTargetVisitor = visitors.environmentVisitor({
+  MetaProperty: replaceNewTarget,
 });
 
 const innerReferencesVisitor: Visitor<ReplaceInnerBindingReferenceState> = {
@@ -1361,6 +1370,8 @@ export function buildFieldsInitNodes(
         classRefFlags |= ClassRefFlag.ForInnerBinding;
       }
     }
+
+    if (isInstance && isField) prop.traverse(newTargetVisitor);
 
     lastInstanceNodeReturnsThis = false;
 

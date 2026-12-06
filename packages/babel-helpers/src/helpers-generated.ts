@@ -171,10 +171,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 1078, gzip size: 433
+  // size: 1410, gzip size: 557
   asyncIterator: helper(
     "7.15.9",
-    'function _asyncIterator(r){var n,t,o,e=2;for("undefined"!=typeof Symbol&&(t=Symbol.asyncIterator,o=Symbol.iterator);e--;){if(t&&null!=(n=r[t]))return n.call(r);if(o&&null!=(n=r[o]))return new AsyncFromSyncIterator(n.call(r));t="@@asyncIterator",o="@@iterator"}throw new TypeError("Object is not async iterable")}function AsyncFromSyncIterator(r){function AsyncFromSyncIteratorContinuation(r){if(Object(r)!==r)return Promise.reject(new TypeError(r+" is not an object."));var n=r.done;return Promise.resolve(r.value).then(function(r){return{value:r,done:n}})}return AsyncFromSyncIterator=function(r){this.s=r,this.n=r.next},AsyncFromSyncIterator.prototype={s:null,n:null,next:function(){return AsyncFromSyncIteratorContinuation(this.n.apply(this.s,arguments))},return:function(r){var n=this.s.return;return void 0===n?Promise.resolve({value:r,done:!0}):AsyncFromSyncIteratorContinuation(n.apply(this.s,arguments))},throw:function(r){var n=this.s.throw;return void 0===n?Promise.reject(r):AsyncFromSyncIteratorContinuation(n.apply(this.s,arguments))}},new AsyncFromSyncIterator(r)}',
+    'function _asyncIterator(r){var t,n,o,e=2;for("undefined"!=typeof Symbol&&(n=Symbol.asyncIterator,o=Symbol.iterator);e--;){if(n&&null!=(t=r[n]))return t.call(r);if(o&&null!=(t=r[o]))return new AsyncFromSyncIterator(t.call(r));n="@@asyncIterator",o="@@iterator"}throw new TypeError("Object is not async iterable")}function AsyncFromSyncIterator(r){function AsyncFromSyncIteratorContinuation(r,t){if(Object(r)!==r)return Promise.reject(new TypeError(r+" is not an object."));var n,o=r.done,e=r.value;try{n=Promise.resolve(e)}catch(r){if(t&&!o)try{closeSyncIterator(t)}catch(r){}return Promise.reject(r)}return n.then(function(r){return{value:r,done:o}},t&&!o?function(r){try{closeSyncIterator(t)}catch(r){}throw r}:void 0)}function closeSyncIterator(r){var t=r.return;null!=t&&t.call(r)}return AsyncFromSyncIterator=function(r){this.s=r,this.n=r.next},AsyncFromSyncIterator.prototype={s:null,n:null,next:function(){return AsyncFromSyncIteratorContinuation(this.n.apply(this.s,arguments),this.s)},return:function(r){var t=this.s.return;return void 0===t?Promise.resolve({value:r,done:!0}):AsyncFromSyncIteratorContinuation(t.apply(this.s,arguments))},throw:function(){var r=this.s,t=r.throw;return void 0===t?new Promise(function(t,n){closeSyncIterator(r),n(new TypeError("The iterator does not provide a \'throw\' method"))}):AsyncFromSyncIteratorContinuation(t.apply(r,arguments),r)}},new AsyncFromSyncIterator(r)}',
     {
       globals: ["Symbol", "TypeError", "Object", "Promise"],
       locals: {
@@ -182,9 +182,9 @@ const helpers: Record<string, Helper> = {
         AsyncFromSyncIterator: [
           "body.1.id",
           "body.0.body.body.1.body.body.1.consequent.argument.callee",
-          "body.1.body.body.1.argument.expressions.1.left.object",
-          "body.1.body.body.1.argument.expressions.2.callee",
-          "body.1.body.body.1.argument.expressions.0.left",
+          "body.1.body.body.2.argument.expressions.1.left.object",
+          "body.1.body.body.2.argument.expressions.2.callee",
+          "body.1.body.body.2.argument.expressions.0.left",
         ],
       },
       exportBindingAssignments: [],
@@ -717,10 +717,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 395, gzip size: 235
+  // size: 431, gzip size: 262
   importDeferProxy: helper(
     "7.23.0",
-    "function _importDeferProxy(e){var t;function r(){return!1}function n(r){return function(n,o,f){return r(t||(t=e()),o,f)}}return new Proxy({__proto__:null},{defineProperty:r,deleteProperty:r,get:n(Reflect.get),getOwnPropertyDescriptor:n(Reflect.getOwnPropertyDescriptor),isExtensible:r,has:n(Reflect.has),ownKeys:n(Reflect.ownKeys),preventExtensions:function(){return!0},set:r,setPrototypeOf:r})}",
+    'function _importDeferProxy(e){var t;function r(){return!1}function n(r){return function(n,o,f){return r("then"===o||o&&"string"!=typeof o?n:t||(t=e()),o,f)}}return new Proxy({__proto__:null},{defineProperty:r,deleteProperty:r,get:n(Reflect.get),getOwnPropertyDescriptor:n(Reflect.getOwnPropertyDescriptor),isExtensible:r,has:n(Reflect.has),ownKeys:n(Reflect.ownKeys),preventExtensions:function(){return!0},set:r,setPrototypeOf:r})}',
     {
       globals: ["Proxy", "Reflect"],
       locals: { _importDeferProxy: ["body.0.id"] },
@@ -1261,10 +1261,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 178, gzip size: 166
+  // size: 187, gzip size: 173
   setFunctionName: helper(
     "7.23.6",
-    'function setFunctionName(e,t,n){"symbol"==typeof t&&(t=(t=t.description)?"["+t+"]":"");try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+" "+t:t})}catch(e){}return e}',
+    'function setFunctionName(e,t,n){"symbol"==typeof t&&(t=void 0!==(t=t.description)?"["+t+"]":"");try{Object.defineProperty(e,"name",{configurable:!0,value:n?n+" "+t:t})}catch(e){}return e}',
     {
       globals: ["Object"],
       locals: { setFunctionName: ["body.0.id"] },
@@ -1457,24 +1457,24 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 60, gzip size: 73
+  // size: 73, gzip size: 91
   toConsumableArray: helper(
     "7.0.0-beta.0",
-    "function _toConsumableArray(a){return r(a)||o(a)||t(a)||e()}",
+    "function _toConsumableArray(t){var m=o(t);return m===t?r(t):m||a(t)||e()}",
     {
       globals: [],
       locals: { _toConsumableArray: ["body.0.id"] },
       exportBindingAssignments: [],
       exportName: "_toConsumableArray",
       dependencies: {
-        arrayWithoutHoles: [
-          "body.0.body.body.0.argument.left.left.left.callee",
-        ],
-        iterableToArray: ["body.0.body.body.0.argument.left.left.right.callee"],
+        arrayLikeToArray: ["body.0.body.body.1.argument.consequent.callee"],
+        iterableToArray: ["body.0.body.body.0.declarations.0.init.callee"],
         unsupportedIterableToArray: [
-          "body.0.body.body.0.argument.left.right.callee",
+          "body.0.body.body.1.argument.alternate.left.right.callee",
         ],
-        nonIterableSpread: ["body.0.body.body.0.argument.right.callee"],
+        nonIterableSpread: [
+          "body.0.body.body.1.argument.alternate.right.callee",
+        ],
       },
       internal: false,
     },

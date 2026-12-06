@@ -20,6 +20,15 @@ function expectError(run) {
     // Remove absolute URLs
     stack = replaceAll(stack, process.cwd().replace(/\\/g, "/"), "<CWD>");
     stack = stack.replace(/file:\/\/\/?<CWD>/g, "<CWD>");
+    // The bottom synchronous frame depends on how Node.js drained the microtask
+    // queue that resumed the test runner: it is `processTicksAndRejections`
+    // only when a `process.nextTick` callback was pending at that moment (e.g.
+    // a child process spawned by a previous test file in the same worker has
+    // just exited), so it is not stable.
+    stack = stack.replace(
+      /\n\s*at (?:process\.)?processTicksAndRejections \((?:node:)?internal\/process\/task_queues[^\n]+/g,
+      "",
+    );
     // Remove jest-related stack frames.
     // The `at async Promise.all` frame comes from inside jest-light-runner and is only
     // visible when using --run-in-band, comes from inside jest but doesn't have an
@@ -108,9 +117,7 @@ describe("@babel/core errors", function () {
           at require (... internal node frames ...)
           at Module.parseSync (<BABEL_CORE_LIB_SOME_FILE>:_:_)
           at <CWD>/packages/babel-core/test/errors-stacks.js:_:_
-          at expectError (<CWD>/packages/babel-core/test/errors-stacks.js:_:_)
-          at <CWD>/packages/babel-core/test/errors-stacks.js:_:_
-          at ... internal jest frames ..."
+          at expectError (<CWD>/packages/babel-core/test/errors-stacks.js:_:_)"
     `);
   });
 
@@ -125,11 +132,7 @@ describe("@babel/core errors", function () {
           at g (<CWD>/packages/babel-core/test/fixtures/errors/error-config-file-more-frames/babel.config.js:_:_)
           at Object.<anonymous> (<CWD>/packages/babel-core/test/fixtures/errors/error-config-file-more-frames/babel.config.js:_:_)
           at require (... internal node frames ...)
-          at Module.parseSync (<BABEL_CORE_LIB_SOME_FILE>:_:_)
-          at <CWD>/packages/babel-core/test/errors-stacks.js:_:_
-          at expectError (<CWD>/packages/babel-core/test/errors-stacks.js:_:_)
-          at <CWD>/packages/babel-core/test/errors-stacks.js:_:_
-          at ... internal jest frames ..."
+          at Module.parseSync (<BABEL_CORE_LIB_SOME_FILE>:_:_)"
     `);
   });
 
@@ -258,7 +261,7 @@ describe("@babel/core errors", function () {
             at next (<anonymous>)
             at loadPrivatePartialConfig (<BABEL_CORE_LIB_SOME_FILE>:_:_)
             at next (<anonymous>)
-            at loadFullConfig (<BABEL_CORE_LIB_SOME_FILE>:_:_)
+            at loadFullConfigImpl (<BABEL_CORE_LIB_SOME_FILE>:_:_)
             at next (<anonymous>)
             at parse (<BABEL_CORE_LIB_SOME_FILE>:_:_)
             at next (<anonymous>)
@@ -266,7 +269,7 @@ describe("@babel/core errors", function () {
             at next (<anonymous>)
             at evaluateSync (<CWD>/node_modules/gensync/index.js:_:_)
             at sync (<CWD>/node_modules/gensync/index.js:_:_)
-            at stopHiding - secret - don't use this - v1 (<BABEL_CORE_LIB_SOME_FILE>:_:_)
+            at stopHiding - secret - don't use this - v1 [as sync] (<BABEL_CORE_LIB_SOME_FILE>:_:_)
             at Module.parseSync (<BABEL_CORE_LIB_SOME_FILE>:_:_)
             at <CWD>/packages/babel-core/test/errors-stacks.js:_:_
             at expectError (<CWD>/packages/babel-core/test/errors-stacks.js:_:_)

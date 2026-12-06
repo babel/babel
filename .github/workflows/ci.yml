@@ -18,9 +18,11 @@ jobs:
     name: Prepare Cache
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - &checkout
+        name: Checkout code
         uses: actions/checkout@v7
-      - name: Use Node.js latest
+      - &setup-node
+        name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -39,14 +41,8 @@ jobs:
     needs: prepare-yarn-cache
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: 'Check for unmet constraints (fix w/ "yarn constraints --fix")'
         run: |
           yarn constraints
@@ -71,14 +67,8 @@ jobs:
     # env:
     #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Build babel artifacts
         run: |
           make -j build-standalone-ci
@@ -86,6 +76,8 @@ jobs:
           BABEL_ENV: test-legacy
           BABEL_9_BREAKING: false
           STRIP_BABEL_VERSION_FLAG: true
+          # Type checking is done by the "Lint" jobs
+          TSCHECK_EMIT_ONLY: true
       - name: Build Makefile.js
         run: |
           node ./scripts/pack-script.ts
@@ -117,18 +109,13 @@ jobs:
   build-windows:
     name: Build Babel Artifacts on Windows
     runs-on: windows-latest
+    timeout-minutes: 30
     # Yarn PnP does not support native ESM yet (https://github.com/yarnpkg/berry/issues/638)
     # env:
     #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Build babel artifacts
         shell: bash
         run: |
@@ -137,6 +124,8 @@ jobs:
           BABEL_ENV: test-legacy
           BABEL_9_BREAKING: false
           STRIP_BABEL_VERSION_FLAG: true
+          # Type checking is done by the "Lint" jobs
+          TSCHECK_EMIT_ONLY: true
       - name: Ensure cwd does not contain uncommitted changes
         run: |
           node ./scripts/assert-dir-git-clean.ts build
@@ -144,15 +133,10 @@ jobs:
   prepublish-windows:
     name: Prepublish on Windows
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - name: Prepublish
@@ -164,14 +148,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -182,6 +160,9 @@ jobs:
       - name: Ensure cwd does not contain uncommitted changes
         run: |
           node ./scripts/assert-dir-git-clean.ts "lint-ci check-compat-data"
+      # Uses the .d.ts files bundled by lint-ci
+      - name: Check type declarations with engines.typescript in package.json
+        run: node ./scripts/check-dts-min-typescript.ts
       - name: Compile agentic workflows
         env:
           GH_TOKEN: ${{ github.token }}
@@ -205,14 +186,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: |
           yarn install
@@ -236,24 +211,15 @@ jobs:
     name: Test on Node.js ${{matrix.node-version}}
     needs: build
     runs-on: ubuntu-latest
-    # Unreleased Node.js versions are tested, but their failures do not fail the CI
-    continue-on-error: ${{ matrix.allow-failure == true }}
+    # Alpha Node.js versions are tested, but their failures do not fail the CI
+    continue-on-error: ${{ contains(matrix.node-version, 'alpha') }}
     strategy:
       fail-fast: false
       matrix:
-        node-version: [24, 22]
-        include:
-          - node-version: "^27.0.0-alpha"
-            allow-failure: true
+        node-version: [24, 22, ">=27.0.0-alpha <27.0.0"]
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest # Run yarn on latest node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node # Run yarn on latest node
       - name: Install
         run: |
           yarn install
@@ -265,10 +231,10 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       - name: Ensure that @babel/node's list of node flags is up to date
+        if: ${{ !contains(matrix.node-version, 'alpha') }}
         run: |
           node ./packages/babel-node/scripts/list-node-flags.js
       - name: Test on node.js ${{ matrix.node-version }}
-        # Todo(Babel 8): Jest execution path is hardcoded because Yarn 2 does not support node 6
         run: |
           node ./node_modules/.bin/jest --ci
         env:
@@ -283,15 +249,10 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -310,14 +271,8 @@ jobs:
     # env:
     #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Build babel artifacts
         run: |
           make -j build-standalone-ci
@@ -325,6 +280,8 @@ jobs:
           BABEL_ENV: test-legacy
           BABEL_9_BREAKING: true
           STRIP_BABEL_VERSION_FLAG: true
+          # Type checking is done by the "Lint" jobs
+          TSCHECK_EMIT_ONLY: true
       - uses: actions/upload-artifact@v7
         with:
           name: babel9-artifact
@@ -343,14 +300,8 @@ jobs:
     needs: build-babel9
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -367,14 +318,8 @@ jobs:
     needs: build-babel9
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: |
           yarn install
@@ -402,15 +347,10 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -427,14 +367,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -454,14 +388,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       # See https://github.com/babel/babel/pull/12906
       - name: Support self-references on old Node.js
         run: |
@@ -506,8 +434,7 @@ jobs:
       matrix:
         eslint-version: [9]
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - *checkout
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
@@ -530,8 +457,7 @@ jobs:
     outputs:
       test262-commit: ${{ steps.test262-commit.outputs.sha1 }}
     steps:
-      - name: Checkout Babel
-        uses: actions/checkout@v7
+      - *checkout
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
@@ -552,7 +478,7 @@ jobs:
         run: |
           cd babel-test262-runner
           npm ci
-          node lib/prepare-chunks 8 > ~/test262-chunks.json
+          node lib/prepare-chunks 2 > ~/test262-chunks.json
         env:
           TEST262_PATH: ../build/test262
       - name: Upload chunks artifact
@@ -566,12 +492,11 @@ jobs:
     name: test262
     strategy:
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+        chunk: [0, 1]
     runs-on: ubuntu-latest
     needs: [build, test262-prepare]
     steps:
-      - name: Checkout Babel
-        uses: actions/checkout@v7
+      - *checkout
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
@@ -640,23 +565,9 @@ jobs:
         with: { name: test262-result-0 }
       - uses: actions/download-artifact@v8
         with: { name: test262-result-1 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-2 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-3 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-4 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-5 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-6 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-7 }
       - name: Merge chunk results
         run: |
-          cat test262-0.tap test262-1.tap test262-2.tap test262-3.tap \
-              test262-4.tap test262-5.tap test262-6.tap test262-7.tap \
-            | npx tap-merge > test262.tap
+          cat test262-0.tap test262-1.tap | npx tap-merge > test262.tap
       - name: Create artifact with report results
         uses: actions/upload-artifact@v7
         with:
@@ -708,14 +619,8 @@ jobs:
     needs: yarn-validate
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - name: Ensure npm packages exist
@@ -725,22 +630,21 @@ jobs:
     name: Publint
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - *checkout
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: "yarn"
       - name: Build
-        # Linting is done by the "Lint" job
-        run: make prepublish-no-lint
+        # Linting is done by the "Lint" job, and the tests by "Prepublish on Windows"
+        run: make prepublish-no-test
       - name: Publint
         run: node ./scripts/publint.ts
 
   codspeed:
-    name: Codspeed (${{ matrix.mode }})
-    runs-on: ${{ matrix.runs-on }}
+    name: Codspeed (${{ matrix.mode }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+    runs-on: ubuntu-26.04-arm
     permissions:
       contents: read # required for actions/checkout
       id-token: write # required for OIDC authentication with CodSpeed
@@ -753,27 +657,24 @@ jobs:
         include:
           # Valgrind runs all threads of a process on one core, so run one
           # process per suite and fixture, as many at a time as there are
-          # cores.
+          # cores, split across two jobs.
           - mode: simulation
-            runs-on: ubuntu-26.04-arm-8c
+            shard: 1/2
+            parallel: "$(nproc)"
+            args: ""
+          - mode: simulation
+            shard: 2/2
             parallel: "$(nproc)"
             args: ""
           # Cases too slow for simulation mode. Walltime measures elapsed
-          # time, so the cases run one at a time. 48 samples per case make
-          # this job take about as long as the simulation one.
+          # time, so the cases run one at a time. 40 samples per case make
+          # this job take about as long as the simulation ones.
           - mode: walltime
-            runs-on: ubuntu-26.04-arm
             parallel: "1"
             args: "--iterations=40"
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-      - name: Use Node.js latest
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - name: Build
@@ -787,7 +688,7 @@ jobs:
       # Valgrind in simulation mode.
       - name: List benchmark cases
         run: |
-          node ./benchmark/index.mjs --list=${{ matrix.mode }} > benchmark-cases.txt
+          node ./benchmark/index.mjs --list=${{ matrix.mode }} ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }} > benchmark-cases.txt
           cat benchmark-cases.txt
       - name: Run benchmarks
         uses: CodSpeedHQ/action@v5

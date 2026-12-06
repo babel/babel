@@ -71,11 +71,7 @@ import { createExportedTokens } from "./statement.ts";
 
 export default abstract class ExpressionParser extends LValParser {
   // Forward-declaration: defined in statement.js
-  abstract parseBlock(
-    allowDirectives?: boolean,
-    createNewLexicalScope?: boolean,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-  ): N.BlockStatement;
+  abstract parseBlock(createNewLexicalScope?: boolean): N.BlockStatement;
   abstract parseClass(
     node: N.Class,
     isStatement: boolean,
@@ -94,8 +90,7 @@ export default abstract class ExpressionParser extends LValParser {
     directives: N.Directive[] | null | undefined,
     topLevel: boolean,
     end: TokenType,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-  ): void;
+  ): boolean;
   abstract parseProgram(
     program: N.Program,
     end: TokenType,
@@ -1359,6 +1354,7 @@ export default abstract class ExpressionParser extends LValParser {
         if (tokenIsIdentifier(type)) {
           if (
             this.isContextual(tt._module) &&
+            this.state.start !== this.classHeritageStart &&
             this.lookaheadInLineCharCode() === charCodes.leftCurlyBrace
           ) {
             return this.parseModuleExpression();
@@ -1952,7 +1948,9 @@ export default abstract class ExpressionParser extends LValParser {
 
   parseNewOrNewTarget(this: Parser): N.NewExpression | N.MetaProperty {
     const node = this.startNode<N.NewExpression | N.MetaProperty>();
+    const isClassHeritageStart = this.state.start === this.classHeritageStart;
     this.next();
+    if (isClassHeritageStart) this.classHeritageStart = this.state.start;
     if (this.match(tt.dot)) {
       // https://tc39.es/ecma262/#prod-NewTarget
       const meta = this.createIdentifier(
@@ -2632,53 +2630,70 @@ export default abstract class ExpressionParser extends LValParser {
       this.prodParam.enter(
         this.prodParam.currentFlags() | ParamKind.PARAM_RETURN,
       );
-      node.body = this.parseBlock(
-        true,
-        false,
-        // Strict mode function checks after we parse the statements in the function body.
-        (hasStrictModeDirective: boolean) => {
-          const nonSimple = !this.isSimpleParamList(node.params);
+      if (this.match(tt.braceL)) {
+        const body = this.startNode<N.BlockStatement>();
+        this.state.strictErrors.clear();
+        this.next(); // eat `{`
+        const hasStrictModeDirective = this.parseBlockBody(
+          body,
+          true,
+          false,
+          tt.braceR,
+        );
 
-          if (hasStrictModeDirective && nonSimple) {
-            // This logic is here to align the error location with the ESTree plugin.
-            this.raise(
-              Errors.IllegalLanguageModeDirective,
-              // @ts-expect-error kind may not index node
-              (node.kind === "method" || node.kind === "constructor") &&
-                // @ts-expect-error key may not index node
-                !!node.key
-                ? this.optionFlags & OptionFlags.Locations
-                  ? // @ts-expect-error node.key has been guarded
-                    node.key.loc.end
-                  : // @ts-expect-error node.key has been guarded
-                    node.key
-                : node,
-            );
-          }
+        // Strict mode function checks after we parse the statements in the
+        // function body, while the body's strictness is still in effect.
+        const nonSimple = !this.isSimpleParamList(node.params);
 
-          const strictModeChanged = !oldStrict && this.state.strict;
+        if (hasStrictModeDirective && nonSimple) {
+          // This logic is here to align the error location with the ESTree plugin.
+          this.raise(
+            Errors.IllegalLanguageModeDirective,
+            // @ts-expect-error kind may not index node
+            (node.kind === "method" || node.kind === "constructor") &&
+              // @ts-expect-error key may not index node
+              !!node.key
+              ? this.optionFlags & OptionFlags.Locations
+                ? // @ts-expect-error node.key has been guarded
+                  node.key.loc.end
+                : // @ts-expect-error node.key has been guarded
+                  node.key
+              : node,
+          );
+        }
 
-          // Add the params to varDeclaredNames to ensure that an error is thrown
-          // if a let/const declaration in the function clashes with one of the params.
-          this.checkParams(
-            node,
-            !this.state.strict && !allowExpression && !isMethod && !nonSimple,
-            allowExpression,
+        const strictModeChanged = !oldStrict && this.state.strict;
+
+        // Add the params to varDeclaredNames to ensure that an error is thrown
+        // if a let/const declaration in the function clashes with one of the params.
+        this.checkParams(
+          node,
+          !this.state.strict && !allowExpression && !isMethod && !nonSimple,
+          allowExpression,
+          strictModeChanged,
+        );
+
+        // Ensure the function name isn't a forbidden identifier in strict mode, e.g. 'eval'
+        // @ts-expect-error id is not defined on ArrowFunctionExpression
+        if (node.id) {
+          this.checkStrictBindReservedWord(
+            // @ts-expect-error id is not defined on ArrowFunctionExpression
+            node.id,
+            BindingFlag.TYPE_OUTSIDE,
             strictModeChanged,
           );
+        }
 
-          // Ensure the function name isn't a forbidden identifier in strict mode, e.g. 'eval'
-          // @ts-expect-error id is not defined on ArrowFunctionExpression
-          if (node.id) {
-            this.checkStrictBindReservedWord(
-              // @ts-expect-error id is not defined on ArrowFunctionExpression
-              node.id,
-              BindingFlag.TYPE_OUTSIDE,
-              strictModeChanged,
-            );
-          }
-        },
-      );
+        if (!oldStrict) {
+          this.setStrict(false);
+        }
+        this.next(); // eat `}`
+        node.body = this.finishNode(body, "BlockStatement");
+      } else {
+        // Let plugins parse a body that is not a block (e.g. a placeholder),
+        // or report the missing `{`.
+        node.body = this.parseBlock(false);
+      }
       this.prodParam.exit();
       this.state.labels = oldLabels;
     }
@@ -2961,11 +2976,18 @@ export default abstract class ExpressionParser extends LValParser {
 
   // Returns whether `await` is allowed or not in this context, and if it is
   // keeps track of it to determine whether a module uses top-level await.
-  recordAwaitIfAllowed(): boolean {
+  recordAwaitIfAllowed(unambiguous = false): boolean {
     const isAwaitAllowed = this.prodParam.hasAwait;
 
-    if (isAwaitAllowed && !this.scope.inFunction) {
+    if (isAwaitAllowed && this.prodParam.allowsTopLevelAwait) {
       this.state.hasTopLevelAwait = true;
+      // In `for await` and `await using`, `await` can only be a keyword.
+      if (
+        unambiguous &&
+        !(this.optionFlags & OptionFlags.AllowAwaitOutsideFunction)
+      ) {
+        this.sawUnambiguousESM = true;
+      }
     }
 
     return isAwaitAllowed;
@@ -2991,7 +3013,7 @@ export default abstract class ExpressionParser extends LValParser {
     }
 
     if (
-      !this.scope.inFunction &&
+      this.prodParam.allowsTopLevelAwait &&
       !(this.optionFlags & OptionFlags.AllowAwaitOutsideFunction)
     ) {
       if (this.isAmbiguousPrefixOrIdentifier()) {
@@ -3209,9 +3231,12 @@ export default abstract class ExpressionParser extends LValParser {
     const revertScopes = this.initializeScopes(/** inModule */ true);
     this.enterInitialScopes();
 
+    // A module block has its own source type regardless of the enclosing file.
+    const outerSawUnambiguousESM = this.sawUnambiguousESM;
     try {
       node.body = this.parseProgram(program, tt.braceR, "module");
     } finally {
+      this.sawUnambiguousESM = outerSawUnambiguousESM;
       revertScopes();
     }
     return this.finishNode<N.ModuleExpression>(node, "ModuleExpression");

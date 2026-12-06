@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-proposal-text-modules",
-  "version": "8.1.1",
+  "version": "8.1.5",
   "description": "Transform text modules imports (`import '...' with { type: 'text' }`) to work in browsers and Node.js.",
   "repository": {
     "type": "git",

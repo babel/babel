@@ -46,6 +46,7 @@ console.log(
   Repository: babel
   Workflow filename: release.yml
   Environment name: npm
+  Permissions: stage publish only (not publish)
 They can also run locally the following command:
   node scripts/ensure-packages-exist.ts`
 );
@@ -109,7 +110,7 @@ for (const failure of failures) {
 
   console.log(`Setting up OIDC publishing for ${failure.name}...`);
   execSync(
-    `npm trust github ${failure.name} --file release.yml --repository babel/babel --environment npm --allow-publish --yes`,
+    `npm trust github ${failure.name} --file release.yml --repository babel/babel --environment npm --allow-stage-publish --yes`,
     { stdio: "inherit" }
   );
 

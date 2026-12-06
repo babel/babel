@@ -1,5 +1,5 @@
 import { template, types as t } from "@babel/core";
-import type { NodePath, Visitor, Scope } from "@babel/core";
+import type { NodePath, PluginPass, Visitor, Scope } from "@babel/core";
 
 interface LoopBodyBindingsState {
   blockScoped: Scope.Binding[];
@@ -16,9 +16,20 @@ const collectLoopBodyBindingsVisitor: Visitor<LoopBodyBindingsState> = {
     const init = path.get("init");
     if (!init.isVariableDeclaration() || init.node.kind === "var") return;
 
+    // explicit-resource-management lowers `for (using x = a; ...) body` to
+    // `{ using x = a; for (; ...) body }` when it reaches the inner loop,
+    // after this enclosing loop has been analyzed. `x` then becomes a
+    // binding of the enclosing loop body, so collect it now.
+    const isUsing =
+      init.node.kind === "using" || init.node.kind === "await using";
+
     for (const name of Object.keys(init.getBindingIdentifiers())) {
       const binding = path.scope.getOwnBinding(name);
       if (!binding) continue;
+      if (isUsing) {
+        state.blockScoped.push(binding);
+        continue;
+      }
       const capturedInHeadClosure = [
         ...binding.referencePaths,
         ...binding.constantViolations,
@@ -292,12 +303,14 @@ interface CompletionsAndVarsState {
 
   vars: NodePath<t.VariableDeclaration>[];
   loopNode: t.Loop;
+  hasTryFinally: boolean;
 }
 
 export function wrapLoopBody(
   loopPath: NodePath<t.Loop>,
   captured: string[],
   updatedBindingsUsages: Map<string, NodePath<t.Identifier>[]>,
+  pluginPass: PluginPass,
 ) {
   const loopNode = loopPath.node;
   const state: CompletionsAndVarsState = {
@@ -308,10 +321,11 @@ export function wrapLoopBody(
     labellessContinueTargets: 0,
     vars: [],
     loopNode,
+    hasTryFinally: false,
   };
   loopPath.traverse(
     {
-      Function(path) {
+      FunctionParent(path) {
         path.skip();
       },
       LabeledStatement: {
@@ -364,6 +378,11 @@ export function wrapLoopBody(
       ReturnStatement(path, state) {
         state.returns.push(path);
       },
+      TryStatement(path, state) {
+        if (path.node.finalizer) {
+          state.hasTryFinally = true;
+        }
+      },
       VariableDeclaration(path, state) {
         if (path.parent === state.loopNode && isVarInLoopHead(path)) return;
         if (path.node.kind === "var") state.vars.push(path);
@@ -393,17 +412,40 @@ export function wrapLoopBody(
 
   const id = loopPath.scope.generateUid("loop");
   const fn = t.functionExpression(null, closureParams, t.blockStatement([]));
+  let init: t.Expression = fn;
   let call: t.Expression = t.callExpression(t.identifier(id), callArgs);
 
   const fnParent = loopPath.findParent(p => p.isFunctionParent());
+  let wrappedAsyncGenerators: WeakSet<t.Node> | undefined;
+  let isWrappedAsyncGenerator = false;
   if (fnParent) {
-    // @ts-expect-error: async and generator are not on t.FunctionParent, here we provide default values for static blocks.
-    const { async = false, generator = false } =
-      fnParent.node as t.FunctionParent;
-    fn.async = async;
-    fn.generator = generator;
-    if (generator) call = t.yieldExpression(call, true);
-    else if (async) call = t.awaitExpression(call);
+    wrappedAsyncGenerators = pluginPass.file.get(
+      "@babel/plugin-transform-async-generator-functions/wrapped_async_generators",
+    );
+    if (
+      state.hasTryFinally &&
+      fnParent.isFunction() &&
+      fnParent.node.generator &&
+      wrappedAsyncGenerators?.has(fnParent.node.body)
+    ) {
+      isWrappedAsyncGenerator = true;
+      fn.generator = true;
+      init = t.callExpression(pluginPass.addHelper("wrapAsyncGenerator"), [fn]);
+      call = t.yieldExpression(
+        t.callExpression(pluginPass.addHelper("asyncGeneratorDelegate"), [
+          call,
+        ]),
+        true,
+      );
+    } else {
+      // @ts-expect-error: async and generator are not on t.FunctionParent, here we provide default values for static blocks.
+      const { async = false, generator = false } =
+        fnParent.node as t.FunctionParent;
+      fn.async = async;
+      fn.generator = generator;
+      if (generator) call = t.yieldExpression(call, true);
+      else if (async) call = t.awaitExpression(call);
+    }
   }
 
   const updaterNode =
@@ -420,7 +462,9 @@ export function wrapLoopBody(
   // must not assume that loopPath still represents the loop.
   // TODO: Consider using a function declaration
   const [varPath] = loopPath.insertBefore(
-    t.variableDeclaration("var", [t.variableDeclarator(t.identifier(id), fn)]),
+    t.variableDeclaration("var", [
+      t.variableDeclarator(t.identifier(id), init),
+    ]),
   );
 
   const bodyStmts: t.Statement[] = [];
@@ -564,6 +608,9 @@ export function wrapLoopBody(
   const loopBlockBody = t.toBlock(loopNode.body);
   loopNode.body = t.blockStatement(bodyStmts);
   fn.body = loopBlockBody;
+  if (isWrappedAsyncGenerator) {
+    wrappedAsyncGenerators!.add(loopBlockBody);
+  }
   if (updaterNode) loopBlockBody.body.push(updaterNode);
 
   return varPath;

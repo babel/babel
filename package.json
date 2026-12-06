@@ -1,6 +1,6 @@
 {
   "name": "babel",
-  "version": "8.1.2",
+  "version": "8.1.5",
   "private": true,
   "type": "module",
   "scripts": {
@@ -49,7 +49,7 @@
     "@types/shelljs": "^0.10.0",
     "@yarnpkg/types": "^4.0.0",
     "babel-plugin-transform-charcodes": "^0.2.1",
-    "c8": "^11.0.0",
+    "c8": "^12.0.0",
     "charcodes": "catalog:dev",
     "core-js": "catalog:",
     "eslint": "catalog:dev",
@@ -72,12 +72,11 @@
     "json5": "^2.2.3",
     "knip": "^6.35.1",
     "lint-staged": "^17.0.0",
-    "mergeiterator": "^1.4.4",
     "p-limit": "^7.2.0",
     "pkg-pr-new": "^0.0.54",
     "prettier": "^3.9.5",
     "publint": "^0.3.17",
-    "rollup": "^4.18.0",
+    "rollup": "^4.68.8",
     "rollup-plugin-dts": "patch:rollup-plugin-dts@npm%3A6.1.0#~/.yarn/patches/rollup-plugin-dts-npm-6.1.0-6d41e665a7.patch",
     "rollup-plugin-polyfill-node": "^0.13.0",
     "shelljs": "^0.10.0",
@@ -97,7 +96,7 @@
   ],
   "resolutions": {
     "browserslist": "4.28.7",
-    "caniuse-lite": "1.0.30001800",
+    "caniuse-lite": "1.0.30001828",
     "core-js-compat": "3.49.0",
     "electron-to-chromium": "1.5.385",
     "@types/babel__core": "link:./nope",
@@ -110,6 +109,7 @@
     "@codspeed/core@npm:^6.1.1": "patch:@codspeed/core@npm%3A6.1.1#~/.yarn/patches/@codspeed-core-npm-6.1.1-b785452183.patch"
   },
   "engines": {
+    "typescript": ">=5.0",
     "yarn": ">=1.4.0"
   },
   "lint-staged": {

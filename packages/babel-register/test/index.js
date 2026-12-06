@@ -25,7 +25,7 @@ function cleanCache() {
 }
 
 function resetCache() {
-  process.env.BABEL_CACHE_PATH = null;
+  delete process.env.BABEL_CACHE_PATH;
 }
 
 describe("@babel/register", function () {

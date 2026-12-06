@@ -1,6 +1,6 @@
 FLOW_COMMIT = ce660230358806c4d210ad24c170b02f5395bfce
-TEST262_COMMIT = 2e58f87d8350ad51224617a041c6e041d52f8444
-TYPESCRIPT_COMMIT = 2dfdbbabae955186f821925c629a37d8df76bab2
+TEST262_COMMIT = 44cb9212bee64bec2775f53af2c988662818eb66
+TYPESCRIPT_COMMIT = 23091b541b898c22c9695f72b417bdb631261c37
 
 SOURCES = packages codemods eslint
 
@@ -40,15 +40,12 @@ bundle-babel-parser-dts:
 build-flow-typings:
 	$(MAKEJS) build-flow-typings
 
-# For TypeScript older than 3.7
-build-typescript-legacy-typings:
-	$(MAKEJS) build-typescript-legacy-typings
-
 build-standalone:
 	$(MAKEJS) build-standalone
 
-build-standalone-ci: build-no-bundle-ci
-	$(MAKEJS) build-standalone
+build-standalone-ci: bootstrap-only
+	$(YARN) gulp build-dev-standalone
+	$(MAKE) build-flow-typings
 
 prepublish-build-standalone:
 	$(MAKEJS) prepublish-build-standalone
@@ -135,10 +132,8 @@ clean-all:
 
 
 build-no-bundle-ci: bootstrap-only
-	$(MAKE) bundle-babel-parser-dts
 	$(YARN) gulp build-dev
 	$(MAKE) build-flow-typings
-	$(MAKE) build-dist
 
 # Does not work on Windows; use "$(YARN) jest" instead
 test-only:
@@ -200,12 +195,3 @@ new-version-checklist:
 new-version:
 	$(MAKEJS) new-version
 
-publish-test:
-ifneq ("$(I_AM_USING_VERDACCIO)", "I_AM_SURE")
-	echo "You probably don't know what you are doing"
-	exit 1
-endif
-	$(YARN) release-tool version $(VERSION) --all --yes --tag-version-prefix="version-e2e-test-"
-	$(MAKE) prepublish-no-test
-	YARN_NPM_PUBLISH_REGISTRY=http://localhost:4873 $(YARN) release-tool publish --yes --tag-version-prefix="version-e2e-test-"
-	$(MAKE) clean

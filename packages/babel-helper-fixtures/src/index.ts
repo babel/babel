@@ -49,6 +49,7 @@ export interface Test {
 
 export interface TaskOptions extends InputOptions {
   BABEL_8_BREAKING?: boolean;
+  BABEL_9_BREAKING?: boolean;
   DO_NOT_SET_SOURCE_TYPE?: boolean;
   SKIP_ON_PUBLISH?: boolean;
   externalHelpers?: boolean;
@@ -206,6 +207,9 @@ function pushTask(
 
   const shouldIgnore =
     taskOpts.BABEL_8_BREAKING === false ||
+    (process.env.BABEL_9_BREAKING
+      ? taskOpts.BABEL_9_BREAKING === false
+      : taskOpts.BABEL_9_BREAKING === true) ||
     (process.env.IS_PUBLISH ? taskOpts.SKIP_ON_PUBLISH : false);
 
   if (shouldIgnore) return;
@@ -269,6 +273,7 @@ function pushTask(
   }
 
   delete taskOpts.BABEL_8_BREAKING;
+  delete taskOpts.BABEL_9_BREAKING;
   delete taskOpts.DO_NOT_SET_SOURCE_TYPE;
   delete taskOpts.SKIP_ON_PUBLISH;
   delete taskOpts.SKIP_babel7plugins_babel8core;

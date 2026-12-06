@@ -164,11 +164,20 @@ target["bootstrap"] = function () {
 };
 
 target["build"] = function () {
-  target["build-no-bundle"]();
-
-  if (process.env.BABEL_COVERAGE !== "true") {
-    target["build-standalone"]();
+  if (process.env.BABEL_COVERAGE === "true") {
+    target["build-no-bundle"]();
+    return;
   }
+
+  target["clean"]();
+  target["clean-lib"]();
+
+  env(
+    () => {
+      yarn(["gulp", "build-dev-standalone"]);
+    },
+    { BABEL_ENV: "development" }
+  );
 };
 
 target["build-standalone"] = function () {
@@ -188,7 +197,6 @@ target["build-bundle"] = function () {
 target["build-no-bundle"] = function () {
   target["clean"]();
   target["clean-lib"]();
-  target["bundle-babel-parser-dts"]();
 
   env(
     () => {
@@ -196,8 +204,6 @@ target["build-no-bundle"] = function () {
     },
     { BABEL_ENV: "development" }
   );
-
-  target["build-dist"]();
 };
 
 target["build-flow-typings"] = function () {
@@ -221,13 +227,16 @@ target["prepublish"] = function () {
 };
 
 // The following variants are only meant for CI jobs that need the publish
-// build: linting the same sources is already done by the "Lint" CI jobs.
+// build: linting and type checking the same sources is already done by the
+// "Lint" CI jobs, so they only emit the declaration files.
 target["prepublish-no-lint"] = function () {
-  prepublish(() => target["test-only"]());
+  env(() => prepublish(() => target["test-only"]()), {
+    TSCHECK_EMIT_ONLY: "true",
+  });
 };
 
 target["prepublish-no-test"] = function () {
-  prepublish(() => {});
+  env(() => prepublish(() => {}), { TSCHECK_EMIT_ONLY: "true" });
 };
 
 function prepublish(check: () => void) {
@@ -302,8 +311,9 @@ target["bundle-babel-parser-dts"] = function () {
 
 target["prepublish-prepare-dts-no-clean"] = function () {
   yarn(["gulp", "bundle-dts"]);
-  target["build-typescript-legacy-typings"]();
-  yarn(["tsc", "-p", "tsconfig.dts-bundles.json"]);
+  if (!process.env.TSCHECK_EMIT_ONLY) {
+    yarn(["tsc", "-p", "tsconfig.dts-bundles.json"]);
+  }
 };
 
 target["watch-perf"] = function () {
@@ -323,7 +333,9 @@ target["watch-perf"] = function () {
 target["tscheck"] = function () {
   target["generate-tsconfig"]();
   node(["scripts/parallel-tsc/tsc.ts", "."]);
-  target["tscheck-helpers"]();
+  if (!process.env.TSCHECK_EMIT_ONLY) {
+    target["tscheck-helpers"]();
+  }
 };
 
 target["tscheck-babel-parser"] = function () {
@@ -348,17 +360,6 @@ target["generate-tsconfig"] = function () {
 
 target["generate-type-helpers"] = function () {
   yarn(["gulp", "generate-type-helpers"]);
-};
-
-target["build-typescript-legacy-typings"] = function () {
-  writeFileSync(
-    "packages/babel-types/lib/index-legacy.d.ts",
-    node(
-      ["packages/babel-types/scripts/generators/typescript-legacy.ts"],
-      undefined,
-      false
-    )
-  );
 };
 
 target["clone-license"] = function () {
@@ -581,7 +582,10 @@ target["bootstrap-typescript"] = function () {
   bootstrapParserTests(
     "TYPESCRIPT",
     "https://github.com/microsoft/TypeScript.git",
-    ["tests"]
+    [
+      "tsc/testdata/tests/cases/compiler",
+      "tsc/testdata/baselines/reference/compiler",
+    ]
   );
 };
 

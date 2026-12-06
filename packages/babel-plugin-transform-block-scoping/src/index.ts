@@ -143,7 +143,12 @@ export default declare((api, opts: Options) => {
         }
 
         if (needsBodyWrap) {
-          const varPath = wrapLoopBody(path, captured, updatedBindingsUsages);
+          const varPath = wrapLoopBody(
+            path,
+            captured,
+            updatedBindingsUsages,
+            state,
+          );
 
           if (headPath?.isVariableDeclaration()) {
             // If we wrap the loop body, we transform the var
@@ -164,12 +169,32 @@ export default declare((api, opts: Options) => {
             //  for (let head of x) _loop();
             //
             // which references `head` in a scope where it's not visible.
-            transformBlockScopedVariable(headPath, state, tdzEnabled);
+            //
+            // wrapLoopBody moved the loop body to `_loop` (where captured
+            // head bindings are shadowed by its params), and might have moved
+            // the loop itself. Get fresh paths and bindings, so that TDZ checks
+            // are not injected based on stale references.
+            let loopPath = varPath.getSibling(
+              (varPath.key as number) + 1,
+            ) as NodePath;
+            while (loopPath.isLabeledStatement()) {
+              loopPath = loopPath.get("body");
+            }
+            loopPath.scope.crawl();
+            transformBlockScopedVariable(
+              loopPath.get(
+                isForStatement ? "init" : "left",
+              ) as NodePath<t.VariableDeclaration>,
+              state,
+              tdzEnabled,
+            );
           }
 
-          (
-            varPath.get("declarations.0.init") as NodePath<t.FunctionExpression>
-          ).unwrapFunctionEnvironment();
+          const initPath = varPath.get("declarations.0.init");
+          const fnPath = initPath.isCallExpression()
+            ? (initPath.get("arguments.0") as NodePath<t.FunctionExpression>)
+            : (initPath as NodePath<t.FunctionExpression>);
+          fnPath.unwrapFunctionEnvironment();
         }
       },
 

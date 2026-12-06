@@ -21,7 +21,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          # "yarn release-tool version" looks for the latest tags in the
+          # commit history, but it doesn't need the old trees and blobs.
           fetch-depth: 0
+          filter: tree:0
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
@@ -47,6 +50,7 @@ jobs:
       matrix:
         project:
           - babel
+          - babel-old-version
           - create-react-app
           # - vue-cli
           # - react-native
@@ -72,16 +76,16 @@ jobs:
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
         run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
-      - name: Use yarn1 cache
-        uses: actions/cache@v6
-        id: yarn1-cache # use this to check for `cache-hit` (`steps.yarn-cache.outputs.cache-hit != 'true'`)
+      - name: Restore yarn1 cache
+        uses: actions/cache/restore@v6
+        id: yarn1-cache
         with:
           path: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
           key: ${{ runner.os }}-yarn1-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
           restore-keys: ${{ runner.os }}-yarn1-e2e-${{ matrix.project }}-
-      - name: Use yarn cache
-        uses: actions/cache@v6
-        id: yarn-cache # use this to check for `cache-hit` (`steps.yarn-cache.outputs.cache-hit != 'true'`)
+      - name: Restore yarn cache
+        uses: actions/cache/restore@v6
+        id: yarn-cache
         with:
           path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
           key: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
@@ -98,3 +102,17 @@ jobs:
         run: tar -C /tmp -xf /tmp/verdaccio-workspace.tar
       - name: Test
         run: ./scripts/integration-tests/e2e-${{ matrix.project }}.sh
+      # The tests leave new yarn.lock files in scripts/integration-tests/tmp, so
+      # reuse the key computed by the restore step instead of hashing them again.
+      - name: Save yarn1 cache
+        if: github.event_name == 'push' && steps.yarn1-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
+          key: ${{ steps.yarn1-cache.outputs.cache-primary-key }}
+      - name: Save yarn cache
+        if: github.event_name == 'push' && steps.yarn-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
+          key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
