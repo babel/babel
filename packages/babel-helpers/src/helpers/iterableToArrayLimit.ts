@@ -45,10 +45,13 @@ export default function _iterableToArrayLimit<T>(arr: Iterable<T>, i: number) {
     iteratorError = err;
   } finally {
     try {
-      if (!iteratorNormalCompletion && iterator["return"] != null) {
-        _return = iterator["return"]();
-        // eslint-disable-next-line no-unsafe-finally
-        if (Object(_return) !== _return) return;
+      if (!iteratorNormalCompletion) {
+        var returnMethod = iterator["return"];
+        if (returnMethod != null) {
+          _return = Function.prototype.call.call(returnMethod, iterator);
+          // eslint-disable-next-line no-unsafe-finally
+          if (Object(_return) !== _return) return;
+        }
       }
     } finally {
       // eslint-disable-next-line no-unsafe-finally
