@@ -16,6 +16,7 @@ jobs:
   repl-comment:
     name: Create or update REPL comment
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # The REPL script polls CircleCI for up to 10 minutes.
     if: |
       github.repository == 'babel/babel' &&
       github.event.workflow_run.event == 'pull_request'
@@ -27,5 +28,5 @@ jobs:
         with:
           github-token: ${{ secrets.BOT_TOKEN }}
           script: |
-            const { default: repl } = await import('${{ github.workspace }}/scripts/actions/repl.ts');
+            const { default: repl } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/actions/repl.ts`);
             await repl(github, context);

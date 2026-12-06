@@ -21,6 +21,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # "yarn release-tool version" looks for the latest tags in the
           # commit history, but it doesn't need the old trees and blobs.
           fetch-depth: 0
@@ -62,9 +63,13 @@ jobs:
     steps:
       - name: Get yarn1 cache directory path
         id: yarn1-cache-dir-path
-        run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
+        run: |
+          dir=$(yarn cache dir)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       # Pin node to 22 for create-react-app project.
       # The create-react-app e2e breaking test throws
       # http fetch GET https://localhost:4873/zwitch/-/zwitch-1.0.5.tgz attempt 3 failed with ERR_SSL_WRONG_VERSION_NUMBER
@@ -75,7 +80,9 @@ jobs:
           node-version: ${{ matrix.project == 'create-react-app' && '22' || '26' }}
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
-        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
+        run: |
+          dir=$(yarn config get cacheFolder)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Restore yarn1 cache
         uses: actions/cache/restore@v6
         id: yarn1-cache
@@ -91,9 +98,11 @@ jobs:
           key: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
           restore-keys: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-
       - name: Clean babel cache
+        env:
+          YARN1_CACHE_DIR: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
+          YARN_CACHE_DIR: ${{ steps.yarn-cache-dir-path.outputs.dir }}
         run: |
-          rm -rf ${{ steps.yarn1-cache-dir-path.outputs.dir }}/*babel*
-          rm -rf ${{ steps.yarn-cache-dir-path.outputs.dir }}/*babel*
+          rm -rf -- "${YARN1_CACHE_DIR:?}"/*babel* "${YARN_CACHE_DIR:?}"/*babel*
       - uses: actions/download-artifact@v8
         with:
           name: verdaccio-workspace

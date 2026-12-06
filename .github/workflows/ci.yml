@@ -21,6 +21,8 @@ jobs:
       - &checkout
         name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - &setup-node
         name: Use Node.js latest
         uses: actions/setup-node@v7
@@ -456,6 +458,7 @@ jobs:
     if: github.repository == 'babel/babel'
     outputs:
       test262-commit: ${{ steps.test262-commit.outputs.sha1 }}
+      runner-commit: ${{ steps.runner.outputs.commit }}
     steps:
       - *checkout
       - name: Use Node.js latest
@@ -464,8 +467,10 @@ jobs:
           node-version: 26
           check-latest: true
       - name: Checkout test runner
+        id: runner
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
           ref: main
@@ -473,7 +478,9 @@ jobs:
         run: make bootstrap-test262
       - name: Get test262 commit
         id: test262-commit
-        run: echo "sha1=$(git -C build/test262 rev-parse HEAD)" >> $GITHUB_OUTPUT
+        run: |
+          sha=$(git -C build/test262 rev-parse HEAD)
+          echo "sha1=$sha" >> "$GITHUB_OUTPUT"
       - name: Prepare test262 chunks
         run: |
           cd babel-test262-runner
@@ -510,9 +517,10 @@ jobs:
       - name: Checkout test runner
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
-          ref: main
+          ref: ${{ needs.test262-prepare.outputs.runner-commit }}
       - name: Install test runner
         run: |
           cd babel-test262-runner
@@ -560,29 +568,41 @@ jobs:
     name: test262 - Analyze results
     runs-on: ubuntu-latest
     needs: [test262-prepare, test262]
+    permissions:
+      actions: read # to download the previous run's results
+      contents: read
     steps:
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-0 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-1 }
-      - name: Merge chunk results
-        run: |
-          cat test262-0.tap test262-1.tap | npx tap-merge > test262.tap
-      - name: Create artifact with report results
-        uses: actions/upload-artifact@v7
-        with:
-          name: test262-result
-          path: test262.tap
       - name: Checkout test runner
         uses: actions/checkout@v7
         with:
           repository: babel/babel-test262-runner
           path: babel-test262-runner
-          ref: main
-      - name: Download previous results
+          ref: ${{ needs.test262-prepare.outputs.runner-commit }}
+          persist-credentials: false
+      - name: Install test runner
+        working-directory: babel-test262-runner
+        run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: test262-result-0
+          path: ${{ runner.temp }}/test262-result-0
+      - uses: actions/download-artifact@v8
+        with:
+          name: test262-result-1
+          path: ${{ runner.temp }}/test262-result-1
+      - name: Merge chunk results
+        shell: bash
         run: |
-          cd babel-test262-runner
-          npm ci
+          cat "$RUNNER_TEMP/test262-result-0/test262-0.tap" "$RUNNER_TEMP/test262-result-1/test262-1.tap" \
+            | babel-test262-runner/node_modules/.bin/tap-merge > test262.tap
+      - name: Create artifact with report results
+        uses: actions/upload-artifact@v7
+        with:
+          name: test262-result
+          path: test262.tap
+      - name: Download previous results
+        working-directory: babel-test262-runner
+        run: |
           node lib/download-main-artifact/index.mjs ~/test262-main.tap
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
