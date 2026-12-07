@@ -545,7 +545,7 @@ defineType("TSEnumMember", {
 defineType("TSModuleDeclaration", {
   aliases: ["Statement", "Declaration"],
   visitor: ["id", "attributes", "body"],
-  builder: ["id", "body"],
+  builder: ["id", "body", "attributes"],
   fields: {
     kind: {
       validate: assertOneOf("global", "namespace", "module"),
