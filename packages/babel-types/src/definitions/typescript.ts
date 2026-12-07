@@ -17,6 +17,7 @@ import {
   functionDeclarationCommon,
   classMethodOrDeclareMethodCommon,
   classMethodOrPropertyUnionShapeCommon,
+  importAttributes,
 } from "./core.ts";
 import is from "../validators/is.ts";
 
@@ -571,7 +572,7 @@ defineType("TSModuleDeclaration", {
         ),
       ),
     },
-    attributes: validateOptionalType("TSTypeLiteral"),
+    ...importAttributes,
     body: validateType("TSModuleBlock"),
   },
 });

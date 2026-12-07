@@ -9,4 +9,4 @@ declare module "*.asset" with {} {}
 
 declare module "*.text" with { type: "text" }
 declare module "*.md"
-  with { type: "md" | "markdown" } {}
+  with { type: "md" } {}

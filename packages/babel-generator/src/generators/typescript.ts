@@ -4,6 +4,7 @@ import * as charCodes from "charcodes";
 import { _functionHead, _param, _parameters } from "./methods.ts";
 import { _classMethodHead } from "./classes.ts";
 import { _printTemplate } from "./template-literals.ts";
+import { _printAttributes } from "./modules.ts";
 import { LAST_CHAR_KINDS } from "../buffer.ts";
 
 export function TSTypeAnnotation(
@@ -649,21 +650,19 @@ export function TSModuleDeclaration(
   const { declare, kind } = node;
 
   if (declare) {
-    this.word("declare");
+    this.word("declare", true);
     this.space();
   }
 
   if (kind !== "global") {
-    this.word(kind);
+    this.word(kind, true);
     this.space();
   }
 
   this.print(node.id);
   if (node.attributes) {
     this.space();
-    this.word("with");
-    this.space();
-    this.print(node.attributes);
+    _printAttributes.call(this, node, false);
   }
   if (!node.body) {
     this.semicolon();

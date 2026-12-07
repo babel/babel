@@ -2172,7 +2172,7 @@ export interface TSModuleDeclaration extends BaseNode {
   type: "TSModuleDeclaration";
   id: TSEntityName | StringLiteral;
   body: TSModuleBlock;
-  attributes?: TSTypeLiteral | null;
+  attributes?: ImportAttribute[] | null;
   declare?: boolean | null;
   kind: "global" | "namespace" | "module";
 }
@@ -3534,7 +3534,8 @@ export interface ParentMaps {
     | DeclareExportDeclaration
     | ExportAllDeclaration
     | ExportNamedDeclaration
-    | ImportDeclaration;
+    | ImportDeclaration
+    | TSModuleDeclaration;
   ImportDeclaration: ParentMaps["BreakStatement"];
   ImportDefaultSpecifier: ImportDeclaration;
   ImportExpression: ParentMaps["ArrayExpression"];
@@ -4322,29 +4323,7 @@ export interface ParentMaps {
     | TSPropertySignature
     | TSTypePredicate;
   TSTypeAssertion: ParentMaps["TSAsExpression"];
-  TSTypeLiteral:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSModuleDeclaration
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSTypeLiteral: ParentMaps["TSAnyKeyword"];
   TSTypeOperator: ParentMaps["TSAnyKeyword"];
   TSTypeParameter: TSInferType | TSTypeParameterDeclaration;
   TSTypeParameterDeclaration:

@@ -365,6 +365,7 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
         // TS 7.1 syntax, it is not supported by ts-eslint yet
         "typescript/module-namespace/declare-module-attributes/input.ts",
         "typescript/module-namespace/declare-module-attributes-comments/input.ts",
+        "typescript/module-namespace/declare-module-attributes-separators/input.ts",
 
         // tsc parses an escaped `in` / `instanceof` after a class field
         // initializer as the binary operator instead of applying ASI

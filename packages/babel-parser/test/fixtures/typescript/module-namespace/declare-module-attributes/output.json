@@ -1,9 +1,9 @@
 {
   "type": "File",
-  "start":0,"end":309,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":12,"column":37,"index":309}},
+  "start":0,"end":296,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":12,"column":24,"index":296}},
   "program": {
     "type": "Program",
-    "start":0,"end":309,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":12,"column":37,"index":309}},
+    "start":0,"end":296,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":12,"column":24,"index":296}},
     "sourceType": "module",
     "interpreter": null,
     "body": [
@@ -20,39 +20,26 @@
           },
           "value": "*.css"
         },
-        "attributes": {
-          "type": "TSTypeLiteral",
-          "start":28,"end":43,"loc":{"start":{"line":1,"column":28,"index":28},"end":{"line":1,"column":43,"index":43}},
-          "members": [
-            {
-              "type": "TSPropertySignature",
-              "start":30,"end":41,"loc":{"start":{"line":1,"column":30,"index":30},"end":{"line":1,"column":41,"index":41}},
-              "key": {
-                "type": "Identifier",
-                "start":30,"end":34,"loc":{"start":{"line":1,"column":30,"index":30},"end":{"line":1,"column":34,"index":34},"identifierName":"type"},
-                "name": "type"
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start":30,"end":41,"loc":{"start":{"line":1,"column":30,"index":30},"end":{"line":1,"column":41,"index":41}},
+            "key": {
+              "type": "Identifier",
+              "start":30,"end":34,"loc":{"start":{"line":1,"column":30,"index":30},"end":{"line":1,"column":34,"index":34},"identifierName":"type"},
+              "name": "type"
+            },
+            "value": {
+              "type": "StringLiteral",
+              "start":36,"end":41,"loc":{"start":{"line":1,"column":36,"index":36},"end":{"line":1,"column":41,"index":41}},
+              "extra": {
+                "rawValue": "css",
+                "raw": "\"css\""
               },
-              "computed": false,
-              "typeAnnotation": {
-                "type": "TSTypeAnnotation",
-                "start":34,"end":41,"loc":{"start":{"line":1,"column":34,"index":34},"end":{"line":1,"column":41,"index":41}},
-                "typeAnnotation": {
-                  "type": "TSLiteralType",
-                  "start":36,"end":41,"loc":{"start":{"line":1,"column":36,"index":36},"end":{"line":1,"column":41,"index":41}},
-                  "literal": {
-                    "type": "StringLiteral",
-                    "start":36,"end":41,"loc":{"start":{"line":1,"column":36,"index":36},"end":{"line":1,"column":41,"index":41}},
-                    "extra": {
-                      "rawValue": "css",
-                      "raw": "\"css\""
-                    },
-                    "value": "css"
-                  }
-                }
-              }
+              "value": "css"
             }
-          ]
-        },
+          }
+        ],
         "body": {
           "type": "TSModuleBlock",
           "start":44,"end":101,"loc":{"start":{"line":1,"column":44,"index":44},"end":{"line":4,"column":1,"index":101}},
@@ -114,70 +101,48 @@
           },
           "value": "*.json"
         },
-        "attributes": {
-          "type": "TSTypeLiteral",
-          "start":132,"end":164,"loc":{"start":{"line":6,"column":29,"index":132},"end":{"line":6,"column":61,"index":164}},
-          "members": [
-            {
-              "type": "TSPropertySignature",
-              "start":134,"end":147,"loc":{"start":{"line":6,"column":31,"index":134},"end":{"line":6,"column":44,"index":147}},
-              "key": {
-                "type": "Identifier",
-                "start":134,"end":138,"loc":{"start":{"line":6,"column":31,"index":134},"end":{"line":6,"column":35,"index":138},"identifierName":"type"},
-                "name": "type"
-              },
-              "computed": false,
-              "typeAnnotation": {
-                "type": "TSTypeAnnotation",
-                "start":138,"end":146,"loc":{"start":{"line":6,"column":35,"index":138},"end":{"line":6,"column":43,"index":146}},
-                "typeAnnotation": {
-                  "type": "TSLiteralType",
-                  "start":140,"end":146,"loc":{"start":{"line":6,"column":37,"index":140},"end":{"line":6,"column":43,"index":146}},
-                  "literal": {
-                    "type": "StringLiteral",
-                    "start":140,"end":146,"loc":{"start":{"line":6,"column":37,"index":140},"end":{"line":6,"column":43,"index":146}},
-                    "extra": {
-                      "rawValue": "json",
-                      "raw": "\"json\""
-                    },
-                    "value": "json"
-                  }
-                }
-              }
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start":134,"end":146,"loc":{"start":{"line":6,"column":31,"index":134},"end":{"line":6,"column":43,"index":146}},
+            "key": {
+              "type": "Identifier",
+              "start":134,"end":138,"loc":{"start":{"line":6,"column":31,"index":134},"end":{"line":6,"column":35,"index":138},"identifierName":"type"},
+              "name": "type"
             },
-            {
-              "type": "TSPropertySignature",
-              "start":148,"end":162,"loc":{"start":{"line":6,"column":45,"index":148},"end":{"line":6,"column":59,"index":162}},
-              "key": {
-                "type": "StringLiteral",
-                "start":148,"end":154,"loc":{"start":{"line":6,"column":45,"index":148},"end":{"line":6,"column":51,"index":154}},
-                "extra": {
-                  "rawValue": "kind",
-                  "raw": "\"kind\""
-                },
-                "value": "kind"
+            "value": {
+              "type": "StringLiteral",
+              "start":140,"end":146,"loc":{"start":{"line":6,"column":37,"index":140},"end":{"line":6,"column":43,"index":146}},
+              "extra": {
+                "rawValue": "json",
+                "raw": "\"json\""
               },
-              "computed": false,
-              "typeAnnotation": {
-                "type": "TSTypeAnnotation",
-                "start":154,"end":162,"loc":{"start":{"line":6,"column":51,"index":154},"end":{"line":6,"column":59,"index":162}},
-                "typeAnnotation": {
-                  "type": "TSLiteralType",
-                  "start":156,"end":162,"loc":{"start":{"line":6,"column":53,"index":156},"end":{"line":6,"column":59,"index":162}},
-                  "literal": {
-                    "type": "StringLiteral",
-                    "start":156,"end":162,"loc":{"start":{"line":6,"column":53,"index":156},"end":{"line":6,"column":59,"index":162}},
-                    "extra": {
-                      "rawValue": "data",
-                      "raw": "\"data\""
-                    },
-                    "value": "data"
-                  }
-                }
-              }
+              "value": "json"
             }
-          ]
-        },
+          },
+          {
+            "type": "ImportAttribute",
+            "start":148,"end":162,"loc":{"start":{"line":6,"column":45,"index":148},"end":{"line":6,"column":59,"index":162}},
+            "key": {
+              "type": "StringLiteral",
+              "start":148,"end":154,"loc":{"start":{"line":6,"column":45,"index":148},"end":{"line":6,"column":51,"index":154}},
+              "extra": {
+                "rawValue": "kind",
+                "raw": "\"kind\""
+              },
+              "value": "kind"
+            },
+            "value": {
+              "type": "StringLiteral",
+              "start":156,"end":162,"loc":{"start":{"line":6,"column":53,"index":156},"end":{"line":6,"column":59,"index":162}},
+              "extra": {
+                "rawValue": "data",
+                "raw": "\"data\""
+              },
+              "value": "data"
+            }
+          }
+        ],
         "declare": true
       },
       {
@@ -193,11 +158,7 @@
           },
           "value": "*.asset"
         },
-        "attributes": {
-          "type": "TSTypeLiteral",
-          "start":197,"end":199,"loc":{"start":{"line":8,"column":30,"index":197},"end":{"line":8,"column":32,"index":199}},
-          "members": []
-        },
+        "attributes": [],
         "body": {
           "type": "TSModuleBlock",
           "start":200,"end":202,"loc":{"start":{"line":8,"column":33,"index":200},"end":{"line":8,"column":35,"index":202}},
@@ -218,44 +179,31 @@
           },
           "value": "*.text"
         },
-        "attributes": {
-          "type": "TSTypeLiteral",
-          "start":233,"end":249,"loc":{"start":{"line":10,"column":29,"index":233},"end":{"line":10,"column":45,"index":249}},
-          "members": [
-            {
-              "type": "TSPropertySignature",
-              "start":235,"end":247,"loc":{"start":{"line":10,"column":31,"index":235},"end":{"line":10,"column":43,"index":247}},
-              "key": {
-                "type": "Identifier",
-                "start":235,"end":239,"loc":{"start":{"line":10,"column":31,"index":235},"end":{"line":10,"column":35,"index":239},"identifierName":"type"},
-                "name": "type"
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start":235,"end":247,"loc":{"start":{"line":10,"column":31,"index":235},"end":{"line":10,"column":43,"index":247}},
+            "key": {
+              "type": "Identifier",
+              "start":235,"end":239,"loc":{"start":{"line":10,"column":31,"index":235},"end":{"line":10,"column":35,"index":239},"identifierName":"type"},
+              "name": "type"
+            },
+            "value": {
+              "type": "StringLiteral",
+              "start":241,"end":247,"loc":{"start":{"line":10,"column":37,"index":241},"end":{"line":10,"column":43,"index":247}},
+              "extra": {
+                "rawValue": "text",
+                "raw": "\"text\""
               },
-              "computed": false,
-              "typeAnnotation": {
-                "type": "TSTypeAnnotation",
-                "start":239,"end":247,"loc":{"start":{"line":10,"column":35,"index":239},"end":{"line":10,"column":43,"index":247}},
-                "typeAnnotation": {
-                  "type": "TSLiteralType",
-                  "start":241,"end":247,"loc":{"start":{"line":10,"column":37,"index":241},"end":{"line":10,"column":43,"index":247}},
-                  "literal": {
-                    "type": "StringLiteral",
-                    "start":241,"end":247,"loc":{"start":{"line":10,"column":37,"index":241},"end":{"line":10,"column":43,"index":247}},
-                    "extra": {
-                      "rawValue": "text",
-                      "raw": "\"text\""
-                    },
-                    "value": "text"
-                  }
-                }
-              }
+              "value": "text"
             }
-          ]
-        },
+          }
+        ],
         "declare": true
       },
       {
         "type": "TSModuleDeclaration",
-        "start":250,"end":309,"loc":{"start":{"line":11,"column":0,"index":250},"end":{"line":12,"column":37,"index":309}},
+        "start":250,"end":296,"loc":{"start":{"line":11,"column":0,"index":250},"end":{"line":12,"column":24,"index":296}},
         "kind": "module",
         "id": {
           "type": "StringLiteral",
@@ -266,61 +214,29 @@
           },
           "value": "*.md"
         },
-        "attributes": {
-          "type": "TSTypeLiteral",
-          "start":279,"end":306,"loc":{"start":{"line":12,"column":7,"index":279},"end":{"line":12,"column":34,"index":306}},
-          "members": [
-            {
-              "type": "TSPropertySignature",
-              "start":281,"end":304,"loc":{"start":{"line":12,"column":9,"index":281},"end":{"line":12,"column":32,"index":304}},
-              "key": {
-                "type": "Identifier",
-                "start":281,"end":285,"loc":{"start":{"line":12,"column":9,"index":281},"end":{"line":12,"column":13,"index":285},"identifierName":"type"},
-                "name": "type"
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start":281,"end":291,"loc":{"start":{"line":12,"column":9,"index":281},"end":{"line":12,"column":19,"index":291}},
+            "key": {
+              "type": "Identifier",
+              "start":281,"end":285,"loc":{"start":{"line":12,"column":9,"index":281},"end":{"line":12,"column":13,"index":285},"identifierName":"type"},
+              "name": "type"
+            },
+            "value": {
+              "type": "StringLiteral",
+              "start":287,"end":291,"loc":{"start":{"line":12,"column":15,"index":287},"end":{"line":12,"column":19,"index":291}},
+              "extra": {
+                "rawValue": "md",
+                "raw": "\"md\""
               },
-              "computed": false,
-              "typeAnnotation": {
-                "type": "TSTypeAnnotation",
-                "start":285,"end":304,"loc":{"start":{"line":12,"column":13,"index":285},"end":{"line":12,"column":32,"index":304}},
-                "typeAnnotation": {
-                  "type": "TSUnionType",
-                  "start":287,"end":304,"loc":{"start":{"line":12,"column":15,"index":287},"end":{"line":12,"column":32,"index":304}},
-                  "types": [
-                    {
-                      "type": "TSLiteralType",
-                      "start":287,"end":291,"loc":{"start":{"line":12,"column":15,"index":287},"end":{"line":12,"column":19,"index":291}},
-                      "literal": {
-                        "type": "StringLiteral",
-                        "start":287,"end":291,"loc":{"start":{"line":12,"column":15,"index":287},"end":{"line":12,"column":19,"index":291}},
-                        "extra": {
-                          "rawValue": "md",
-                          "raw": "\"md\""
-                        },
-                        "value": "md"
-                      }
-                    },
-                    {
-                      "type": "TSLiteralType",
-                      "start":294,"end":304,"loc":{"start":{"line":12,"column":22,"index":294},"end":{"line":12,"column":32,"index":304}},
-                      "literal": {
-                        "type": "StringLiteral",
-                        "start":294,"end":304,"loc":{"start":{"line":12,"column":22,"index":294},"end":{"line":12,"column":32,"index":304}},
-                        "extra": {
-                          "rawValue": "markdown",
-                          "raw": "\"markdown\""
-                        },
-                        "value": "markdown"
-                      }
-                    }
-                  ]
-                }
-              }
+              "value": "md"
             }
-          ]
-        },
+          }
+        ],
         "body": {
           "type": "TSModuleBlock",
-          "start":307,"end":309,"loc":{"start":{"line":12,"column":35,"index":307},"end":{"line":12,"column":37,"index":309}},
+          "start":294,"end":296,"loc":{"start":{"line":12,"column":22,"index":294},"end":{"line":12,"column":24,"index":296}},
           "body": []
         },
         "declare": true
