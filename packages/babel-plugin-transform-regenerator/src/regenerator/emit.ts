@@ -2,10 +2,9 @@
 import assert from "node:assert";
 import * as leap from "./leap.ts";
 import * as meta from "./meta.ts";
-import * as util from "./util.ts";
 
-import type { NodePath, PluginPass, Visitor, Scope } from "@babel/core";
-import { types as t } from "@babel/core";
+import type { NodePath, PluginPass, Scope } from "@babel/core";
+import { types as t, traverse } from "@babel/core";
 
 // From packages/babel-helpers/src/helpers/regenerator.ts
 const enum OperatorType {
@@ -42,24 +41,25 @@ function getDeclError(node: t.Node) {
   );
 }
 
-const catchParamVisitor: Visitor<{
-  getSafeParam: () => t.Identifier;
-  catchParamName: string;
-}> = {
-  Identifier: function (path, state) {
-    if (path.node.name === state.catchParamName && util.isReference(path)) {
-      path.replaceWith(state.getSafeParam());
-    }
+// Finds a `yield` or `await` of the function being compiled, so it does not
+// look into nested functions, except the computed keys of methods.
+const yieldOrAwaitVisitor = traverse.visitors.environmentVisitor<{
+  found: boolean;
+}>({
+  ArrowFunctionExpression(path) {
+    path.skip();
   },
+  "YieldExpression|AwaitExpression"(path, state) {
+    state.found = true;
+    path.stop();
+  },
+});
 
-  Scope: function (path, state) {
-    if (path.scope.hasOwnBinding(state.catchParamName)) {
-      // Don't descend into nested scopes that shadow the catch
-      // parameter with their own declarations.
-      path.skip();
-    }
-  },
-};
+function containsYieldOrAwait(path: NodePath) {
+  const state = { found: false };
+  path.traverse(yieldOrAwaitVisitor, state);
+  return state.found;
+}
 
 export class Emitter {
   nextTempId: number;
@@ -770,22 +770,40 @@ export class Emitter {
 
             self.updateContextPrevLoc(self.mark(catchLoc));
 
-            const bodyPath = path.get(
-              "handler.body",
-            ) as NodePath<t.BlockStatement>;
-            const safeParam = self.makeTempVar();
+            const handlerPath = path.get("handler") as NodePath<t.CatchClause>;
+            const paramPath = handlerPath.get("param");
 
-            this.emitAssign(safeParam, self.contextProperty("v"));
-
-            bodyPath.traverse(catchParamVisitor, {
-              getSafeParam: () => t.cloneNode(safeParam),
-              catchParamName:
-                // @ts-expect-error Assuming `handler.param` is `t.Identifier`
-                handler.param.name,
-            });
+            if (paramPath.node) {
+              if (containsYieldOrAwait(paramPath)) {
+                throw paramPath.buildCodeFrameError(
+                  "`yield` or `await` in a `catch` parameter is not supported by the regenerator transform. " +
+                    "Please add @babel/plugin-transform-destructuring to your Babel config.",
+                );
+              }
+              const handlerScope = handlerPath.scope;
+              const ids = paramPath.getBindingIdentifiers();
+              const names = Object.keys(ids);
+              // @babel/plugin-transform-optional-catch-binding < 8.1.5 adds the
+              // catch parameter without registering it.
+              if (
+                !process.env.BABEL_9_BREAKING &&
+                names.some(
+                  name =>
+                    handlerScope.getOwnBinding(name)?.identifier !== ids[name],
+                )
+              ) {
+                handlerScope.crawl();
+              }
+              // The catch clause becomes part of the function body, so its
+              // bindings become function-level temporaries.
+              for (const name of names) {
+                handlerScope.rename(name, self.makeTempVar().name);
+              }
+              self.emitAssign(paramPath.node, self.contextProperty("v"));
+            }
 
             self.leapManager.withEntry(catchEntry!, function () {
-              self.explodeStatement(bodyPath);
+              self.explodeStatement(handlerPath.get("body"));
             });
           }
 
@@ -944,6 +962,30 @@ export class Emitter {
     return result;
   }
 
+  explodeMemberExpressionReference(
+    path: NodePath<t.MemberExpression>,
+  ): t.MemberExpression {
+    const objectPath = path.get("object");
+    const object =
+      objectPath.isSuper() || objectPath.isThisExpression()
+        ? objectPath.node
+        : this.explodeViaTempVar(
+            null,
+            objectPath as NodePath<t.Expression>,
+            true,
+          );
+
+    const property = path.node.computed
+      ? this.explodeViaTempVar(
+          null,
+          path.get("property") as NodePath<t.Expression>,
+          true,
+        )
+      : path.node.property;
+
+    return t.memberExpression(object, property, path.node.computed);
+  }
+
   explodeExpression(
     path: NodePath<t.Expression>,
     ignoreResult?: boolean,
@@ -982,6 +1024,18 @@ export class Emitter {
 
     switch (path.type) {
       case "MemberExpression":
+        if (
+          path.node.computed &&
+          meta.containsLeap(
+            (path as NodePath<t.MemberExpression>).node.property,
+          )
+        ) {
+          return finish(
+            self.explodeMemberExpressionReference(
+              path as NodePath<t.MemberExpression>,
+            ),
+          );
+        }
         return finish(
           t.memberExpression(
             self.explodeExpression(
@@ -1301,21 +1355,7 @@ export class Emitter {
           ),
         );
 
-      case "AssignmentExpression":
-        if (path.node.operator === "=") {
-          // If this is a simple assignment, the left hand side does not need
-          // to be read before the right hand side is evaluated, so we can
-          // avoid the more complicated logic below.
-          return finish(
-            t.assignmentExpression(
-              path.node.operator,
-              // @ts-expect-error `ArrayPattern` cannot cast to `ArrayExpression`
-              self.explodeExpression(path.get("left")),
-              self.explodeExpression(path.get("right")),
-            ),
-          );
-        }
-
+      case "AssignmentExpression": {
         if (
           path.node.operator === "||=" ||
           path.node.operator === "&&=" ||
@@ -1329,8 +1369,27 @@ export class Emitter {
           );
         }
 
-        // @ts-expect-error `ArrayPattern` cannot cast to `ArrayExpression`
-        const lhs = self.explodeExpression(path.get("left"));
+        const leftPath = path.get("left");
+        const rightPath = path.get("right");
+        const lhs =
+          leftPath.isMemberExpression() && meta.containsLeap(rightPath.node)
+            ? self.explodeMemberExpressionReference(leftPath)
+            : self.explodeExpression(leftPath as NodePath<t.Expression>);
+
+        if (path.node.operator === "=") {
+          // If this is a simple assignment, the left hand side does not need
+          // to be read before the right hand side is evaluated, so we can
+          // avoid the more complicated logic below.
+          return finish(
+            t.assignmentExpression(
+              path.node.operator,
+              // @ts-expect-error `ArrayPattern` cannot cast to `ArrayExpression`
+              lhs,
+              self.explodeExpression(rightPath),
+            ),
+          );
+        }
+
         const temp = self.emitAssign(self.makeTempVar(), lhs);
 
         // For example,
@@ -1353,10 +1412,11 @@ export class Emitter {
             t.assignmentExpression(
               path.node.operator,
               t.cloneNode(temp),
-              self.explodeExpression(path.get("right")),
+              self.explodeExpression(rightPath),
             ),
           ),
         );
+      }
 
       case "UpdateExpression":
         return finish(

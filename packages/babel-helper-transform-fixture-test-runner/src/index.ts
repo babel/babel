@@ -19,7 +19,6 @@ import assert from "node:assert";
 import fs, { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import flru from "flru";
 import { fileURLToPath } from "node:url";
 import { diff } from "jest-diff";
 import type { ChildProcess } from "node:child_process";
@@ -30,6 +29,7 @@ import * as resolve from "resolve";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const dirname = path.dirname(fileURLToPath(import.meta.url));
+const monorepoRoot = path.resolve(dirname, "../../../");
 
 import checkDuplicateNodes from "@babel/helper-check-duplicate-nodes";
 import { createHash } from "node:crypto";
@@ -41,10 +41,24 @@ type Module = {
 
 const EXTERNAL_HELPERS_VERSION = "8.100.0";
 
-const cachedScripts = flru<{ code: string; cachedData: Buffer | undefined }>(
-  10,
-);
+// A compiled script is not bound to a context: it is compiled once, and then
+// run in the context of every test that loads it.
+const cachedScripts = new Map<string, vm.Script>();
+const cachedResolutions = new Map<string, string>();
 const contextModuleCache = new WeakMap();
+
+function resolveModule(id: string, basedir: string) {
+  // A relative basedir depends on the working directory: resolve it before
+  // using it in the cache key, as resolve.sync would.
+  basedir = path.resolve(basedir);
+  const key = `${basedir}\0${id}`;
+  let filename = cachedResolutions.get(key);
+  if (filename === undefined) {
+    filename = resolve.sync(id, { basedir });
+    cachedResolutions.set(key, filename);
+  }
+  return filename;
+}
 
 // We never want our tests to accidentally load the root
 // babel.config.js file, so we disable config loading by
@@ -96,10 +110,7 @@ export function createTestContext() {
 
   // Populate the "babelHelpers" global with Babel's helper utilities.
   runCacheableScriptInTestContext(
-    path.join(
-      path.dirname(fileURLToPath(import.meta.url)),
-      "babel-helpers-in-memory.js",
-    ),
+    path.join(dirname, "babel-helpers-in-memory.js"),
     buildExternalHelpers,
     context,
     moduleCache,
@@ -114,22 +125,14 @@ function runCacheableScriptInTestContext(
   context: vm.Context,
   moduleCache: any,
 ): Module {
-  let cached = cachedScripts.get(filename);
-  if (!cached) {
-    const code = `(function (exports, require, module, __filename, __dirname) {\n${srcFn()}\n});`;
-    cached = {
-      code,
-      cachedData: undefined,
-    };
-    cachedScripts.set(filename, cached);
+  let script = cachedScripts.get(filename);
+  if (!script) {
+    script = new vm.Script(
+      `(function (exports, require, module, __filename, __dirname) {\n${srcFn()}\n});`,
+      { filename, lineOffset: -1 },
+    );
+    cachedScripts.set(filename, script);
   }
-
-  const script = new vm.Script(cached.code, {
-    filename,
-    lineOffset: -1,
-    cachedData: cached.cachedData,
-  });
-  cached.cachedData = script.createCachedData();
 
   const module = {
     id: filename,
@@ -140,7 +143,7 @@ function runCacheableScriptInTestContext(
   const dirname = path.dirname(filename);
   const req = (id: string) =>
     runModuleInTestContext(id, filename, context, moduleCache);
-  req.resolve = (id: string) => resolve.sync(id, { basedir: dirname });
+  req.resolve = (id: string) => resolveModule(id, dirname);
 
   script
     .runInContext(context)
@@ -159,9 +162,7 @@ function runModuleInTestContext(
   context: vm.Context,
   moduleCache: any,
 ) {
-  const filename = resolve.sync(id, {
-    basedir: path.dirname(relativeFilename),
-  });
+  const filename = resolveModule(id, path.dirname(relativeFilename));
 
   // Expose Node-internal modules if the tests want them. Note, this will not execute inside
   // the context's global scope.
@@ -200,7 +201,7 @@ export function runCodeInTestContext(
   const moduleCache = contextModuleCache.get(context);
   const req = (id: string) =>
     runModuleInTestContext(id, filename, context, moduleCache);
-  req.resolve = (id: string) => resolve.sync(id, { basedir: dirname });
+  req.resolve = (id: string) => resolveModule(id, dirname);
 
   const module: Module = {
     id: filename,
@@ -447,22 +448,18 @@ function normalizeOutput(
   code: string,
   { normalizePathSeparator = false } = {},
 ) {
-  const dir = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    "../../../",
-  );
   const symbol = "<CWD>";
   let result = code
     .trim()
     // (non-win32) /foo/babel/packages -> <CWD>/packages
     // (win32) C:\foo\babel\packages -> <CWD>\packages
-    .replaceAll(dir, symbol);
+    .replaceAll(monorepoRoot, symbol);
   if (process.platform === "win32") {
     result = result
       // C:/foo/babel/packages -> <CWD>/packages
-      .replaceAll(dir.replaceAll("\\", "/"), symbol)
+      .replaceAll(monorepoRoot.replaceAll("\\", "/"), symbol)
       // C:\\foo\\babel\\packages -> <CWD>\\packages (in js string literal)
-      .replaceAll(dir.replaceAll("\\", "\\\\"), symbol);
+      .replaceAll(monorepoRoot.replaceAll("\\", "\\\\"), symbol);
     if (normalizePathSeparator) {
       result = result.replaceAll(/<CWD>[\w\\/.-]+/g, path =>
         path.replaceAll(/\\\\?/g, "/"),

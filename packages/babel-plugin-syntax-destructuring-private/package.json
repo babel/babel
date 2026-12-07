@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-syntax-destructuring-private",
-  "version": "8.0.1",
+  "version": "8.1.5",
   "description": "Allow parsing of destructuring private fields",
   "repository": {
     "type": "git",

@@ -582,7 +582,10 @@ target["bootstrap-typescript"] = function () {
   bootstrapParserTests(
     "TYPESCRIPT",
     "https://github.com/microsoft/TypeScript.git",
-    ["tests"]
+    [
+      "tsc/testdata/tests/cases/compiler",
+      "tsc/testdata/baselines/reference/compiler",
+    ]
   );
 };
 

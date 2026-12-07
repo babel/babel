@@ -370,10 +370,11 @@ export default abstract class Tokenizer extends CommentsParser {
     }
 
     this.state.pos = end + commentEnd.length;
-    lineBreakG.lastIndex = start + 2;
-    while (lineBreakG.test(this.input) && lineBreakG.lastIndex <= end) {
+    const value = this.input.slice(start + 2, end);
+    lineBreakG.lastIndex = 0;
+    while (lineBreakG.test(value)) {
       ++this.state.curLine;
-      this.state.lineStart = lineBreakG.lastIndex;
+      this.state.lineStart = start + 2 + lineBreakG.lastIndex;
     }
 
     // If we are doing a lookahead right now we need to advance the position (above code)
@@ -383,7 +384,7 @@ export default abstract class Tokenizer extends CommentsParser {
 
     const comment: N.CommentBlock = {
       type: "CommentBlock",
-      value: this.input.slice(start + 2, end),
+      value,
       start: this.sourceToOffsetPos(start),
       end: this.sourceToOffsetPos(end + commentEnd.length),
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion

@@ -25,13 +25,22 @@ const getRenameVisitor = () =>
         if (path.isMethod()) {
           path.requeueComputedKeyAndDecorators();
         }
+        if (path.isFunction()) {
+          // Parameters cannot see the declarations of the function body.
+          const kind = path.scope.getOwnBinding(state.oldName)?.kind;
+          if (kind && kind !== "param" && kind !== "local") {
+            for (const param of path.get("params")) {
+              path.context.maybeQueue(param);
+            }
+          }
+        }
         if (path.isSwitchStatement()) {
           path.context.maybeQueue(path.get("discriminant"));
         }
       }
     },
 
-    ObjectProperty({ node, scope }, state) {
+    ObjectProperty({ node, parent, scope }, state) {
       const { name } = node.key as Identifier;
       if (
         node.shorthand &&
@@ -44,6 +53,12 @@ const getRenameVisitor = () =>
         scope.getBindingIdentifier(name) === state.binding.identifier
       ) {
         node.shorthand = false;
+        // `{ __proto__ }` defines an own property, while `{ __proto__: v }`
+        // sets the prototype.
+        if (name === "__proto__" && t.isObjectExpression(parent)) {
+          node.computed = true;
+          node.key = t.stringLiteral("__proto__");
+        }
       }
     },
 
