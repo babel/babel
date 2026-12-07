@@ -1,0 +1,11 @@
+{
+  "plugins": [
+    "transform-parameters",
+    "transform-block-scoping",
+    "transform-async-generator-functions"
+  ],
+  "parserOpts": {
+    "allowReturnOutsideFunction": true
+  },
+  "minNodeVersion": "8.0.0"
+}

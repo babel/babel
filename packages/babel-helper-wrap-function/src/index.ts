@@ -91,36 +91,41 @@ function classOrObjectMethod(
     }
   }
 
-  const container = functionExpression(
-    null,
-    params,
-    blockStatement(body.body),
-    true,
-    node.async,
-  );
+  const { directives } = body;
+  body.directives = [];
+
+  const container = functionExpression(null, params, body, true, node.async);
 
   if (shouldForwardParams) {
     // return asyncToGenerator(function*() { ... }).apply(this, arguments);
-    body.body = [
-      returnStatement(
-        callExpression(
-          memberExpression(
-            callExpression(callId, [container]),
-            identifier("apply"),
+    node.body = blockStatement(
+      [
+        returnStatement(
+          callExpression(
+            memberExpression(
+              callExpression(callId, [container]),
+              identifier("apply"),
+            ),
+            [thisExpression(), identifier("arguments")],
           ),
-          [thisExpression(), identifier("arguments")],
         ),
-      ),
-    ];
+      ],
+      directives,
+    );
 
     (
       path.get("body.body.0.argument.callee.object.arguments.0") as NodePath
     ).unwrapFunctionEnvironment();
   } else {
     // return asyncToGenerator(function*() { ... })();
-    body.body = [
-      returnStatement(callExpression(callExpression(callId, [container]), [])),
-    ];
+    node.body = blockStatement(
+      [
+        returnStatement(
+          callExpression(callExpression(callId, [container]), []),
+        ),
+      ],
+      directives,
+    );
 
     // Unwrap the wrapper IIFE's environment so super and this and such still work.
     (
