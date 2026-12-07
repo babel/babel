@@ -33,14 +33,12 @@
           "alternate": {
             "type": "ArrowFunctionExpression",
             "start":53,"end":66,"loc":{"start":{"line":2,"column":10,"index":53},"end":{"line":2,"column":23,"index":66}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
               {
                 "type": "ArrowFunctionExpression",
                 "start":54,"end":60,"loc":{"start":{"line":2,"column":11,"index":54},"end":{"line":2,"column":17,"index":60}},
-                "id": null,
                 "generator": false,
                 "async": false,
                 "params": [

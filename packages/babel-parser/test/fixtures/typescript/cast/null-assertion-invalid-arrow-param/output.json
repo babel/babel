@@ -21,7 +21,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":0,"end":9,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":9,"index":9}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [
@@ -48,7 +47,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":11,"end":24,"loc":{"start":{"line":2,"column":0,"index":11},"end":{"line":2,"column":13,"index":24}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [
@@ -84,7 +82,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":26,"end":37,"loc":{"start":{"line":3,"column":0,"index":26},"end":{"line":3,"column":11,"index":37}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [
@@ -117,7 +114,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":39,"end":53,"loc":{"start":{"line":4,"column":0,"index":39},"end":{"line":4,"column":14,"index":53}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [
@@ -162,7 +158,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":55,"end":69,"loc":{"start":{"line":5,"column":0,"index":55},"end":{"line":5,"column":14,"index":69}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [
@@ -199,7 +194,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":71,"end":85,"loc":{"start":{"line":6,"column":0,"index":71},"end":{"line":6,"column":14,"index":85}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [

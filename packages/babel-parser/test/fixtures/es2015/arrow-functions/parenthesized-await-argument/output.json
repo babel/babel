@@ -31,7 +31,6 @@
                 "argument": {
                   "type": "ArrowFunctionExpression",
                   "start":30,"end":38,"loc":{"start":{"line":2,"column":9,"index":30},"end":{"line":2,"column":17,"index":38}},
-                  "id": null,
                   "generator": false,
                   "async": false,
                   "params": [],
@@ -57,7 +56,6 @@
                 "argument": {
                   "type": "ArrowFunctionExpression",
                   "start":50,"end":57,"loc":{"start":{"line":3,"column":9,"index":50},"end":{"line":3,"column":16,"index":57}},
-                  "id": null,
                   "generator": false,
                   "async": false,
                   "params": [

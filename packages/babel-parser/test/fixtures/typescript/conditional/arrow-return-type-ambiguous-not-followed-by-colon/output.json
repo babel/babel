@@ -68,7 +68,6 @@
           "alternate": {
             "type": "ArrowFunctionExpression",
             "start":152,"end":158,"loc":{"start":{"line":3,"column":16,"index":152},"end":{"line":3,"column":22,"index":158}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [

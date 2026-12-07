@@ -51,7 +51,6 @@
                     "value": {
                       "type": "ArrowFunctionExpression",
                       "start":38,"end":53,"loc":{"start":{"line":3,"column":10,"index":38},"end":{"line":3,"column":25,"index":53}},
-                      "id": null,
                       "generator": false,
                       "async": false,
                       "params": [],

@@ -2456,9 +2456,15 @@ export default abstract class ExpressionParser extends LValParser {
 
   // Initialize empty function node.
 
-  initFunction(node: Undone<N.Function>, isAsync: boolean): void {
-    // @ts-expect-error todo: id is not defined on ArrowFunctionExpression
-    node.id = null;
+  initFunction(
+    node: Undone<N.Function>,
+    isAsync: boolean,
+    setId: boolean = true,
+  ): void {
+    if (setId) {
+      // @ts-expect-error todo: id is not defined on ArrowFunctionExpression
+      node.id = null;
+    }
     node.generator = false;
     node.async = isAsync;
   }
@@ -2550,7 +2556,7 @@ export default abstract class ExpressionParser extends LValParser {
         (ParamKind.PARAM_IN | ParamKind.PARAM_NOT_FSHARP_PIPELINE_DIRECT_BODY);
     }
     this.prodParam.enter(flags);
-    this.initFunction(node, isAsync);
+    this.initFunction(node, isAsync, /* setId */ false);
 
     if (params) {
       this.setArrowFunctionParameters(node, params, trailingCommaLoc);

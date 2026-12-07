@@ -39,7 +39,6 @@
                 }
               }
             },
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -115,7 +114,6 @@
                 }
               }
             },
-            "id": null,
             "generator": false,
             "async": true,
             "params": [
@@ -184,7 +182,6 @@
                 }
               }
             },
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -266,7 +263,6 @@
           "alternate": {
             "type": "ArrowFunctionExpression",
             "start":243,"end":258,"loc":{"start":{"line":6,"column":10,"index":243},"end":{"line":6,"column":25,"index":258}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [

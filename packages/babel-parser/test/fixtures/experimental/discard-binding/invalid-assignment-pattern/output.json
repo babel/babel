@@ -86,7 +86,6 @@
             "expression": {
               "type": "ArrowFunctionExpression",
               "start":88,"end":104,"loc":{"start":{"line":7,"column":2,"index":88},"end":{"line":7,"column":18,"index":104}},
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -136,7 +135,6 @@
             "expression": {
               "type": "ArrowFunctionExpression",
               "start":147,"end":169,"loc":{"start":{"line":11,"column":2,"index":147},"end":{"line":11,"column":24,"index":169}},
-              "id": null,
               "generator": false,
               "async": true,
               "params": [
@@ -242,7 +240,6 @@
             "expression": {
               "type": "ArrowFunctionExpression",
               "start":306,"end":324,"loc":{"start":{"line":19,"column":2,"index":306},"end":{"line":19,"column":20,"index":324}},
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -298,7 +295,6 @@
             "expression": {
               "type": "ArrowFunctionExpression",
               "start":389,"end":413,"loc":{"start":{"line":23,"column":2,"index":389},"end":{"line":23,"column":26,"index":413}},
-              "id": null,
               "generator": false,
               "async": true,
               "params": [
@@ -422,7 +418,6 @@
             "expression": {
               "type": "ArrowFunctionExpression",
               "start":557,"end":580,"loc":{"start":{"line":31,"column":2,"index":557},"end":{"line":31,"column":25,"index":580}},
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -490,7 +485,6 @@
             "expression": {
               "type": "ArrowFunctionExpression",
               "start":646,"end":675,"loc":{"start":{"line":35,"column":2,"index":646},"end":{"line":35,"column":31,"index":675}},
-              "id": null,
               "generator": false,
               "async": true,
               "params": [

@@ -97,7 +97,6 @@
                     "asserts": false
                   }
                 },
-                "id": null,
                 "generator": false,
                 "async": false,
                 "params": [],

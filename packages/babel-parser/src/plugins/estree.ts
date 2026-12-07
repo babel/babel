@@ -147,7 +147,9 @@ export default (superClass: typeof Parser) =>
     // ==================================
 
     initFunction(node: Undone<N.Function>, isAsync: boolean): void {
-      super.initFunction(node, isAsync);
+      // The ESTree AST requires an `id` field on every function node, including
+      // arrow functions.
+      super.initFunction(node, isAsync, true);
       (node as unknown as N.BodilessFunctionOrMethodBase).expression = false;
     }
 

@@ -236,7 +236,6 @@
           "consequent": {
             "type": "ArrowFunctionExpression",
             "start":256,"end":270,"loc":{"start":{"line":11,"column":4,"index":256},"end":{"line":11,"column":18,"index":270}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [],

@@ -60,7 +60,6 @@
             "init": {
               "type": "ArrowFunctionExpression",
               "start":44,"end":94,"loc":{"start":{"line":3,"column":10,"index":44},"end":{"line":3,"column":60,"index":94}},
-              "id": null,
               "generator": false,
               "async": false,
               "params": [

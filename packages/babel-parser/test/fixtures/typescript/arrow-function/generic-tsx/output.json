@@ -29,7 +29,6 @@
               }
             }
           },
-          "id": null,
           "generator": false,
           "async": false,
           "params": [
@@ -100,7 +99,6 @@
               }
             }
           },
-          "id": null,
           "generator": false,
           "async": false,
           "params": [
@@ -163,7 +161,6 @@
             "init": {
               "type": "ArrowFunctionExpression",
               "start":108,"end":131,"loc":{"start":{"line":6,"column":10,"index":108},"end":{"line":6,"column":33,"index":131}},
-              "id": null,
               "generator": false,
               "async": false,
               "params": [

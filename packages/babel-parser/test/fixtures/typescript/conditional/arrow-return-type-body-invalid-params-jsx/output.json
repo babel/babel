@@ -21,7 +21,6 @@
           "consequent": {
             "type": "ArrowFunctionExpression",
             "start":4,"end":20,"loc":{"start":{"line":1,"column":4,"index":4},"end":{"line":1,"column":20,"index":20}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -62,7 +61,6 @@
           "alternate": {
             "type": "ArrowFunctionExpression",
             "start":23,"end":29,"loc":{"start":{"line":1,"column":23,"index":23},"end":{"line":1,"column":29,"index":29}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -119,7 +117,6 @@
                 "name": "b"
               }
             ],
-            "id": null,
             "generator": false,
             "async": true,
             "body": {
@@ -135,7 +132,6 @@
           "alternate": {
             "type": "ArrowFunctionExpression",
             "start":60,"end":66,"loc":{"start":{"line":2,"column":29,"index":60},"end":{"line":2,"column":35,"index":66}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -167,7 +163,6 @@
           "consequent": {
             "type": "ArrowFunctionExpression",
             "start":72,"end":93,"loc":{"start":{"line":3,"column":4,"index":72},"end":{"line":3,"column":25,"index":93}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -180,7 +175,6 @@
             "body": {
               "type": "ArrowFunctionExpression",
               "start":77,"end":93,"loc":{"start":{"line":3,"column":9,"index":77},"end":{"line":3,"column":25,"index":93}},
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -222,7 +216,6 @@
           "alternate": {
             "type": "ArrowFunctionExpression",
             "start":96,"end":102,"loc":{"start":{"line":3,"column":28,"index":96},"end":{"line":3,"column":34,"index":102}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [

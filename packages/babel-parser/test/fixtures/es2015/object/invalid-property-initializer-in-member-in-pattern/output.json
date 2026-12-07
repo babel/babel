@@ -282,7 +282,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":57,"end":81,"loc":{"start":{"line":4,"column":0,"index":57},"end":{"line":4,"column":24,"index":81}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [

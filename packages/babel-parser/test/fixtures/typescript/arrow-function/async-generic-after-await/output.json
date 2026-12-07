@@ -13,7 +13,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":0,"end":52,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":4,"column":1,"index":52}},
-          "id": null,
           "generator": false,
           "async": true,
           "params": [],
@@ -55,7 +54,6 @@
                     ]
                   },
                   "params": [],
-                  "id": null,
                   "generator": false,
                   "async": true,
                   "body": {

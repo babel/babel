@@ -22,7 +22,6 @@
           "right": {
             "type": "ArrowFunctionExpression",
             "start":4,"end":18,"loc":{"start":{"line":1,"column":4,"index":4},"end":{"line":1,"column":18,"index":18}},
-            "id": null,
             "generator": false,
             "async": true,
             "params": [],

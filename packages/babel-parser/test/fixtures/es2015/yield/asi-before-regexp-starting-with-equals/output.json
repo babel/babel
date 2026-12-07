@@ -45,7 +45,6 @@
                   "argument": {
                     "type": "ArrowFunctionExpression",
                     "start":32,"end":40,"loc":{"start":{"line":2,"column":16,"index":32},"end":{"line":2,"column":24,"index":40}},
-                    "id": null,
                     "generator": false,
                     "async": false,
                     "params": [],

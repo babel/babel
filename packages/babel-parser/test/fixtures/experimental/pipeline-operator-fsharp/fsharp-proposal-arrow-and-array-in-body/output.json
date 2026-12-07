@@ -13,7 +13,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":0,"end":36,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":36,"index":36}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [
@@ -42,7 +41,6 @@
                   {
                     "type": "ArrowFunctionExpression",
                     "start":11,"end":21,"loc":{"start":{"line":1,"column":11,"index":11},"end":{"line":1,"column":21,"index":21}},
-                    "id": null,
                     "generator": false,
                     "async": false,
                     "params": [
@@ -79,7 +77,6 @@
             "right": {
               "type": "ArrowFunctionExpression",
               "start":26,"end":36,"loc":{"start":{"line":1,"column":26,"index":26},"end":{"line":1,"column":36,"index":36}},
-              "id": null,
               "generator": false,
               "async": false,
               "params": [

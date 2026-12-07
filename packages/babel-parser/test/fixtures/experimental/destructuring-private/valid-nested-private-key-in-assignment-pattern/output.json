@@ -333,7 +333,6 @@
                     "expression": {
                       "type": "ArrowFunctionExpression",
                       "start":174,"end":193,"loc":{"start":{"line":9,"column":4,"index":174},"end":{"line":9,"column":23,"index":193}},
-                      "id": null,
                       "generator": false,
                       "async": false,
                       "params": [
@@ -384,7 +383,6 @@
                     "expression": {
                       "type": "ArrowFunctionExpression",
                       "start":199,"end":224,"loc":{"start":{"line":10,"column":4,"index":199},"end":{"line":10,"column":29,"index":224}},
-                      "id": null,
                       "generator": false,
                       "async": true,
                       "params": [
