@@ -1,5 +1,6 @@
-import { runCodeInTestContext } from "../lib/index.js";
+import { createTestContext, runCodeInTestContext } from "../lib/index.js";
 import { fileURLToPath } from "node:url";
+import path from "node:path";
 
 const filename = fileURLToPath(import.meta.url);
 
@@ -50,6 +51,42 @@ describe("helper-transform-fixture-test-runner", function () {
       err = error;
     }
     expect(err.stack).toContain(opts.filename + ":1:7");
+  });
+
+  it("should evaluate a required module once in every context", () => {
+    const opts = { filename: `${filename}.fake6` };
+    const code = `
+      const counter = require("./fixtures/module-cache/counter.js");
+      expect(require("./fixtures/module-cache/counter.js")).toBe(counter);
+      expect(require.resolve("./fixtures/module-cache/counter.js")).toMatch(
+        /module-cache[\\\\/]counter\\.js$/
+      );
+      expect(global.evaluations).toBe(1);
+      expect(counter.seen).toBeUndefined();
+      counter.seen = true;
+    `;
+
+    // The second context reuses the compiled script of the first one, but
+    // it must not share its module instance.
+    runCodeInTestContext(code, opts, createTestContext());
+    runCodeInTestContext(code, opts, createTestContext());
+  });
+
+  it("should resolve a relative filename against the working directory", () => {
+    const oldCwd = process.cwd();
+    try {
+      for (const dir of ["a", "b"]) {
+        process.chdir(
+          path.join(path.dirname(filename), "fixtures/relative-basedir", dir),
+        );
+        runCodeInTestContext(
+          `expect(require("./dep.js")).toBe(${JSON.stringify(dir)});`,
+          { filename: "exec.js" },
+        );
+      }
+    } finally {
+      process.chdir(oldCwd);
+    }
   });
 
   it("should stop when infinite loop", () => {
