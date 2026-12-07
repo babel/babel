@@ -5,8 +5,9 @@ import { fileURLToPath } from "node:url";
 const getFixtures = _getFixtures.default || _getFixtures;
 
 describe("task files", () => {
-  const fixturesLoc = fileURLToPath(
-    new URL("./fixtures/task-files", import.meta.url),
+  const fixturesLoc = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "fixtures/task-files",
   );
   const suiteLoc = fixturesLoc + "/suite";
   const [suite] = getFixtures(fixturesLoc);

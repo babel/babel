@@ -1,5 +1,6 @@
 import { createTestContext, runCodeInTestContext } from "../lib/index.js";
 import { fileURLToPath } from "node:url";
+import path from "node:path";
 
 const filename = fileURLToPath(import.meta.url);
 
@@ -76,9 +77,7 @@ describe("helper-transform-fixture-test-runner", function () {
     try {
       for (const dir of ["a", "b"]) {
         process.chdir(
-          fileURLToPath(
-            new URL(`fixtures/relative-basedir/${dir}`, import.meta.url),
-          ),
+          path.join(path.dirname(filename), "fixtures/relative-basedir", dir),
         );
         runCodeInTestContext(
           `expect(require("./dep.js")).toBe(${JSON.stringify(dir)});`,
