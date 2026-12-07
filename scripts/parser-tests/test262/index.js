@@ -3,7 +3,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
-import TestStream from "test262-stream";
+import TestStream from "@babel/test262-stream";
 import TestRunner from "../utils/parser-test-runner.js";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -100,10 +100,7 @@ const runner = new TestRunner({
         sourceType: test.attrs.flags.module ? "module" : "script",
         createImportExpressions: true,
         plugins: Array.from(getPlugins(test.attrs.features)).flat(),
-        expectedError:
-          !!test.attrs.negative &&
-          (test.attrs.negative.phase === "parse" ||
-            test.attrs.negative.phase === "early"),
+        expectedError: test.attrs.negative?.phase === "parse",
       };
     }
   },
