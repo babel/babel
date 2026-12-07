@@ -812,6 +812,24 @@ export default abstract class ExpressionParser extends LValParser {
     startLoc: Position,
     noCalls?: boolean | null,
   ) {
+    switch (this.state.type) {
+      case tt.parenL:
+      case tt.doubleColon:
+        if (noCalls) return base;
+        break;
+      case tt.dot:
+      case tt.questionDot:
+      case tt.bracketL:
+      case tt.templateTail:
+      case tt.templateNonTail:
+      case tt.bang: // TypeScript non-null assertions and TypeScript/Flow type arguments.
+      case tt.lt:
+      case tt.bitShiftL:
+        break;
+      default:
+        return base;
+    }
+
     const state = {
       optionalChainMember: false,
       maybeAsyncArrow: this.atPossibleAsyncArrow(base),
@@ -2620,10 +2638,9 @@ export default abstract class ExpressionParser extends LValParser {
       this.checkParams(node, false, allowExpression, false);
     } else {
       const oldStrict = this.state.strict;
-      // Start a new scope with regard to labels
-      // flag (restore them to their old value afterwards).
-      const oldLabels = this.state.labels;
-      this.state.labels = [];
+      // A function body only needs a fresh label stack when it hides outer labels.
+      const oldLabels = this.state.labels.length ? this.state.labels : null;
+      if (oldLabels) this.state.labels = [];
 
       // FunctionBody[Yield, Await]:
       //   StatementList[?Yield, ?Await, +Return] opt
@@ -2695,7 +2712,7 @@ export default abstract class ExpressionParser extends LValParser {
         node.body = this.parseBlock(false);
       }
       this.prodParam.exit();
-      this.state.labels = oldLabels;
+      if (oldLabels) this.state.labels = oldLabels;
     }
     this.expressionScope.exit();
   }
@@ -2721,22 +2738,37 @@ export default abstract class ExpressionParser extends LValParser {
     isArrowFunction?: boolean | null,
     strictModeChanged: boolean = true,
   ): void {
-    const checkClashes = !allowDuplicates && new Set<string>();
+    const { params } = node;
+    if (params.length === 0) return;
+    const checkClashes =
+      !allowDuplicates &&
+      (params.length > 1 || !this.isSimpleParameter(params[0]))
+        ? new Set<string>()
+        : undefined;
     // We create a fake node with the "ephemeral" type `FormalParameters`[1]
     // since we just store an array of parameters. Perhaps someday we can have
     // something like class FormalParameters extends Array { ... }, which would
     // also be helpful when traversing this node.
     //
     // 1. https://tc39.es/ecma262/#prod-FormalParameters
-    const formalParameters = { type: "FormalParameters" } as const;
-    for (const param of node.params) {
-      this.checkLVal(
-        param,
-        formalParameters,
-        BindingFlag.TYPE_VAR,
-        checkClashes,
-        strictModeChanged,
-      );
+    let formalParameters: { type: "FormalParameters" } | undefined;
+    for (const param of params) {
+      if (param.type === "Identifier") {
+        this.checkIdentifier(
+          param,
+          BindingFlag.TYPE_VAR,
+          strictModeChanged,
+          checkClashes,
+        );
+      } else {
+        this.checkLVal(
+          param,
+          (formalParameters ??= { type: "FormalParameters" }),
+          BindingFlag.TYPE_VAR,
+          checkClashes,
+          strictModeChanged,
+        );
+      }
     }
   }
 

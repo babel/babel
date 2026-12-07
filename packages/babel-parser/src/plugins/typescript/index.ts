@@ -444,8 +444,54 @@ const AccessModifiers = buildModifiersMap([
   "protected",
 ]) as Map<N.Accessibility, boolean>;
 
-export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
-  class TypeScriptParserMixin extends superClass implements Parser {
+type ParseTypeParameter = (
+  this: InstanceType<ReturnType<typeof typescript>>,
+) => N.TSTypeParameter;
+
+function createTypeParameterParser(
+  allowed: TsModifier[],
+  disallowed: TsModifier[],
+  errorTemplate = TSErrors.InvalidModifierOnTypeParameter,
+): ParseTypeParameter {
+  const modifiers = buildModifiersMap(allowed, disallowed);
+  return function () {
+    const node = this.startNode<N.TSTypeParameter>();
+    this.tsParseModifiers(modifiers, errorTemplate, node);
+    node.name = this.tsParseTypeParameterName();
+    node.constraint = this.tsEatThenParseType(tt._extends);
+    node.default = this.tsEatThenParseType(tt.eq);
+    return this.finishNode(node, "TSTypeParameter");
+  };
+}
+
+const disallowedTypeParameterModifiers: TsModifier[] = [
+  "public",
+  "private",
+  "protected",
+  "readonly",
+  "declare",
+  "abstract",
+  "override",
+];
+
+const parseInOutTypeParameter = createTypeParameterParser(
+  ["in", "out"],
+  ["const", ...disallowedTypeParameterModifiers],
+);
+const parseConstTypeParameter = createTypeParameterParser(
+  ["const"],
+  ["in", "out"],
+  TSErrors.InvalidModifierOnTypeParameterPositions,
+);
+const parseInOutConstTypeParameter = createTypeParameterParser(
+  ["in", "out", "const"],
+  disallowedTypeParameterModifiers,
+);
+
+export default function typescript(
+  superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>,
+) {
+  return class TypeScriptParserMixin extends superClass implements Parser {
     declare scope: TypeScriptScopeHandler;
     getScopeHandler(): new (...args: any) => TypeScriptScopeHandler {
       return TypeScriptScopeHandler;
@@ -517,7 +563,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
             ? this.state.startLoc
             : null;
         if (escapedKeywordLoc) this.state.containsEsc = false;
-        if (this.tsTryParse(this.tsNextTokenCanFollowModifier.bind(this))) {
+        if (this.tsTryParse(this.tsNextTokenCanFollowModifier)) {
           if (escapedKeywordLoc) {
             this.raise(Errors.InvalidEscapedReservedWord, escapedKeywordLoc, {
               reservedWord: modifier,
@@ -637,19 +683,19 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
     tsParseList<T extends N.Node>(
       kind: ParsingContext,
-      parseElement: () => T,
+      parseElement: (this: this) => T,
     ): T[] {
       const result: T[] = [];
       while (!this.tsIsListTerminator(kind)) {
         // Skipping "parseListElement" from the TS source since that's just for error handling.
-        result.push(parseElement());
+        result.push(parseElement.call(this));
       }
       return result;
     }
 
     tsParseDelimitedList<T extends N.Node>(
       kind: ParsingContext,
-      parseElement: () => T,
+      parseElement: (this: this) => T,
       refTrailingCommaPos?: {
         value: number;
       },
@@ -670,7 +716,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
      */
     tsParseDelimitedListWorker<T extends N.Node>(
       kind: ParsingContext,
-      parseElement: () => T | undefined,
+      parseElement: (this: this) => T | undefined,
       expectSuccess: boolean,
       refTrailingCommaPos?: {
         value: number;
@@ -685,7 +731,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         }
         trailingCommaPos = -1;
 
-        const element = parseElement();
+        const element = parseElement.call(this);
         if (element == null) {
           return undefined;
         }
@@ -716,7 +762,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
     tsParseBracketedList<T extends N.Node>(
       kind: ParsingContext,
-      parseElement: () => T,
+      parseElement: (this: this) => T,
       bracket: boolean,
       skipFirstToken: boolean,
       refTrailingCommaPos?: {
@@ -895,71 +941,15 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       return this.finishNode(node, "TSTypeQuery");
     }
 
-    tsParseInOutModifiers = this.tsParseModifiers.bind(
-      this,
-      buildModifiersMap(
-        ["in", "out"],
-        [
-          "const",
-          "public",
-          "private",
-          "protected",
-          "readonly",
-          "declare",
-          "abstract",
-          "override",
-        ],
-      ),
-      TSErrors.InvalidModifierOnTypeParameter,
-    );
-
-    tsParseConstModifier = this.tsParseModifiers.bind(
-      this,
-      buildModifiersMap(["const"], ["in", "out"]),
-      TSErrors.InvalidModifierOnTypeParameterPositions,
-    );
-
-    tsParseInOutConstModifiers = this.tsParseModifiers.bind(
-      this,
-      buildModifiersMap(
-        ["in", "out", "const"],
-        [
-          "public",
-          "private",
-          "protected",
-          "readonly",
-          "declare",
-          "abstract",
-          "override",
-        ],
-      ),
-      TSErrors.InvalidModifierOnTypeParameter,
-    );
-
-    tsParseTypeParameter(
-      parseModifiers: (node: Undone<N.TSTypeParameter>) => void,
-    ): N.TSTypeParameter {
-      const node = this.startNode<N.TSTypeParameter>();
-
-      parseModifiers(node);
-
-      node.name = this.tsParseTypeParameterName();
-      node.constraint = this.tsEatThenParseType(tt._extends);
-      node.default = this.tsEatThenParseType(tt.eq);
-      return this.finishNode(node, "TSTypeParameter");
-    }
-
     tsTryParseTypeParameters(
-      parseModifiers: (node: Undone<N.TSTypeParameter>) => void,
+      parseTypeParameter: ParseTypeParameter,
     ): N.TSTypeParameterDeclaration | undefined | null {
       if (this.match(tt.lt)) {
-        return this.tsParseTypeParameters(parseModifiers);
+        return this.tsParseTypeParameters(parseTypeParameter);
       }
     }
 
-    tsParseTypeParameters(
-      parseModifiers: (node: Undone<N.TSTypeParameter>) => void,
-    ) {
+    tsParseTypeParameters(parseTypeParameter: ParseTypeParameter) {
       const node = this.startNode<N.TSTypeParameterDeclaration>();
 
       if (this.match(tt.lt) || this.match(tt.jsxTagStart)) {
@@ -972,7 +962,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
       node.params = this.tsParseBracketedList(
         "TypeParametersOrArguments",
-        this.tsParseTypeParameter.bind(this, parseModifiers),
+        parseTypeParameter,
         /* bracket */ false,
         /* skipFirstToken */ true,
         refTrailingCommaPos,
@@ -999,7 +989,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       const paramsKey = "params";
       const returnTypeKey = "returnType";
       signature.typeParameters = this.tsTryParseTypeParameters(
-        this.tsParseConstModifier,
+        parseConstTypeParameter,
       );
       this.expect(tt.parenL);
       // @ts-expect-error todo: VoidPattern is not defined on TSSignatureDeclaration.argument
@@ -1070,7 +1060,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
     ): N.TSIndexSignature | undefined {
       if (!(
         this.match(tt.bracketL) &&
-        this.tsLookAhead(this.tsIsUnambiguouslyIndexSignature.bind(this))
+        this.tsLookAhead(this.tsIsUnambiguouslyIndexSignature)
       )) {
         return;
       }
@@ -1218,10 +1208,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
     tsParseObjectTypeMembers(): N.TSTypeElement[] {
       this.expect(tt.braceL);
-      const members = this.tsParseList(
-        "TypeMembers",
-        this.tsParseTypeMember.bind(this),
-      );
+      const members = this.tsParseList("TypeMembers", this.tsParseTypeMember);
       this.expect(tt.braceR);
       return members;
     }
@@ -1286,7 +1273,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       const node = this.startNode<N.TSTupleType>();
       node.elementTypes = this.tsParseBracketedList(
         "TupleElementTypes",
-        this.tsParseTupleElementType.bind(this),
+        this.tsParseTupleElementType,
         /* bracket */ true,
         /* skipFirstToken */ false,
       );
@@ -1421,7 +1408,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         if (abstract) this.next();
         this.next(); // eat `new`
       }
-      this.tsInAllowConditionalTypesContext(() =>
+      this.tsInConditionalTypesContext(() =>
         this.tsFillSignature(tt.arrow, node),
       );
       return this.finishNode(node, type);
@@ -1519,7 +1506,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         case tt._import:
           return this.tsParseImportType();
         case tt.braceL:
-          return this.tsLookAhead(this.tsIsStartOfMappedType.bind(this))
+          return this.tsLookAhead(this.tsIsStartOfMappedType)
             ? this.tsParseMappedType()
             : this.tsParseTypeLiteral();
         case tt.bracketL:
@@ -1619,8 +1606,8 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       this.expectContextual(tt._infer);
       const typeParameter = this.startNode<N.TSTypeParameter>();
       typeParameter.name = this.tsParseTypeParameterName();
-      typeParameter.constraint = this.tsTryParse(() =>
-        this.tsParseConstraintForInferType(),
+      typeParameter.constraint = this.tsTryParse(
+        this.tsParseConstraintForInferType,
       );
       node.typeParameter = this.finishNode(typeParameter, "TSTypeParameter");
       return this.finishNode(node, "TSInferType");
@@ -1628,8 +1615,9 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
     tsParseConstraintForInferType() {
       if (this.eat(tt._extends)) {
-        const constraint = this.tsInDisallowConditionalTypesContext(() =>
-          this.tsParseType(),
+        const constraint = this.tsInConditionalTypesContext(
+          this.tsParseType,
+          /* disallow */ true,
         );
         if (
           this.state.inDisallowConditionalTypesContext ||
@@ -1647,19 +1635,17 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         ? this.tsParseTypeOperator()
         : this.isContextual(tt._infer)
           ? this.tsParseInferType()
-          : this.tsInAllowConditionalTypesContext(() =>
-              this.tsParseArrayTypeOrHigher(),
-            );
+          : this.tsInConditionalTypesContext(this.tsParseArrayTypeOrHigher);
     }
 
     tsParseUnionOrIntersectionType(
       kind: "TSUnionType" | "TSIntersectionType",
-      parseConstituentType: () => N.TSType,
+      parseConstituentType: (this: this) => N.TSType,
       operator: TokenType,
     ): N.TSType {
       const startLoc = this.state.startLoc;
       const hasLeadingOperator = this.eat(operator);
-      const first = parseConstituentType();
+      const first = parseConstituentType.call(this);
       if (!hasLeadingOperator && !this.match(operator)) {
         return first;
       }
@@ -1667,7 +1653,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         startLoc,
       );
       const types = [first];
-      while (this.eat(operator)) types.push(parseConstituentType());
+      while (this.eat(operator)) types.push(parseConstituentType.call(this));
       node.types = types;
       return this.finishNode(node, kind);
     }
@@ -1675,7 +1661,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
     tsParseIntersectionTypeOrHigher(): N.TSType {
       return this.tsParseUnionOrIntersectionType(
         "TSIntersectionType",
-        this.tsParseTypeOperatorOrHigher.bind(this),
+        this.tsParseTypeOperatorOrHigher,
         tt.bitwiseAND,
       );
     }
@@ -1683,7 +1669,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
     tsParseUnionTypeOrHigher() {
       return this.tsParseUnionOrIntersectionType(
         "TSUnionType",
-        this.tsParseIntersectionTypeOrHigher.bind(this),
+        this.tsParseIntersectionTypeOrHigher,
         tt.bitwiseOR,
       );
     }
@@ -1694,7 +1680,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       }
       return (
         this.match(tt.parenL) &&
-        this.tsLookAhead(this.tsIsUnambiguouslyStartOfFunctionType.bind(this))
+        this.tsLookAhead(this.tsIsUnambiguouslyStartOfFunctionType)
       );
     }
 
@@ -1772,7 +1758,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         const startLoc = this.state.startLoc;
         const asserts =
           this.match(tt._asserts) &&
-          !!this.tsTryParse(this.tsParseTypePredicateAsserts.bind(this));
+          !!this.tsTryParse(this.tsParseTypePredicateAsserts);
 
         if (asserts && this.match(tt._this)) {
           const node = this.startNodeAt<N.TSTypePredicate>(startLoc);
@@ -1796,7 +1782,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
         const typePredicateVariable =
           this.tsIsIdentifier() &&
-          this.tsTryParse(this.tsParseTypePredicatePrefix.bind(this));
+          this.tsTryParse(this.tsParseTypePredicatePrefix);
 
         if (!typePredicateVariable) {
           if (!asserts) {
@@ -1898,19 +1884,17 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       const node = this.startNodeAtNode<N.TSConditionalType>(type);
       node.checkType = type;
 
-      node.extendsType = this.tsInDisallowConditionalTypesContext(() =>
-        this.tsParseNonConditionalType(),
+      node.extendsType = this.tsInConditionalTypesContext(
+        this.tsParseNonConditionalType,
+        /* disallow */ true,
       );
 
+      // The guard above ensures conditional types are allowed in both branches.
       this.expect(tt.question);
-      node.trueType = this.tsInAllowConditionalTypesContext(() =>
-        this.tsParseType(),
-      );
+      node.trueType = this.tsParseType();
 
       this.expect(tt.colon);
-      node.falseType = this.tsInAllowConditionalTypesContext(() =>
-        this.tsParseType(),
-      );
+      node.falseType = this.tsParseType();
 
       return this.finishNode(node, "TSConditionalType");
     }
@@ -2021,13 +2005,13 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       }
 
       node.typeParameters = this.tsTryParseTypeParameters(
-        this.tsParseInOutConstModifiers,
+        parseInOutConstTypeParameter,
       );
       if (this.eat(tt._extends)) {
         node.extends = this.tsParseHeritageClause("extends");
       }
       const body = this.startNode<N.TSInterfaceBody>();
-      body.body = this.tsInType(this.tsParseObjectTypeMembers.bind(this));
+      body.body = this.tsInType(this.tsParseObjectTypeMembers);
       node.body = this.finishNode(body, "TSInterfaceBody");
       return this.finishNode(node, "TSInterfaceDeclaration");
     }
@@ -2040,7 +2024,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
       node.typeAnnotation = this.tsInType(() => {
         node.typeParameters = this.tsTryParseTypeParameters(
-          this.tsParseInOutModifiers,
+          parseInOutTypeParameter,
         );
 
         this.expect(tt.eq);
@@ -2081,37 +2065,23 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
      * This should be called one token *before* the first type token,
      * so that the call to `next()` is run in type context.
      */
-    tsInType<T>(cb: () => T): T {
+    tsInType<T>(cb: (this: this) => T): T {
       const oldInType = this.state.inType;
       this.state.inType = true;
       try {
-        return cb();
+        return cb.call(this);
       } finally {
         this.state.inType = oldInType;
       }
     }
 
-    tsInDisallowConditionalTypesContext<T>(cb: () => T): T {
-      const oldInDisallowConditionalTypesContext =
-        this.state.inDisallowConditionalTypesContext;
-      this.state.inDisallowConditionalTypesContext = true;
+    tsInConditionalTypesContext<T>(cb: (this: this) => T, disallow = false): T {
+      const wasDisallowed = this.state.inDisallowConditionalTypesContext;
+      this.state.inDisallowConditionalTypesContext = disallow;
       try {
-        return cb();
+        return cb.call(this);
       } finally {
-        this.state.inDisallowConditionalTypesContext =
-          oldInDisallowConditionalTypesContext;
-      }
-    }
-
-    tsInAllowConditionalTypesContext<T>(cb: () => T): T {
-      const oldInDisallowConditionalTypesContext =
-        this.state.inDisallowConditionalTypesContext;
-      this.state.inDisallowConditionalTypesContext = false;
-      try {
-        return cb();
-      } finally {
-        this.state.inDisallowConditionalTypesContext =
-          oldInDisallowConditionalTypesContext;
+        this.state.inDisallowConditionalTypesContext = wasDisallowed;
       }
     }
 
@@ -2173,7 +2143,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       this.expect(tt.braceL);
       node.members = this.tsParseDelimitedList(
         "EnumMembers",
-        this.tsParseEnumMember.bind(this),
+        this.tsParseEnumMember,
       );
       this.expect(tt.braceR);
       return this.finishNode(node, "TSEnumBody");
@@ -2309,9 +2279,9 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
     // Utilities
 
-    tsLookAhead<T>(f: () => T): T {
+    tsLookAhead<T>(f: (this: this) => T): T {
       const state = this.state.clone();
-      const res = f();
+      const res = f.call(this);
       this.state = state;
       return res;
     }
@@ -2331,9 +2301,9 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       return result.node;
     }
 
-    tsTryParse<T>(f: () => T | undefined | false): T | undefined {
+    tsTryParse<T>(f: (this: this) => T | undefined | false): T | undefined {
       const state = this.state.clone();
-      const result = f();
+      const result = f.call(this);
       if (result !== undefined && result !== false) {
         return result;
       }
@@ -2507,7 +2477,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         this.tsTryParseAndCatch(() => {
           const node = this.startNodeAt<N.ArrowFunctionExpression>(startLoc);
           node.typeParameters = this.tsParseTypeParameters(
-            this.tsParseConstModifier,
+            parseConstTypeParameter,
           );
           // Don't use overloaded parseFunctionParams which would look for "<" again.
           super.parseFunctionParams(node);
@@ -2557,7 +2527,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
           this.expect(tt.lt);
           return this.tsParseDelimitedList(
             "TypeParametersOrArguments",
-            this.tsParseType.bind(this),
+            this.tsParseType,
           );
         }),
       );
@@ -3758,7 +3728,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
           : BindingFlag.TYPE_CLASS,
       );
       const typeParameters = this.tsTryParseTypeParameters(
-        this.tsParseInOutConstModifiers,
+        parseInOutConstTypeParameter,
       );
       if (typeParameters) node.typeParameters = typeParameters;
     }
@@ -3862,7 +3832,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       allowsDirectSuper: boolean,
     ): void {
       const typeParameters = this.tsTryParseTypeParameters(
-        this.tsParseConstModifier,
+        parseConstTypeParameter,
       );
       if (typeParameters && isConstructor) {
         this.raise(TSErrors.ConstructorHasTypeParameters, typeParameters);
@@ -3892,7 +3862,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       isAsync: boolean,
     ): void {
       const typeParameters = this.tsTryParseTypeParameters(
-        this.tsParseConstModifier,
+        parseConstTypeParameter,
       );
       if (typeParameters) method.typeParameters = typeParameters;
       super.pushClassPrivateMethod(classBody, method, isGenerator, isAsync);
@@ -3957,7 +3927,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       refExpressionErrors?: ExpressionErrors | null,
     ): T {
       const typeParameters = this.tsTryParseTypeParameters(
-        this.tsParseConstModifier,
+        parseConstTypeParameter,
       );
       if (typeParameters)
         (prop as Undone<N.ObjectMethod>).typeParameters = typeParameters;
@@ -3978,7 +3948,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       isConstructor: boolean,
     ): void {
       const typeParameters = this.tsTryParseTypeParameters(
-        this.tsParseConstModifier,
+        parseConstTypeParameter,
       );
       if (typeParameters) node.typeParameters = typeParameters;
       super.parseFunctionParams(node, isConstructor);
@@ -4216,7 +4186,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
           !this.match(tt.lt) || this.state.tsArrowReturnTypeAllowed;
         const isRestricted = this.tsIsArrowReturnTypeRestrictedAt(startPos);
         // This is similar to TypeScript's `tryParseParenthesizedArrowFunctionExpression`.
-        typeParameters = this.tsParseTypeParameters(this.tsParseConstModifier);
+        typeParameters = this.tsParseTypeParameters(parseConstTypeParameter);
         let expr;
         if (isRestricted) {
           const paramsStartPos = this.state.start;
@@ -5245,6 +5215,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       );
     }
   };
+}
 
 function isPossiblyLiteralEnum(
   expression: N.Expression | N.ESTreeExpression,
