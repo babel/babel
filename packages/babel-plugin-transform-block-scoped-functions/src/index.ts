@@ -41,7 +41,7 @@ export default declare(api => {
     if (path.isIdentifier({ name })) return true;
     let found = false;
     path.traverse({
-      Identifier(p) {
+      "ReferencedIdentifier|BindingIdentifier"(p) {
         if (p.node.name === name) {
           found = true;
           p.stop();
