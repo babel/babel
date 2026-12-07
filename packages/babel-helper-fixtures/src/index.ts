@@ -137,9 +137,12 @@ function pushTask(
     sourceMapVisualLoc,
     inputSourceMap;
 
+  let taskFiles: Set<string> | undefined;
+
   const taskOpts: TaskOptions = JSON.parse(JSON.stringify(suite.options));
   if (taskDirStats.isDirectory()) {
     const files = fs.readdirSync(taskDir);
+    taskFiles = new Set(files);
     for (const file of files) {
       const loc = path.join(taskDir, file);
       const name = path.basename(file, path.extname(file));
@@ -208,7 +211,10 @@ function pushTask(
   ): TestFile {
     return {
       loc,
-      code: readFile(loc),
+      code:
+        loc && taskFiles?.has(path.basename(loc)) === false
+          ? ""
+          : readFile(loc),
       filename: !loc
         ? undefined
         : fileName === true
@@ -363,6 +369,27 @@ function pushTask(
   delete test.options.externalHelpers;
 }
 
+const monorepoRoot = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../..",
+);
+const monorepoPackages = new Map<string, string | null>();
+
+function resolveMonorepoPackage(type: "plugin" | "preset", name: string) {
+  const key = `${type}-${name}`;
+  let monorepoPath = monorepoPackages.get(key);
+  if (monorepoPath === undefined) {
+    monorepoPath = path.join(
+      monorepoRoot,
+      name.startsWith("codemod") ? "codemods" : "packages",
+      `babel-${key}/lib/index.js`,
+    );
+    if (!fs.existsSync(monorepoPath)) monorepoPath = null;
+    monorepoPackages.set(key, monorepoPath);
+  }
+  return monorepoPath;
+}
+
 function wrapPackagesArray(
   type: "plugin" | "preset",
   names: (string | [string, object?, string?])[],
@@ -388,14 +415,9 @@ function wrapPackagesArray(
         name = match[2];
       }
 
-      const monorepoPath = path.join(
-        path.dirname(fileURLToPath(import.meta.url)),
-        "../../..",
-        name.startsWith("codemod") ? "codemods" : "packages",
-        `babel-${type}-${name}/lib/index.js`,
-      );
+      const monorepoPath = resolveMonorepoPackage(type, name);
 
-      if (fs.existsSync(monorepoPath)) {
+      if (monorepoPath) {
         if (match) {
           throw new Error(
             `Remove the "${match[1]}" prefix from "${val[0]}", to load it from the monorepo`,

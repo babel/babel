@@ -1150,7 +1150,6 @@ __metadata:
     "@types/fs-readdir-recursive": "npm:^1.1.0"
     fs-readdir-recursive: "npm:^1.1.0"
     jest-diff: "npm:^30.0.0"
-    lru-cache: "condition:BABEL_8_BREAKING ? ^7.14.1 : ^5.1.1"
     make-dir: "condition:BABEL_8_BREAKING ? : ^2.1.0"
     resolve: "npm:2.0.0-next.5"
   languageName: unknown
