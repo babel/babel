@@ -45,7 +45,7 @@
 - [umdNamespaceMergedWithGlobalAugmentationIsNotCircular.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/umdNamespaceMergedWithGlobalAugmentationIsNotCircular.ts) <!-- TS checks duplicate identifiers across related files, but babel-parser handles them separately -->
 - [uniqueSymbolJs.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/uniqueSymbolJs.ts) <!-- JSDoc syntax error. babel-parser does not parse JSDoc comments -->
 
-## 41 valid programs produced a parsing error
+## 40 valid programs produced a parsing error
 
 - [anyDeclare.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/anyDeclare.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [augmentedTypesClass2a.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/augmentedTypesClass2a.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
@@ -72,7 +72,6 @@
 - [funClodule.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/funClodule.ts) <!-- TS reports the redeclaration as TS2813, which is not listed in error-codes.js because it is also reported across files -->
 - [functionCall15.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/functionCall15.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [importAndVariableDeclarationConflict3.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/importAndVariableDeclarationConflict3.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
-- [importAttributeTypeReadonly.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/importAttributeTypeReadonly.ts) <!-- TS reports the modifiers as TS1070 and TS1558, which are not listed in error-codes.js; todo: an import attribute key can not have a `readonly` modifier -->
 - [jsFileCompilationBindDuplicateIdentifier.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/jsFileCompilationBindDuplicateIdentifier.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [jsFileCompilationWithoutJsExtensions.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/jsFileCompilationWithoutJsExtensions.ts) <!-- TS does not parse a.js because allowJs is not enabled -->
 - [jsdocThisTagWithThisParameter.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/jsdocThisTagWithThisParameter.ts) <!-- TS does not report `this` parameters in JS files as syntax errors -->

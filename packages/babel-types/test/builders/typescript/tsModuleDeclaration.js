@@ -35,13 +35,10 @@ describe("builders", function () {
         expect(node).toHaveProperty("attributes", null);
       });
 
-      it("accepts a TSTypeLiteral as attributes", function () {
-        const attributes = t.tsTypeLiteral([
-          t.tsPropertySignature(
-            t.identifier("type"),
-            t.tsTypeAnnotation(t.tsLiteralType(t.stringLiteral("css"))),
-          ),
-        ]);
+      it("accepts import attributes", function () {
+        const attributes = [
+          t.importAttribute(t.identifier("type"), t.stringLiteral("css")),
+        ];
         const node = t.tsModuleDeclaration(
           t.identifier("M"),
           t.tsModuleBlock([]),
@@ -50,15 +47,13 @@ describe("builders", function () {
         expect(node).toHaveProperty("attributes", attributes);
       });
 
-      it("rejects attributes that are not a TSTypeLiteral", function () {
+      it("rejects attributes that are not import attributes", function () {
         expect(() =>
-          t.tsModuleDeclaration(
-            t.identifier("M"),
-            t.tsModuleBlock([]),
-            t.objectExpression([]),
-          ),
+          t.tsModuleDeclaration(t.identifier("M"), t.tsModuleBlock([]), [
+            t.objectProperty(t.identifier("type"), t.stringLiteral("css")),
+          ]),
         ).toThrowErrorMatchingInlineSnapshot(
-          `"Property attributes of TSModuleDeclaration expected node to be of a type ["TSTypeLiteral"] but instead got "ObjectExpression""`,
+          `"Property attributes[0] of TSModuleDeclaration expected node to be of a type ["ImportAttribute"] but instead got "ObjectProperty""`,
         );
       });
     });

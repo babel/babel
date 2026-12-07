@@ -126,9 +126,11 @@ export function _printAttributes(
   const occurrenceCount = hasPreviousBrace ? 1 : 0;
 
   this.token("{", undefined, occurrenceCount);
-  this.space();
-  this.printList(attributes, this.shouldPrintTrailingComma("}"));
-  this.space();
+  if (attributes?.length) {
+    this.space();
+    this.printList(attributes, this.shouldPrintTrailingComma("}"));
+    this.space();
+  }
   this.token("}", undefined, occurrenceCount);
 }
 

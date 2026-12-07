@@ -136,6 +136,12 @@ export default [
   "TS1499", // Unknown regular expression flag.
   "TS1500", // Duplicate regular expression flag.
   "TS1540", // A 'namespace' declaration should not be declared using the 'module' keyword. Please use the 'namespace' keyword instead.
+  "TS1552", // An import attributes type may only contain property signatures.
+  "TS1553", // An import attributes property must have a type annotation.
+  "TS1554", // An import attributes property must have a string literal or identifier name.
+  "TS1555", // An import attributes property must have a string literal type annotation.
+  "TS1556", // An import attributes property cannot be optional.
+  "TS1558", // An import attributes property cannot have a 'readonly' modifier.
   // "TS2300", // Duplicate identifier '{0}'.
   "TS2335", // 'super' can only be referenced in a derived class.
   "TS2337", // Super calls are not permitted outside constructors or in nested functions inside constructors.

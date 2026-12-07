@@ -2216,6 +2216,17 @@ export default function typescript(
       return this.finishNode(node, "TSModuleDeclaration");
     }
 
+    tsParseModuleAttributes(): N.ImportAttribute[] {
+      this.expect(tt.braceL);
+      const attrs = [];
+      const attrNames = new Set<string>();
+      while (!this.eat(tt.braceR)) {
+        attrs.push(this.parseImportAttribute(attrNames));
+        this.tsParseTypeMemberSemicolon();
+      }
+      return attrs;
+    }
+
     tsParseAmbientExternalModuleDeclaration(
       node: Undone<N.TSModuleDeclaration>,
     ): N.TSModuleDeclaration {
@@ -2233,9 +2244,7 @@ export default function typescript(
             this.lookaheadCharCode() === charCodes.leftCurlyBrace
           ) {
             this.next();
-            node.attributes = this.tsInType(() => this.tsParseTypeLiteral());
-            // rescan `<`, `>` because they were scanned when this.state.inType was true
-            this.reScan_lt_gt();
+            node.attributes = this.tsParseModuleAttributes();
           }
         } else if (tokenIsIdentifier(type)) {
           this.raise(
