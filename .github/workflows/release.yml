@@ -290,7 +290,11 @@ jobs:
           git config user.name "Babel Bot"
           git config user.email "babel-bot@users.noreply.github.com"
           git commit -am "docs: update babel types"
-          git push --force "https://babel-bot:${{ secrets.BOT_TOKEN }}@github.com/babel/website.git" update-types-docs-7.x
+      - name: Push website changes
+        if: steps.prepare-website-changes.outputs.hasChanges == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: git -c 'credential.helper=!gh auth git-credential' push --force origin update-types-docs-7.x
       - name: Create Pull Request
         uses: babel/actions/create-pull-request@v2
         if: steps.prepare-website-changes.outputs.hasChanges == 'true'
