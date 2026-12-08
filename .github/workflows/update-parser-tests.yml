@@ -10,16 +10,23 @@ on:
 permissions:
   contents: read
 
+concurrency: ${{ github.workflow }}
+
 jobs:
-  createPullRequest:
+  generate:
     name: Update parser test262 tests
-    permissions:
-      contents: write # for Git to git push
     runs-on: ubuntu-latest
+    outputs:
+      updated: ${{ steps.bundle.outputs.updated }}
+      commit: ${{ steps.test262.outputs.commit }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/checkout@v6
         with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        id: test262
+        with:
+          persist-credentials: false
           repository: tc39/test262
           path: build/test262
       - name: Use Node.js latest
@@ -27,12 +34,10 @@ jobs:
         with:
           node-version: 26
           cache: "yarn"
-      - name: Get latest test262 version
-        id: test262
-        run: echo "sha1=$(sh ./scripts/parser-tests/get-test262-version.sh)" >> $GITHUB_OUTPUT
       - name: Update test262 commit
-        run: |
-          echo ${{ steps.test262.outputs.sha1 }} | ./scripts/parser-tests/bump-test262-version.sh
+        env:
+          COMMIT: ${{ steps.test262.outputs.commit }}
+        run: echo "$COMMIT" | ./scripts/parser-tests/bump-test262-version.sh
       - name: Build babel parser
         run: |
           yarn install --immutable --mode=skip-build
@@ -41,20 +46,39 @@ jobs:
       - name: Update test262 allow list
         run: |
           make test-test262-update-allowlist
-      - name: Commit changes
+      - name: Commit and bundle changes
+        id: bundle
+        env:
+          COMMIT: ${{ steps.test262.outputs.commit }}
         run: |
+          if git diff --quiet; then
+            exit 0
+          fi
           git config user.name "Babel Bot"
           git config user.email "babel-bot@users.noreply.github.com"
-          git checkout -b update-test262-parser
-          git commit -am "chore: update test262 to ${{ steps.test262.outputs.sha1 }}"
-          git push --force origin update-test262-parser
-      - name: Create Pull Request
-        uses: babel/actions/create-pull-request@v2
+          git commit -am "chore: update test262 to $COMMIT"
+          git bundle create "$RUNNER_TEMP/update.bundle" HEAD "^$GITHUB_SHA"
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.bundle.outputs.updated == 'true'
         with:
-          token: ${{ secrets.BOT_TOKEN }}
-          branch: update-test262-parser
-          title: Update test262
-          description: Update test262 to [${{ steps.test262.outputs.sha1 }}](https://github.com/tc39/test262/commit/${{ steps.test262.outputs.sha1 }}).
-          labels: |
-            area: test262
-            repo automation :robot:
+          name: data-update
+          path: ${{ runner.temp }}/update.bundle
+          if-no-files-found: error
+          retention-days: 1
+
+  createPullRequest:
+    needs: generate
+    if: needs.generate.outputs.updated == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-data-update.yml
+    with:
+      branch: update-test262-parser
+      title: Update test262
+      description: Update test262 to [${{ needs.generate.outputs.commit }}](https://github.com/tc39/test262/commit/${{ needs.generate.outputs.commit }}).
+      labels: |
+        area: test262
+        repo automation :robot:
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
