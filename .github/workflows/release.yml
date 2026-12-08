@@ -50,6 +50,10 @@ jobs:
   ensure-npm-packages-exist:
     name: Ensure npm packages exist
     runs-on: ubuntu-latest
+    # Only needed before publishing, and a workflow_dispatch run does not
+    # publish. If a package is missing, the tag-triggered run fails here before
+    # publishing anything, and can be re-run once the package has been created.
+    if: github.event_name == 'push'
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -68,19 +72,17 @@ jobs:
           node ./scripts/ensure-packages-exist.ts --check-only
 
   git-version:
-    permissions:
-      contents: write # for Git to git push
     name: Create git tag and commit
     runs-on: ubuntu-latest
-    needs:
-      - ensure-npm-packages-exist
     if: github.event_name == 'workflow_dispatch'
-    outputs:
-      branch: ${{ steps.branch-name.outputs.branch }}
+    # Holds the credentials of the release GitHub App
+    environment: release
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # Otherwise the persisted GITHUB_TOKEN is used instead of the token in the push URL
+          persist-credentials: false
 
       - name: Set @babel-bot as committer
         run: |
@@ -94,38 +96,55 @@ jobs:
           make new-version-checklist
           yarn release-tool version ${{ inputs.force-release-all && '--all' || '-f @babel/standalone' }} --yes "$VERSION"
 
-      - name: Compute temporary branch name
-        id: branch-name
+      - name: Get the new tag name
+        id: tag-name
         run: |
-          branch="release/temp/$(git describe --abbrev=0)"
-          echo "$branch"
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          tag="$(git describe --exact-match)"
+          echo "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      # The release GitHub App is exempt from the merge queue ruleset and from
+      # the `v*` tag ruleset, so it can push the release commit directly to the
+      # branch and create the tag.
+      - name: Generate release GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # If the branch has moved since this workflow started, the push is
+      # rejected as non-fast-forward and nothing is released. The push is
+      # atomic, so the tag is never created without the branch update.
+      #
+      # Unlike a tag pushed with GITHUB_TOKEN, the tag pushed with the app
+      # token triggers this workflow through `on: push: tags`, and that run
+      # builds and publishes the release. Its commit is the release commit,
+      # so the npm provenance points to it instead of to its parent.
       - name: Push to GitHub
         env:
-          BRANCH: ${{ steps.branch-name.outputs.branch }}
-        run: git push --follow-tags origin "HEAD:refs/heads/$BRANCH"
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ steps.tag-name.outputs.tag }}
+        run: |
+          git push --atomic "https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:"${GITHUB_REF}" "refs/tags/${TAG}"
 
   npm-release:
     name: Build, Test and Publish
     runs-on: ubuntu-latest
     needs:
-      - git-version
       - ensure-npm-packages-exist
+    # A workflow_dispatch run only creates and pushes the tag, see git-version
+    if: github.event_name == 'push'
     environment: npm
     cache-mode: none
     permissions:
       contents: read
       id-token: write
-    # The default condition is success(), but this is false when one of the previous jobs is skipped
-    if: |
-      always() &&
-      (needs.git-version.result == 'success' || needs.git-version.result == 'skipped') &&
-      needs.ensure-npm-packages-exist.result == 'success'
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.git-version.outputs.branch }}
           persist-credentials: false
           fetch-depth: 0
       - name: Use Node.js latest
@@ -134,6 +153,7 @@ jobs:
           node-version: 26
           check-latest: true
           package-manager-cache: false # Never use the cache in release builds to avoid cache poisoning.
+
       - name: Set @babel-bot as committer
         run: |
           git config user.name "Babel Bot"
@@ -145,6 +165,18 @@ jobs:
           # Hack: use FORCE_COLOR so that supports-color@5 returns true for GitHub CI
           # Remove once `chalk` is bumped to 4.0.
           FORCE_COLOR: true
+
+      # This run may have been started, or re-run, for a release that has been
+      # aborted since: the checkout still finds its commit after the tag is gone.
+      - name: Check that the release has not been aborted
+        run: |
+          # Not in a pipeline, which would hide a failure of `git ls-remote`
+          refs="$(git ls-remote origin "$GITHUB_REF" "$GITHUB_REF^{}")"
+          tagged="$(tail -n 1 <<< "$refs" | cut -f 1)"
+          if [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::$GITHUB_REF_NAME no longer points to $GITHUB_SHA on GitHub"
+            exit 1
+          fi
 
       # The packages are staged rather than published: a maintainer has to
       # approve them on npm (`npm stage approve <stage-id>`, with 2FA) before
@@ -169,11 +201,13 @@ jobs:
   github-release:
     name: Create GitHub release draft
     runs-on: ubuntu-latest
+    # After publishing, so that a release that is aborted has no draft
     needs:
-      - git-version
-      - ensure-npm-packages-exist
+      - npm-release
+    # A workflow_dispatch run only creates and pushes the tag, see git-version
+    if: github.event_name == 'push'
     outputs:
-      is-main: ${{ steps.is-main.outputs.result == 1 }}
+      is-main: ${{ steps.is-main.outputs.result }}
       changelog: ${{ steps.changelog.outputs.changelog }}
       version: ${{ steps.tags.outputs.new }}
     steps:
@@ -182,17 +216,16 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      # Not whether the tag is the tip of "main": other commits may have been
+      # merged since the tag was pushed.
       - name: Check if releasing from main
         id: is-main
-        uses: babel/actions/ref-matches-branch@v2
-        with:
-          name: main
-
-      - name: Checkout the temporary branch
-        if: needs.git-version.result == 'success'
-        env:
-          BRANCH: ${{ needs.git-version.outputs.branch }}
-        run: git checkout "$BRANCH"
+        run: |
+          if git merge-base --is-ancestor HEAD origin/main; then
+            echo "result=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Get tag info
         id: tags
@@ -218,25 +251,24 @@ jobs:
           token: ${{ secrets.BOT_TOKEN }}
 
   github-push:
-    permissions:
-      contents: write # for Git to git push
-    name: Push release commit to "main"
+    name: Push CHANGELOG.md to "main"
     runs-on: ubuntu-latest
     needs:
       - npm-release
       - github-release
-      - git-version
-    # The default condition is success(), but this is false when one of the previous jobs is skipped
-    if: |
-      always() &&
-      needs.npm-release.result == 'success' &&
-      needs.github-release.result == 'success' &&
-      needs.github-release.outputs.is-main == 'true'
+    if: needs.github-release.outputs.is-main == 'true'
+    # Holds the credentials of the release GitHub App. It runs for a `v*` tag,
+    # so the environment must allow `v*` tags, and the tag ruleset must keep
+    # anyone else from creating them.
+    environment: release
     steps:
+      # The release commit and tag are already on GitHub, so this job only adds
+      # the CHANGELOG.md commit on top of the current "main".
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.git-version.outputs.branch }}
-          fetch-depth: 0
+          ref: main
+          # Otherwise the persisted GITHUB_TOKEN is used instead of the token in the push URL
+          persist-credentials: false
 
       - name: Update CHANGELOG.md
         uses: babel/actions/update-changelog@v2
@@ -248,28 +280,42 @@ jobs:
         env:
           VERSION: ${{ needs.github-release.outputs.version }}
         run: |
+          # Not `git -c`: the push step may need the identity to rebase this commit
+          git config user.name "Babel Bot"
+          git config user.email "babel-bot@users.noreply.github.com"
           git add CHANGELOG.md
-          git -c user.name="Babel Bot" -c user.email="babel-bot@users.noreply.github.com" \
-            commit -m "Add $VERSION to CHANGELOG.md [skip ci]" --no-verify --quiet
+          git commit -m "Add $VERSION to CHANGELOG.md [skip ci]" --no-verify --quiet
 
+      - name: Generate release GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # "main" may have moved since the checkout. The CHANGELOG.md commit is not
+      # tagged, so it is safe to rebase it on top of the new commits.
       - name: Push to GitHub
-        run: git push --follow-tags origin HEAD:refs/heads/main
-
-      - name: Delete temporary branch from GitHub
-        if: needs.git-version.result == 'success'
         env:
-          BRANCH: ${{ needs.git-version.outputs.branch }}
-        run: git push origin --delete "$BRANCH"
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          remote="https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for _ in 1 2 3; do
+            if git push "$remote" HEAD:main; then
+              exit 0
+            fi
+            git pull --rebase "$remote" main
+          done
+          exit 1
 
   types-docs-updates:
     name: Update Babel types docs
     runs-on: ubuntu-latest
     needs:
       - github-release
-      - github-push
     if: |
       always() &&
-      needs.github-push.result == 'success' &&
       needs.github-release.result == 'success' &&
       needs.github-release.outputs.is-main == 'true'
     steps:
