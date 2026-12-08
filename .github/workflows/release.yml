@@ -74,8 +74,9 @@ jobs:
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
       - name: Push to GitHub
-        run: |
-          git push "https://babel-bot:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:"${{ steps.branch-name.outputs.branch }}" --follow-tags
+        env:
+          BRANCH: ${{ steps.branch-name.outputs.branch }}
+        run: git push --follow-tags origin "HEAD:refs/heads/$BRANCH"
 
   npm-release:
     name: Build, Test and Publish
@@ -242,12 +243,13 @@ jobs:
             commit -m "Add $VERSION to $FILENAME [skip ci]" --no-verify --quiet
 
       - name: Push to GitHub
-        run: |
-          git push "https://babel-bot:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:7.x --follow-tags
+        run: git push --follow-tags origin HEAD:refs/heads/7.x
 
       - name: Delete temporary branch from GitHub
         if: needs.git-version.result == 'success'
-        run: git push "https://babel-bot:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" :${{ needs.git-version.outputs.branch }}
+        env:
+          BRANCH: ${{ needs.git-version.outputs.branch }}
+        run: git push origin --delete "$BRANCH"
 
   types-docs-updates:
     name: Update Babel types docs
