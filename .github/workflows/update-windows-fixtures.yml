@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   update-windows-fixtures:
+    cache-mode: none # PR code runs in the scope of the dispatch branch.
     permissions:
       contents: read # to fetch code
       pull-requests: read # to get PR metadata
@@ -53,7 +54,7 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 26
-          cache: "yarn"
+          package-manager-cache: false # This job runs untrusted code, it must not use any cache.
 
       - name: Install and build
         # make bootstrap modifies some files (babel-runtime-*/package.json), so we reset them

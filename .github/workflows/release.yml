@@ -84,6 +84,7 @@ jobs:
     needs:
       - git-version
     environment: npm
+    cache-mode: none
     permissions:
       contents: read
       id-token: write

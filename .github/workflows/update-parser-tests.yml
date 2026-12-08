@@ -16,6 +16,7 @@ jobs:
   generate:
     name: Update parser test262 tests
     runs-on: ubuntu-latest
+    cache-mode: read
     outputs:
       updated: ${{ steps.bundle.outputs.updated }}
       commit: ${{ steps.test262.outputs.commit }}
