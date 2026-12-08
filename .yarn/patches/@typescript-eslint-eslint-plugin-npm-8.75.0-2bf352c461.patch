@@ -1,8 +1,29 @@
 diff --git a/dist/rules/no-misused-promises.js b/dist/rules/no-misused-promises.js
-index 0743cfd..cdc8ab0 100644
+index 0743cfd..e0b3524 100644
 --- a/dist/rules/no-misused-promises.js
 +++ b/dist/rules/no-misused-promises.js
-@@ -343,17 +343,16 @@ exports.default = (0, util_1.createRule)({
+@@ -337,23 +337,38 @@ exports.default = (0, util_1.createRule)({
+                 }
+             }
+         }
++        /**
++         * A syntactic check to see if an argument is maybe a function.
++         * Literals are never callable, and getting the type of a big one is slow.
++         */
++        function isPossiblyFunction(node) {
++            switch (node.type) {
++                case utils_1.AST_NODE_TYPES.ArrayExpression:
++                case utils_1.AST_NODE_TYPES.Literal:
++                case utils_1.AST_NODE_TYPES.ObjectExpression:
++                case utils_1.AST_NODE_TYPES.TemplateLiteral:
++                    return false;
++                default:
++                    return true;
++            }
++        }
+         function checkArguments(node) {
+             if (node.arguments.length === 0 ||
+                 (node.type === utils_1.AST_NODE_TYPES.CallExpression &&
                      isPromiseFinallyMethod(node))) {
                  return;
              }
@@ -11,7 +32,8 @@ index 0743cfd..cdc8ab0 100644
 -            if (voidArgs.size === 0) {
 +            // Finding the void-returning parameters needs the resolved signature
 +            // of the call, which is much slower than getting the argument types.
-+            const thenableArgs = node.arguments.filter(argument => returnsThenable(checker, services.esTreeNodeToTSNodeMap.get(argument)));
++            const thenableArgs = node.arguments.filter(argument => isPossiblyFunction(argument) &&
++                returnsThenable(checker, services.esTreeNodeToTSNodeMap.get(argument)));
 +            if (thenableArgs.length === 0) {
                  return;
              }

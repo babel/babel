@@ -6199,7 +6199,7 @@ __metadata:
 
 "@typescript-eslint/eslint-plugin@patch:@typescript-eslint/eslint-plugin@npm%3A8.75.0#~/.yarn/patches/@typescript-eslint-eslint-plugin-npm-8.75.0-2bf352c461.patch":
   version: 8.75.0
-  resolution: "@typescript-eslint/eslint-plugin@patch:@typescript-eslint/eslint-plugin@npm%3A8.75.0#~/.yarn/patches/@typescript-eslint-eslint-plugin-npm-8.75.0-2bf352c461.patch::version=8.75.0&hash=c880f0"
+  resolution: "@typescript-eslint/eslint-plugin@patch:@typescript-eslint/eslint-plugin@npm%3A8.75.0#~/.yarn/patches/@typescript-eslint-eslint-plugin-npm-8.75.0-2bf352c461.patch::version=8.75.0&hash=515bd4"
   dependencies:
     "@eslint-community/regexpp": "npm:^4.12.2"
     "@typescript-eslint/scope-manager": "npm:8.75.0"
@@ -6213,7 +6213,7 @@ __metadata:
     "@typescript-eslint/parser": ^8.75.0
     eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
     typescript: ">=4.8.4 <6.1.0"
-  checksum: 10/80846a76b8023b2fa3416ca27e83796191a75faba0b330fd63a1a647f86d347e885b90bcd8678d9fb5eec13306543a0e9134336f908cf6557b745025ac42aeb0
+  checksum: 10/00f12262662403510e0366a5e1a324906237aeddfd9598dce19f49cf3b1295d4fa6229e4e6ec18159fd818ffa7eecef3567bbbd4cd4a5a5805ead7db54f12dbe
   languageName: node
   linkType: hard
 
