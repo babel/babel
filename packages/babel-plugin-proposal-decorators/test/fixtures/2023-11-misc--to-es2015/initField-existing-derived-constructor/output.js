@@ -117,8 +117,8 @@
     const noop = () => fn => fn;
     new class extends B {
       constructor() {
-        var _A8;
-        let _initProto, _init_foo4, _init_extra_foo4, _noopDecs, _ref;
+        var _ref, _A8;
+        let _initProto, _init_foo4, _init_extra_foo4, _noopDecs;
         var _A7 = /*#__PURE__*/new WeakMap();
         _ref = (_noopDecs = noop(log.push(super(7).method())), "foo");
         class A extends B {
@@ -149,7 +149,7 @@
     var _A9 = /*#__PURE__*/new WeakMap();
     class A extends B {
       constructor() {
-        let _ref2;
+        var _ref2;
         let key;
         new (_ref2 = (key = (super(9), babelHelpers.classPrivateFieldInitSpec(this, _A9, _init_foo5(this, 42)), this, _init_extra_foo5(this)).method(), log.push(key), key), class Dummy extends B {
           constructor() {
@@ -179,8 +179,8 @@
     var _A1 = /*#__PURE__*/new WeakMap();
     class A extends B {
       constructor() {
-        var _Dummy2;
-        let _initProto2, _noopDecs2, _ref3;
+        var _ref3, _Dummy2;
+        let _initProto2, _noopDecs2;
         new (_ref3 = (_noopDecs2 = noop(log.push((super(11), babelHelpers.classPrivateFieldInitSpec(this, _A1, _init_foo6(this, 42)), this, _init_extra_foo6(this)).method())), "noop"), _Dummy2 = class Dummy extends B {
           constructor() {
             log.push(_initProto2(super(12)).method());

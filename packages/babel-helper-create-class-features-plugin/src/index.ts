@@ -265,7 +265,12 @@ export function createClassFeaturePlugin({
           file,
         );
 
-        const keysNodes = extractComputedKeys(path, computedPaths, file);
+        const keysNodes = extractComputedKeys(
+          path,
+          computedPaths,
+          file,
+          loopScope,
+        );
         const {
           staticNodes,
           pureStaticNodes,
