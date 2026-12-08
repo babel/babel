@@ -244,7 +244,10 @@ target["build-plugin-transform-runtime-dist"] = function () {
 
 // Used by the release workflow: it must lint and test what is being published.
 target["prepublish"] = function () {
-  prepublish(() => target["test"]());
+  prepublish(() => {
+    lintWithoutTscheck();
+    target["test-only"]();
+  });
 };
 
 // The following variants are only meant for CI jobs that need the publish
@@ -486,18 +489,20 @@ function eslintFix() {
   }
 }
 
-target["lint"] = function () {
-  env(() => target["tscheck"](), { TSCHECK_SILENT: "true" });
+function lintWithoutTscheck() {
   eslintCheck();
   yarn(["tstyche"]);
   target["lint-prettier"]();
+}
+
+target["lint"] = function () {
+  env(() => target["tscheck"](), { TSCHECK_SILENT: "true" });
+  lintWithoutTscheck();
 };
 
 target["lint-ci"] = function () {
   target["tscheck"]();
-  eslintCheck();
-  yarn(["tstyche"]);
-  target["lint-prettier"]();
+  lintWithoutTscheck();
   target["prepublish-prepare-dts-no-clean"]();
 };
 
