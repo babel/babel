@@ -53,40 +53,17 @@ function fixTSESLintTokens(ast) {
   }
 }
 
-function babelASTToESLint9ProgramLocation(ast) {
-  if (ESLINT_VERSION >= 10) {
-    // Pending upstream fix for https://github.com/typescript-eslint/typescript-eslint/issues/11026
-    const body = ast.body;
-    if (ast.comments.length) {
-      const lastComment = ast.comments[ast.comments.length - 1];
-
-      if (ast.tokens.length) {
-        const lastToken = ast.tokens[ast.tokens.length - 1];
-
-        if (lastComment.end > lastToken.end) {
-          // If there is a comment after the last token, the program ends at the
-          // last token and not the comment
-          ast.range[1] = lastToken.end;
-          ast.loc.end.line = lastToken.loc.end.line;
-          ast.loc.end.column = lastToken.loc.end.column;
-
-          ast.end = lastToken.end;
-        }
-      }
-    } else {
-      if (!ast.tokens.length) {
-        ast.loc.start.line = 1;
-        ast.loc.end.line = 1;
-      }
-    }
-
-    if (body?.length) {
-      ast.loc.start.line = body[0].loc.start.line;
-      ast.range[0] = body[0].start;
-
-      ast.start = body[0].start;
-    }
-  }
+// On ESLint 9, @babel/eslint-parser narrows the Program to its first and
+// last tokens, while typescript-estree >= 8.75 always spans the whole file.
+function babelASTToESLint10ProgramLocation(ast, code) {
+  if (ESLINT_VERSION >= 10) return;
+  const lines = code.split(/\r\n?|[\n\u2028\u2029]/);
+  ast.range[0] = 0;
+  ast.range[1] = code.length;
+  ast.loc.start.line = 1;
+  ast.loc.start.column = 0;
+  ast.loc.end.line = lines.length;
+  ast.loc.end.column = lines[lines.length - 1].length;
 }
 
 function deeplyRemoveProperties(obj, props) {
@@ -181,7 +158,7 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
       },
     }).ast;
 
-    babelASTToESLint9ProgramLocation(babelAST);
+    babelASTToESLint10ProgramLocation(babelAST, code);
     deeplyRemoveProperties(babelAST, PROPS_TO_REMOVE);
 
     if (withoutTokens) {
@@ -234,9 +211,8 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
 
       ["directive", `"use strict";`],
 
-      // https://github.com/typescript-eslint/typescript-eslint/issues/11026
-      // ["empty program with line comment", "// single comment"],
-      // ["empty program with block comment", "  /* multiline\n * comment\n*/"],
+      ["empty program with line comment", "// single comment"],
+      ["empty program with block comment", "  /* multiline\n * comment\n*/"],
 
       ["logical NOT", `!0`],
       ["bitwise NOT", `~0`],
@@ -382,14 +358,6 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
     const fixtures = getFixtures(parserTestFixtureRoot);
     const FAILURES = new Set(
       [
-        // different program range handling when the program starts/ends with a comment
-        // https://github.com/typescript-eslint/typescript-eslint/issues/11026
-        "typescript/cast/as/input.ts",
-        "typescript/export/internal-comments/input.ts",
-        "typescript/import/internal-comments/input.ts",
-        "typescript/type-alias/export/input.ts",
-        "typescript/types/type-literal/input.ts",
-
         // ts-eslint/tsc does not support this example
         "typescript/regression/nested-extends-in-arrow-type-param/input.ts",
         "typescript/type-arguments-bit-shift-left-like/jsx-opening-element/input.tsx",
