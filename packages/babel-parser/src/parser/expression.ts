@@ -812,6 +812,8 @@ export default abstract class ExpressionParser extends LValParser {
     startLoc: Position,
     noCalls?: boolean | null,
   ) {
+    // Keep this list in sync with the tokens that can start a subscript in
+    // `parseSubscript` and its TypeScript and Flow overrides.
     switch (this.state.type) {
       case tt.parenL:
       case tt.doubleColon:
