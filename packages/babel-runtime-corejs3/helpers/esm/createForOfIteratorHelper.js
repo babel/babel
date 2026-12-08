@@ -28,30 +28,33 @@ function _createForOfIteratorHelper(e, t) {
     throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
   }
   var a,
-    u,
-    i = !0;
+    i,
+    u = !0;
   return {
     s: function s() {
       _n = _n.call(e);
     },
     n: function n() {
-      i = !0;
+      u = !0;
       var r = _n.next();
       return r.done ? {
         done: !0
       } : {
         value: r.value,
-        done: i = !1
+        done: u = !1
       };
     },
     e: function e(r) {
-      a = !0, u = r;
+      a = !0, i = r;
     },
     f: function f() {
       try {
-        i || null == _n["return"] || _n["return"]();
+        if (!u && null != _n["return"]) {
+          var r = _n["return"]();
+          if (Object(r) !== r) throw TypeError("iterator result is not an object");
+        }
       } finally {
-        if (a) throw u;
+        if (a) throw i;
       }
     }
   };
