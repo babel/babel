@@ -599,6 +599,9 @@ jobs:
     name: test262 - Analyze results
     runs-on: ubuntu-latest
     needs: test262
+    permissions:
+      actions: read # to download the previous run's results
+      contents: read
     steps:
       - uses: actions/download-artifact@v8
         with: { name: test262-result-0 }
