@@ -209,7 +209,7 @@ jobs:
       always() &&
       needs.npm-release.result == 'success' &&
       needs.github-release.result == 'success' &&
-      needs.github-release.outputs.is-main
+      needs.github-release.outputs.is-main == 'true'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -255,7 +255,7 @@ jobs:
       always() &&
       needs.github-push.result == 'success' &&
       needs.github-release.result == 'success' &&
-      needs.github-release.outputs.is-main
+      needs.github-release.outputs.is-main == 'true'
     steps:
       - uses: actions/checkout@v6
         with:
