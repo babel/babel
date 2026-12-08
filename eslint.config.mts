@@ -397,10 +397,15 @@ export default defineConfig([
   {
     files: ["packages/babel-types/scripts/**/*.ts"],
     rules: {
-      "import/no-extraneous-dependencies": [
-        "error",
-        { packageDir: ["./packages/babel-types", "./"] },
-      ],
+      // Scripts import the package itself to get its built types
+      "import/no-extraneous-dependencies": "off",
+    },
+  },
+  {
+    files: ["packages/babel-plugin-transform-runtime/scripts/build-dist.ts"],
+    rules: {
+      // The script imports the package itself to get its built types
+      "import/no-extraneous-dependencies": "off",
     },
   },
   {
