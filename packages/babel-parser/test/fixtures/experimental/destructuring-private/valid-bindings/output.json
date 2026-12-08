@@ -85,7 +85,6 @@
                                   "name": "x"
                                 }
                               },
-                              "method": false,
                               "shorthand": false,
                               "value": {
                                 "type": "Identifier",

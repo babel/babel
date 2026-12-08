@@ -17,7 +17,6 @@
             {
               "type": "ObjectMethod",
               "start":5,"end":19,"loc":{"start":{"line":2,"column":2,"index":5},"end":{"line":2,"column":16,"index":19}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":11,"end":14,"loc":{"start":{"line":2,"column":8,"index":11},"end":{"line":2,"column":11,"index":14},"identifierName":"get"},
@@ -39,7 +38,6 @@
             {
               "type": "ObjectMethod",
               "start":23,"end":37,"loc":{"start":{"line":3,"column":2,"index":23},"end":{"line":3,"column":16,"index":37}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":29,"end":32,"loc":{"start":{"line":3,"column":8,"index":29},"end":{"line":3,"column":11,"index":32},"identifierName":"set"},

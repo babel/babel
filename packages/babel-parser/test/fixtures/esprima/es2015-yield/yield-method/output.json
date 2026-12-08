@@ -17,7 +17,6 @@
             {
               "type": "ObjectMethod",
               "start":3,"end":13,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":13,"index":13}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":3,"end":8,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":8,"index":8},"identifierName":"yield"},

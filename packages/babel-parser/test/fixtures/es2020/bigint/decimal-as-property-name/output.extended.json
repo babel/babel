@@ -17,7 +17,6 @@
             {
               "type": "ObjectProperty",
               "start":3,"end":8,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":8,"index":8}},
-              "method": false,
               "key": {
                 "type": "BigIntLiteral",
                 "start":3,"end":5,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":5,"index":5}},
@@ -48,7 +47,6 @@
             {
               "type": "ObjectMethod",
               "start":10,"end":17,"loc":{"start":{"line":1,"column":10,"index":10},"end":{"line":1,"column":17,"index":17}},
-              "method": true,
               "key": {
                 "type": "BigIntLiteral",
                 "start":10,"end":12,"loc":{"start":{"line":1,"column":10,"index":10},"end":{"line":1,"column":12,"index":12}},
@@ -80,7 +78,6 @@
             {
               "type": "ObjectMethod",
               "start":19,"end":29,"loc":{"start":{"line":1,"column":19,"index":19},"end":{"line":1,"column":29,"index":29}},
-              "method": false,
               "key": {
                 "type": "BigIntLiteral",
                 "start":23,"end":25,"loc":{"start":{"line":1,"column":23,"index":23},"end":{"line":1,"column":25,"index":25}},
@@ -112,7 +109,6 @@
             {
               "type": "ObjectMethod",
               "start":31,"end":42,"loc":{"start":{"line":1,"column":31,"index":31},"end":{"line":1,"column":42,"index":42}},
-              "method": false,
               "key": {
                 "type": "BigIntLiteral",
                 "start":35,"end":37,"loc":{"start":{"line":1,"column":35,"index":35},"end":{"line":1,"column":37,"index":37}},
@@ -150,7 +146,6 @@
             {
               "type": "ObjectMethod",
               "start":44,"end":57,"loc":{"start":{"line":1,"column":44,"index":44},"end":{"line":1,"column":57,"index":57}},
-              "method": true,
               "key": {
                 "type": "BigIntLiteral",
                 "start":50,"end":52,"loc":{"start":{"line":1,"column":50,"index":50},"end":{"line":1,"column":52,"index":52}},
@@ -182,7 +177,6 @@
             {
               "type": "ObjectMethod",
               "start":59,"end":67,"loc":{"start":{"line":1,"column":59,"index":59},"end":{"line":1,"column":67,"index":67}},
-              "method": true,
               "key": {
                 "type": "BigIntLiteral",
                 "start":60,"end":62,"loc":{"start":{"line":1,"column":60,"index":60},"end":{"line":1,"column":62,"index":62}},

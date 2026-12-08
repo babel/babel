@@ -24,7 +24,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":3,"end":15,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":15,"index":15}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":3,"end":12,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":12,"index":12},"identifierName":"__proto__"},
@@ -41,7 +40,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":17,"end":29,"loc":{"start":{"line":1,"column":17,"index":17},"end":{"line":1,"column":29,"index":29}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":17,"end":26,"loc":{"start":{"line":1,"column":17,"index":17},"end":{"line":1,"column":26,"index":26},"identifierName":"__proto__"},
@@ -58,7 +56,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":31,"end":43,"loc":{"start":{"line":1,"column":31,"index":31},"end":{"line":1,"column":43,"index":43}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":31,"end":40,"loc":{"start":{"line":1,"column":31,"index":31},"end":{"line":1,"column":40,"index":40},"identifierName":"__proto__"},

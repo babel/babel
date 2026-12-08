@@ -31,7 +31,6 @@
                     {
                       "type": "ObjectMethod",
                       "start":28,"end":46,"loc":{"start":{"line":2,"column":13,"index":28},"end":{"line":2,"column":31,"index":46}},
-                      "method": true,
                       "computed": true,
                       "key": {
                         "type": "YieldExpression",

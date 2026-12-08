@@ -215,7 +215,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":78,"end":94,"loc":{"start":{"line":4,"column":3,"index":78},"end":{"line":4,"column":19,"index":94}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":78,"end":79,"loc":{"start":{"line":4,"column":3,"index":78},"end":{"line":4,"column":4,"index":79},"identifierName":"x"},

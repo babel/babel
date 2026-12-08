@@ -49,7 +49,6 @@
                     "value": 1
                   }
                 },
-                "method": false,
                 "shorthand": false,
                 "value": {
                   "type": "Identifier",
@@ -113,7 +112,6 @@
                         "value": 1
                       }
                     },
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "Identifier",
@@ -159,7 +157,6 @@
                       "value": 1
                     }
                   },
-                  "method": false,
                   "shorthand": false,
                   "value": {
                     "type": "Identifier",
@@ -222,7 +219,6 @@
                         "value": 1
                       }
                     },
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "Identifier",
@@ -261,7 +257,6 @@
             {
               "type": "ObjectMethod",
               "start":131,"end":153,"loc":{"start":{"line":4,"column":3,"index":131},"end":{"line":4,"column":25,"index":153}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":131,"end":132,"loc":{"start":{"line":4,"column":3,"index":131},"end":{"line":4,"column":4,"index":132},"identifierName":"m"},
@@ -304,7 +299,6 @@
                           "value": 1
                         }
                       },
-                      "method": false,
                       "shorthand": false,
                       "value": {
                         "type": "Identifier",
@@ -388,7 +382,6 @@
                           "value": 1
                         }
                       },
-                      "method": false,
                       "shorthand": false,
                       "value": {
                         "type": "Identifier",

@@ -21,7 +21,6 @@
               {
                 "type": "ObjectProperty",
                 "start":2,"end":5,"loc":{"start":{"line":1,"column":2,"index":2},"end":{"line":1,"column":5,"index":5}},
-                "method": false,
                 "key": {
                   "type": "Identifier",
                   "start":2,"end":3,"loc":{"start":{"line":1,"column":2,"index":2},"end":{"line":1,"column":3,"index":3},"identifierName":"a"},
@@ -83,7 +82,6 @@
                   {
                     "type": "ObjectProperty",
                     "start":15,"end":18,"loc":{"start":{"line":2,"column":2,"index":15},"end":{"line":2,"column":5,"index":18}},
-                    "method": false,
                     "key": {
                       "type": "Identifier",
                       "start":15,"end":16,"loc":{"start":{"line":2,"column":2,"index":15},"end":{"line":2,"column":3,"index":16},"identifierName":"a"},
@@ -139,7 +137,6 @@
               {
                 "type": "ObjectProperty",
                 "start":28,"end":36,"loc":{"start":{"line":3,"column":2,"index":28},"end":{"line":3,"column":10,"index":36}},
-                "method": false,
                 "key": {
                   "type": "Identifier",
                   "start":28,"end":29,"loc":{"start":{"line":3,"column":2,"index":28},"end":{"line":3,"column":3,"index":29},"identifierName":"b"},
@@ -154,7 +151,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":32,"end":35,"loc":{"start":{"line":3,"column":6,"index":32},"end":{"line":3,"column":9,"index":35}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":32,"end":33,"loc":{"start":{"line":3,"column":6,"index":32},"end":{"line":3,"column":7,"index":33},"identifierName":"a"},
@@ -215,7 +211,6 @@
               {
                 "type": "ObjectProperty",
                 "start":46,"end":56,"loc":{"start":{"line":4,"column":2,"index":46},"end":{"line":4,"column":12,"index":56}},
-                "method": false,
                 "key": {
                   "type": "Identifier",
                   "start":46,"end":47,"loc":{"start":{"line":4,"column":2,"index":46},"end":{"line":4,"column":3,"index":47},"identifierName":"a"},
@@ -234,7 +229,6 @@
                         {
                           "type": "ObjectProperty",
                           "start":51,"end":54,"loc":{"start":{"line":4,"column":7,"index":51},"end":{"line":4,"column":10,"index":54}},
-                          "method": false,
                           "key": {
                             "type": "Identifier",
                             "start":51,"end":52,"loc":{"start":{"line":4,"column":7,"index":51},"end":{"line":4,"column":8,"index":52},"identifierName":"b"},
@@ -297,7 +291,6 @@
                   {
                     "type": "ObjectProperty",
                     "start":66,"end":69,"loc":{"start":{"line":5,"column":2,"index":66},"end":{"line":5,"column":5,"index":69}},
-                    "method": false,
                     "key": {
                       "type": "Identifier",
                       "start":66,"end":67,"loc":{"start":{"line":5,"column":2,"index":66},"end":{"line":5,"column":3,"index":67},"identifierName":"a"},
@@ -337,7 +330,6 @@
                       {
                         "type": "ObjectProperty",
                         "start":74,"end":77,"loc":{"start":{"line":5,"column":10,"index":74},"end":{"line":5,"column":13,"index":77}},
-                        "method": false,
                         "key": {
                           "type": "Identifier",
                           "start":74,"end":75,"loc":{"start":{"line":5,"column":10,"index":74},"end":{"line":5,"column":11,"index":75},"identifierName":"b"},
@@ -402,7 +394,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":88,"end":91,"loc":{"start":{"line":6,"column":2,"index":88},"end":{"line":6,"column":5,"index":91}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":88,"end":89,"loc":{"start":{"line":6,"column":2,"index":88},"end":{"line":6,"column":3,"index":89},"identifierName":"a"},
@@ -461,7 +452,6 @@
             {
               "type": "ObjectProperty",
               "start":110,"end":113,"loc":{"start":{"line":7,"column":6,"index":110},"end":{"line":7,"column":9,"index":113}},
-              "method": false,
               "key": {
                 "type": "Identifier",
                 "start":110,"end":111,"loc":{"start":{"line":7,"column":6,"index":110},"end":{"line":7,"column":7,"index":111},"identifierName":"a"},
@@ -517,7 +507,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":124,"end":127,"loc":{"start":{"line":8,"column":2,"index":124},"end":{"line":8,"column":5,"index":127}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":124,"end":125,"loc":{"start":{"line":8,"column":2,"index":124},"end":{"line":8,"column":3,"index":125},"identifierName":"a"},
@@ -575,7 +564,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":144,"end":147,"loc":{"start":{"line":9,"column":8,"index":144},"end":{"line":9,"column":11,"index":147}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":144,"end":145,"loc":{"start":{"line":9,"column":8,"index":144},"end":{"line":9,"column":9,"index":145},"identifierName":"a"},

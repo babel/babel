@@ -180,7 +180,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":76,"end":86,"loc":{"start":{"line":3,"column":16,"index":76},"end":{"line":3,"column":26,"index":86}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":76,"end":77,"loc":{"start":{"line":3,"column":16,"index":76},"end":{"line":3,"column":17,"index":77},"identifierName":"c"},

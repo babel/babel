@@ -34,7 +34,6 @@
                     "name": "a"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": false,
                   "value": {
                     "type": "ObjectPattern",
@@ -49,7 +48,6 @@
                           "name": "w"
                         },
                         "computed": false,
-                        "method": false,
                         "shorthand": true,
                         "value": {
                           "type": "Identifier",
@@ -66,7 +64,6 @@
                           "name": "x"
                         },
                         "computed": false,
-                        "method": false,
                         "shorthand": true,
                         "value": {
                           "type": "Identifier",
@@ -86,7 +83,6 @@
                     "name": "b"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": false,
                   "value": {
                     "type": "ArrayPattern",

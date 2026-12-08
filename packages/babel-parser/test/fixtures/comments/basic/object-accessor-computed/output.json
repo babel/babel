@@ -17,7 +17,6 @@
             {
               "type": "ObjectMethod",
               "start":11,"end":89,"loc":{"start":{"line":1,"column":11,"index":11},"end":{"line":1,"column":89,"index":89}},
-              "method": false,
               "key": {
                 "type": "Identifier",
                 "start":32,"end":33,"loc":{"start":{"line":1,"column":32,"index":32},"end":{"line":1,"column":33,"index":33},"identifierName":"f"},
@@ -118,7 +117,6 @@
             {
               "type": "ObjectMethod",
               "start":105,"end":164,"loc":{"start":{"line":2,"column":11,"index":105},"end":{"line":2,"column":70,"index":164}},
-              "method": false,
               "key": {
                 "type": "Identifier",
                 "start":126,"end":127,"loc":{"start":{"line":2,"column":32,"index":126},"end":{"line":2,"column":33,"index":127},"identifierName":"f"},
@@ -199,7 +197,6 @@
             {
               "type": "ObjectMethod",
               "start":172,"end":193,"loc":{"start":{"line":3,"column":3,"index":172},"end":{"line":3,"column":24,"index":193}},
-              "method": false,
               "key": {
                 "type": "Identifier",
                 "start":185,"end":186,"loc":{"start":{"line":3,"column":16,"index":185},"end":{"line":3,"column":17,"index":186},"identifierName":"f"},

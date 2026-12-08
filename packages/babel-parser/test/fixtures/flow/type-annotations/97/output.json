@@ -17,7 +17,6 @@
             {
               "type": "ObjectProperty",
               "start":2,"end":22,"loc":{"start":{"line":1,"column":2,"index":2},"end":{"line":1,"column":22,"index":22}},
-              "method": false,
               "key": {
                 "type": "Identifier",
                 "start":2,"end":3,"loc":{"start":{"line":1,"column":2,"index":2},"end":{"line":1,"column":3,"index":3},"identifierName":"f"},

@@ -17,7 +17,6 @@
             {
               "type": "ObjectMethod",
               "start":17,"end":44,"loc":{"start":{"line":4,"column":4,"index":17},"end":{"line":4,"column":31,"index":44}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":17,"end":28,"loc":{"start":{"line":4,"column":4,"index":17},"end":{"line":4,"column":15,"index":28},"identifierName":"constructor"},

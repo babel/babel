@@ -85,7 +85,6 @@
                                   "name": "x"
                                 }
                               },
-                              "method": false,
                               "shorthand": false,
                               "value": {
                                 "type": "Identifier",
@@ -105,7 +104,6 @@
                                   "name": "x"
                                 }
                               },
-                              "method": false,
                               "shorthand": false,
                               "value": {
                                 "type": "AssignmentPattern",

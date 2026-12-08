@@ -578,9 +578,6 @@ export default abstract class LValParser extends NodeUtils {
     } else {
       this.parsePropertyName(prop);
     }
-    // @ts-expect-error todo: Undocumented AST property for ESTree compatibility
-    // consider move it to the estree parser
-    prop.method = false;
     return this.parseObjPropValue(
       prop,
       startLoc,

@@ -17,7 +17,6 @@
             {
               "type": "ObjectMethod",
               "start":2,"end":21,"loc":{"start":{"line":1,"column":2,"index":2},"end":{"line":1,"column":21,"index":21}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":2,"end":3,"loc":{"start":{"line":1,"column":2,"index":2},"end":{"line":1,"column":3,"index":3},"identifierName":"f"},
@@ -45,7 +44,6 @@
                           "name": "x"
                         },
                         "computed": false,
-                        "method": false,
                         "shorthand": true,
                         "value": {
                           "type": "Identifier",
@@ -62,7 +60,6 @@
                       {
                         "type": "ObjectProperty",
                         "start":11,"end":16,"loc":{"start":{"line":1,"column":11,"index":11},"end":{"line":1,"column":16,"index":16}},
-                        "method": false,
                         "key": {
                           "type": "Identifier",
                           "start":11,"end":12,"loc":{"start":{"line":1,"column":11,"index":11},"end":{"line":1,"column":12,"index":12},"identifierName":"x"},

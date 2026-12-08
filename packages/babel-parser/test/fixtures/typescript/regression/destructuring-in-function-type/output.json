@@ -32,7 +32,6 @@
                     "name": "theme"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": true,
                   "value": {
                     "type": "Identifier",

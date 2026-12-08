@@ -82,7 +82,6 @@
                                 "name": "x"
                               },
                               "computed": false,
-                              "method": false,
                               "shorthand": false,
                               "value": {
                                 "type": "ObjectPattern",
@@ -100,7 +99,6 @@
                                         "name": "x"
                                       }
                                     },
-                                    "method": false,
                                     "shorthand": false,
                                     "value": {
                                       "type": "ArrayPattern",
@@ -126,7 +124,6 @@
                                 "name": "y"
                               },
                               "computed": false,
-                              "method": false,
                               "shorthand": false,
                               "value": {
                                 "type": "ArrayPattern",
@@ -151,7 +148,6 @@
                                               "name": "x"
                                             }
                                           },
-                                          "method": false,
                                           "shorthand": false,
                                           "value": {
                                             "type": "Identifier",

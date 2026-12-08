@@ -26,7 +26,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":16,"end":41,"loc":{"start":{"line":2,"column":2,"index":16},"end":{"line":2,"column":27,"index":41}},
-                  "method": false,
                   "computed": true,
                   "key": {
                     "type": "BinaryExpression",

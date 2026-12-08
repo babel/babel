@@ -20,7 +20,6 @@
             {
               "type": "ObjectMethod",
               "start":3,"end":21,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":21,"index":21}},
-              "method": true,
               "computed": true,
               "key": {
                 "type": "YieldExpression",

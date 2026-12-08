@@ -237,7 +237,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":261,"end":267,"loc":{"start":{"line":6,"column":15,"index":261},"end":{"line":6,"column":21,"index":267}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":261,"end":262,"loc":{"start":{"line":6,"column":15,"index":261},"end":{"line":6,"column":16,"index":262},"identifierName":"c"},

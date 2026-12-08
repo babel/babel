@@ -142,7 +142,6 @@
                 {
                   "type": "ObjectMethod",
                   "start":202,"end":218,"loc":{"start":{"line":15,"column":5,"index":202},"end":{"line":15,"column":21,"index":218}},
-                  "method": true,
                   "key": {
                     "type": "Identifier",
                     "start":202,"end":203,"loc":{"start":{"line":15,"column":5,"index":202},"end":{"line":15,"column":6,"index":203},"identifierName":"f"},

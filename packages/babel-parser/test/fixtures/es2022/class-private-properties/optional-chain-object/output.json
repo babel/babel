@@ -109,7 +109,6 @@
                             {
                               "type": "ObjectProperty",
                               "start":93,"end":101,"loc":{"start":{"line":6,"column":16,"index":93},"end":{"line":6,"column":24,"index":101}},
-                              "method": false,
                               "key": {
                                 "type": "Identifier",
                                 "start":93,"end":96,"loc":{"start":{"line":6,"column":16,"index":93},"end":{"line":6,"column":19,"index":96},"identifierName":"Foo"},

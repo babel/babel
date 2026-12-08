@@ -39,7 +39,6 @@
                         "name": "async"
                       },
                       "computed": false,
-                      "method": false,
                       "shorthand": false,
                       "value": {
                         "type": "Identifier",

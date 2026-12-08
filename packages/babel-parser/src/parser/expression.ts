@@ -2198,10 +2198,6 @@ export default abstract class ExpressionParser extends LValParser {
       prop.decorators = decorators;
     }
 
-    // @ts-expect-error todo: Undocumented property for ESTree compatibility.
-    // Consider move to the ESTree plugin
-    prop.method = false;
-
     const startLoc = this.state.startLoc;
 
     let isGenerator = this.eat(tt.star);
@@ -2310,9 +2306,6 @@ export default abstract class ExpressionParser extends LValParser {
     if (isAsync || isGenerator || this.match(tt.parenL)) {
       if (isPattern) this.unexpected();
       prop.kind = "method";
-      // @ts-expect-error todo: Undocumented property for ESTree compatibility.
-      // Consider move to the ESTree plugin
-      prop.method = true;
       return this.parseMethod(
         prop,
         isGenerator,

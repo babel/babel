@@ -35,7 +35,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":2,"end":5,"loc":{"start":{"line":1,"column":2,"index":2},"end":{"line":1,"column":5,"index":5}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":2,"end":3,"loc":{"start":{"line":1,"column":2,"index":2},"end":{"line":1,"column":3,"index":3},"identifierName":"a"},
@@ -101,7 +100,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":17,"end":20,"loc":{"start":{"line":2,"column":2,"index":17},"end":{"line":2,"column":5,"index":20}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":17,"end":18,"loc":{"start":{"line":2,"column":2,"index":17},"end":{"line":2,"column":3,"index":18},"identifierName":"a"},
@@ -173,7 +171,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":32,"end":35,"loc":{"start":{"line":3,"column":2,"index":32},"end":{"line":3,"column":5,"index":35}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":32,"end":33,"loc":{"start":{"line":3,"column":2,"index":32},"end":{"line":3,"column":3,"index":33},"identifierName":"a"},
@@ -244,7 +241,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":48,"end":51,"loc":{"start":{"line":4,"column":2,"index":48},"end":{"line":4,"column":5,"index":51}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":48,"end":49,"loc":{"start":{"line":4,"column":2,"index":48},"end":{"line":4,"column":3,"index":49},"identifierName":"a"},
@@ -314,7 +310,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":64,"end":67,"loc":{"start":{"line":5,"column":2,"index":64},"end":{"line":5,"column":5,"index":67}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":64,"end":65,"loc":{"start":{"line":5,"column":2,"index":64},"end":{"line":5,"column":3,"index":65},"identifierName":"a"},

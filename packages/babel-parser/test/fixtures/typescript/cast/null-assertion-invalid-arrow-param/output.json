@@ -128,7 +128,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":41,"end":46,"loc":{"start":{"line":4,"column":2,"index":41},"end":{"line":4,"column":7,"index":46}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":41,"end":42,"loc":{"start":{"line":4,"column":2,"index":41},"end":{"line":4,"column":3,"index":42},"identifierName":"a"},

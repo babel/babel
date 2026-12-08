@@ -34,7 +34,6 @@
                     "name": "a"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": true,
                   "value": {
                     "type": "Identifier",

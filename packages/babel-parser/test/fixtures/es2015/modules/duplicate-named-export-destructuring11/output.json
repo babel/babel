@@ -70,7 +70,6 @@
                           "name": "a"
                         },
                         "computed": false,
-                        "method": false,
                         "shorthand": false,
                         "value": {
                           "type": "ArrayPattern",
@@ -89,7 +88,6 @@
                                     "name": "foo"
                                   },
                                   "computed": false,
-                                  "method": false,
                                   "shorthand": true,
                                   "value": {
                                     "type": "Identifier",
@@ -111,7 +109,6 @@
                           "name": "b"
                         },
                         "computed": false,
-                        "method": false,
                         "shorthand": false,
                         "value": {
                           "type": "ObjectPattern",
@@ -126,7 +123,6 @@
                                 "name": "foo2"
                               },
                               "computed": false,
-                              "method": false,
                               "shorthand": false,
                               "value": {
                                 "type": "ArrayPattern",
@@ -145,7 +141,6 @@
                                           "name": "foo3"
                                         },
                                         "computed": false,
-                                        "method": false,
                                         "shorthand": false,
                                         "value": {
                                           "type": "Identifier",

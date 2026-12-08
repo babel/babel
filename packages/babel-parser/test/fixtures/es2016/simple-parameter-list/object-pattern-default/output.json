@@ -37,7 +37,6 @@
                     "name": "option1"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": true,
                   "value": {
                     "type": "Identifier",
@@ -54,7 +53,6 @@
                     "name": "option2"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": true,
                   "value": {
                     "type": "Identifier",

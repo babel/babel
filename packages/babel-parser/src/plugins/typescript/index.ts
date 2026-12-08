@@ -786,8 +786,6 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       this.expect(tt.braceL);
       const withProperty = this.startNode<N.ObjectProperty>();
       if (this.isContextual(tt._with)) {
-        // @ts-expect-error todo: method is not defined on ObjectProperty
-        withProperty.method = false;
         withProperty.key = this.parseIdentifier(true);
         withProperty.computed = false;
         withProperty.shorthand = false;

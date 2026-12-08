@@ -17,7 +17,6 @@
             {
               "type": "ObjectProperty",
               "start":3,"end":20,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":20,"index":20}},
-              "method": false,
               "key": {
                 "type": "StringLiteral",
                 "start":3,"end":14,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":14,"index":14}},
@@ -37,7 +36,6 @@
             {
               "type": "ObjectMethod",
               "start":22,"end":39,"loc":{"start":{"line":1,"column":22,"index":22},"end":{"line":1,"column":39,"index":39}},
-              "method": false,
               "key": {
                 "type": "Identifier",
                 "start":26,"end":35,"loc":{"start":{"line":1,"column":26,"index":26},"end":{"line":1,"column":35,"index":35},"identifierName":"__proto__"},

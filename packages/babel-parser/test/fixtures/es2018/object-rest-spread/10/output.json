@@ -27,7 +27,6 @@
                     "name": "x"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": true,
                   "value": {
                     "type": "Identifier",
@@ -44,7 +43,6 @@
                     "name": "y"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": true,
                   "value": {
                     "type": "Identifier",

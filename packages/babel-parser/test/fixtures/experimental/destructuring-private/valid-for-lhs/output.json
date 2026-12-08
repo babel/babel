@@ -90,7 +90,6 @@
                         {
                           "type": "ObjectProperty",
                           "start":49,"end":54,"loc":{"start":{"line":5,"column":10,"index":49},"end":{"line":5,"column":15,"index":54}},
-                          "method": false,
                           "key": {
                             "type": "PrivateName",
                             "start":49,"end":51,"loc":{"start":{"line":5,"column":10,"index":49},"end":{"line":5,"column":12,"index":51}},

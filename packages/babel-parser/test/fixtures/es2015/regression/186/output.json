@@ -26,7 +26,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":11,"end":16,"loc":{"start":{"line":1,"column":11,"index":11},"end":{"line":1,"column":16,"index":16}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":11,"end":16,"loc":{"start":{"line":1,"column":11,"index":11},"end":{"line":1,"column":16,"index":16},"identifierName":"async"},
@@ -43,7 +42,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":18,"end":21,"loc":{"start":{"line":1,"column":18,"index":18},"end":{"line":1,"column":21,"index":21}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":18,"end":21,"loc":{"start":{"line":1,"column":18,"index":18},"end":{"line":1,"column":21,"index":21},"identifierName":"bar"},

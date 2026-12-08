@@ -66,7 +66,6 @@
                           {
                             "type": "ObjectProperty",
                             "start":46,"end":52,"loc":{"start":{"line":1,"column":46,"index":46},"end":{"line":1,"column":52,"index":52}},
-                            "method": false,
                             "key": {
                               "type": "Identifier",
                               "start":46,"end":47,"loc":{"start":{"line":1,"column":46,"index":46},"end":{"line":1,"column":47,"index":47},"identifierName":"a"},

@@ -63,7 +63,6 @@
                             {
                               "type": "ObjectProperty",
                               "start":24,"end":29,"loc":{"start":{"line":3,"column":6,"index":24},"end":{"line":3,"column":11,"index":29}},
-                              "method": false,
                               "key": {
                                 "type": "PrivateName",
                                 "start":24,"end":26,"loc":{"start":{"line":3,"column":6,"index":24},"end":{"line":3,"column":8,"index":26}},
@@ -108,7 +107,6 @@
                             {
                               "type": "ObjectProperty",
                               "start":51,"end":56,"loc":{"start":{"line":4,"column":12,"index":51},"end":{"line":4,"column":17,"index":56}},
-                              "method": false,
                               "key": {
                                 "type": "PrivateName",
                                 "start":51,"end":53,"loc":{"start":{"line":4,"column":12,"index":51},"end":{"line":4,"column":14,"index":53}},
@@ -159,7 +157,6 @@
                                   "name": "c"
                                 }
                               },
-                              "method": false,
                               "shorthand": false,
                               "value": {
                                 "type": "Identifier",
@@ -188,7 +185,6 @@
                         {
                           "type": "ObjectProperty",
                           "start":98,"end":103,"loc":{"start":{"line":6,"column":10,"index":98},"end":{"line":6,"column":15,"index":103}},
-                          "method": false,
                           "key": {
                             "type": "PrivateName",
                             "start":98,"end":100,"loc":{"start":{"line":6,"column":10,"index":98},"end":{"line":6,"column":12,"index":100}},
@@ -231,7 +227,6 @@
                           {
                             "type": "ObjectProperty",
                             "start":120,"end":125,"loc":{"start":{"line":7,"column":7,"index":120},"end":{"line":7,"column":12,"index":125}},
-                            "method": false,
                             "key": {
                               "type": "PrivateName",
                               "start":120,"end":122,"loc":{"start":{"line":7,"column":7,"index":120},"end":{"line":7,"column":9,"index":122}},

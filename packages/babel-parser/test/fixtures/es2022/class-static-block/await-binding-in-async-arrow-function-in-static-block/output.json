@@ -206,7 +206,6 @@
                               {
                                 "type": "ObjectProperty",
                                 "start":174,"end":184,"loc":{"start":{"line":7,"column":30,"index":174},"end":{"line":7,"column":40,"index":184}},
-                                "method": false,
                                 "computed": true,
                                 "key": {
                                   "type": "Identifier",

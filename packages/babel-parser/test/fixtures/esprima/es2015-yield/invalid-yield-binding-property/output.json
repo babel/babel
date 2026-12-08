@@ -30,7 +30,6 @@
                     "name": "x"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": false,
                   "value": {
                     "type": "AssignmentPattern",

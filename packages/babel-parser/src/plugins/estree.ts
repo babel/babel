@@ -312,6 +312,10 @@ export default (superClass: typeof Parser) =>
         }
       }
       if (type === "ObjectMethod") {
+        // ESTree `Property` requires `method`: true for methods,
+        // false for getters and setters.
+        (node as any as N.EstreeProperty).method =
+          (node as any as N.ObjectMethod).kind === "method";
         if ((node as any as N.ObjectMethod).kind === "method") {
           (node as any as N.EstreeProperty).kind = "init";
         }
@@ -392,6 +396,7 @@ export default (superClass: typeof Parser) =>
 
       if (node) {
         node.kind = "init";
+        node.method = false;
         this.castNodeTo(node, "Property");
       }
 
@@ -400,6 +405,7 @@ export default (superClass: typeof Parser) =>
 
     finishObjectProperty(node: Undone<N.ObjectProperty>): N.ObjectProperty {
       (node as unknown as Undone<N.EstreeProperty>).kind = "init";
+      (node as unknown as Undone<N.EstreeProperty>).method = false;
       return this.finishNode(
         node as unknown as Undone<N.EstreeProperty>,
         "Property",

@@ -75,7 +75,6 @@
                       {
                         "type": "ObjectProperty",
                         "start":36,"end":41,"loc":{"start":{"line":3,"column":16,"index":36},"end":{"line":3,"column":21,"index":41}},
-                        "method": false,
                         "key": {
                           "type": "PrivateName",
                           "start":36,"end":38,"loc":{"start":{"line":3,"column":16,"index":36},"end":{"line":3,"column":18,"index":38}},

@@ -42,7 +42,6 @@
                         "name": "x"
                       },
                       "computed": false,
-                      "method": false,
                       "shorthand": true,
                       "value": {
                         "type": "Identifier",
@@ -59,7 +58,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":20,"end":25,"loc":{"start":{"line":1,"column":20,"index":20},"end":{"line":1,"column":25,"index":25}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":20,"end":21,"loc":{"start":{"line":1,"column":20,"index":20},"end":{"line":1,"column":21,"index":21},"identifierName":"x"},

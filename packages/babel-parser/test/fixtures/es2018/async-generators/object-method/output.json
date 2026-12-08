@@ -26,7 +26,6 @@
                 {
                   "type": "ObjectMethod",
                   "start":20,"end":130,"loc":{"start":{"line":2,"column":4,"index":20},"end":{"line":6,"column":5,"index":130}},
-                  "method": true,
                   "key": {
                     "type": "Identifier",
                     "start":27,"end":35,"loc":{"start":{"line":2,"column":11,"index":27},"end":{"line":2,"column":19,"index":35},"identifierName":"queryAll"},

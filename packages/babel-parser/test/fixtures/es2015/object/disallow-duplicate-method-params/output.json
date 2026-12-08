@@ -20,7 +20,6 @@
             {
               "type": "ObjectMethod",
               "start":7,"end":19,"loc":{"start":{"line":2,"column":4,"index":7},"end":{"line":2,"column":16,"index":19}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":7,"end":10,"loc":{"start":{"line":2,"column":4,"index":7},"end":{"line":2,"column":7,"index":10},"identifierName":"bar"},

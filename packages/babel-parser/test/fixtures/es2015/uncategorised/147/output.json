@@ -27,7 +27,6 @@
                     "start":6,"end":7,"loc":{"start":{"line":1,"column":6,"index":6},"end":{"line":1,"column":7,"index":7},"identifierName":"x"},
                     "name": "x"
                   },
-                  "method": false,
                   "shorthand": false,
                   "value": {
                     "type": "Identifier",
@@ -44,7 +43,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":16,"end":17,"loc":{"start":{"line":1,"column":16,"index":16},"end":{"line":1,"column":17,"index":17}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":16,"end":17,"loc":{"start":{"line":1,"column":16,"index":16},"end":{"line":1,"column":17,"index":17},"identifierName":"y"},

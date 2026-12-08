@@ -302,7 +302,6 @@
             {
               "type": "ObjectMethod",
               "start":204,"end":234,"loc":{"start":{"line":6,"column":3,"index":204},"end":{"line":6,"column":33,"index":234}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":204,"end":205,"loc":{"start":{"line":6,"column":3,"index":204},"end":{"line":6,"column":4,"index":205},"identifierName":"m"},
@@ -391,7 +390,6 @@
                   "name": "a"
                 },
                 "computed": false,
-                "method": false,
                 "shorthand": true,
                 "value": {
                   "type": "AssignmentPattern",
@@ -503,7 +501,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":320,"end":344,"loc":{"start":{"line":8,"column":9,"index":320},"end":{"line":8,"column":33,"index":344}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":320,"end":321,"loc":{"start":{"line":8,"column":9,"index":320},"end":{"line":8,"column":10,"index":321},"identifierName":"a"},

@@ -29,7 +29,6 @@
                 {
                   "type": "ObjectMethod",
                   "start":12,"end":25,"loc":{"start":{"line":2,"column":2,"index":12},"end":{"line":2,"column":15,"index":25}},
-                  "method": true,
                   "key": {
                     "type": "Identifier",
                     "start":12,"end":20,"loc":{"start":{"line":2,"column":2,"index":12},"end":{"line":2,"column":10,"index":20},"identifierName":"@@random"},

@@ -209,7 +209,6 @@
               {
                 "type": "ObjectProperty",
                 "start":171,"end":193,"loc":{"start":{"line":5,"column":6,"index":171},"end":{"line":5,"column":28,"index":193}},
-                "method": false,
                 "key": {
                   "type": "Identifier",
                   "start":171,"end":172,"loc":{"start":{"line":5,"column":6,"index":171},"end":{"line":5,"column":7,"index":172},"identifierName":"y"},

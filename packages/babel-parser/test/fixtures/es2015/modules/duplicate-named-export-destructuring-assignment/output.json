@@ -59,7 +59,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": true,
                     "value": {
                       "type": "AssignmentPattern",

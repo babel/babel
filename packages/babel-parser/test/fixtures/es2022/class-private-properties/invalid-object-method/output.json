@@ -43,7 +43,6 @@
                   {
                     "type": "ObjectMethod",
                     "start":20,"end":27,"loc":{"start":{"line":2,"column":10,"index":20},"end":{"line":2,"column":17,"index":27}},
-                    "method": true,
                     "key": {
                       "type": "PrivateName",
                       "start":20,"end":22,"loc":{"start":{"line":2,"column":10,"index":20},"end":{"line":2,"column":12,"index":22}},

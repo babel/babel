@@ -29,7 +29,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":16,"end":28,"loc":{"start":{"line":2,"column":2,"index":16},"end":{"line":2,"column":14,"index":28}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":16,"end":19,"loc":{"start":{"line":2,"column":2,"index":16},"end":{"line":2,"column":5,"index":19},"identifierName":"bar"},
@@ -60,7 +59,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":32,"end":41,"loc":{"start":{"line":3,"column":2,"index":32},"end":{"line":3,"column":11,"index":41}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":32,"end":35,"loc":{"start":{"line":3,"column":2,"index":32},"end":{"line":3,"column":5,"index":35},"identifierName":"foo"},

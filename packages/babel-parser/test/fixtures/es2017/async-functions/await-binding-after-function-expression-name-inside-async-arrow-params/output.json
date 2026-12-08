@@ -167,7 +167,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":130,"end":135,"loc":{"start":{"line":3,"column":34,"index":130},"end":{"line":3,"column":39,"index":135}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":130,"end":135,"loc":{"start":{"line":3,"column":34,"index":130},"end":{"line":3,"column":39,"index":135},"identifierName":"await"},

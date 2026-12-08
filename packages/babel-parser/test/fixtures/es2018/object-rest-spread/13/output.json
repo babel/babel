@@ -69,7 +69,6 @@
                       "name": "bar"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -84,7 +83,6 @@
                             "name": "baz"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": true,
                           "value": {
                             "type": "Identifier",

@@ -30,7 +30,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":11,"end":37,"loc":{"start":{"line":2,"column":2,"index":11},"end":{"line":2,"column":28,"index":37}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":11,"end":16,"loc":{"start":{"line":2,"column":2,"index":11},"end":{"line":2,"column":7,"index":16},"identifierName":"store"},

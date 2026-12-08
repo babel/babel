@@ -29,7 +29,6 @@
                 {
                   "type": "ObjectMethod",
                   "start":12,"end":32,"loc":{"start":{"line":2,"column":2,"index":12},"end":{"line":2,"column":22,"index":32}},
-                  "method": true,
                   "key": {
                     "type": "Identifier",
                     "start":12,"end":27,"loc":{"start":{"line":2,"column":2,"index":12},"end":{"line":2,"column":17,"index":27},"identifierName":"@@asyncIterator"},

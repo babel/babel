@@ -254,7 +254,6 @@
                                 "start":193,"end":198,"loc":{"start":{"line":9,"column":35,"index":193},"end":{"line":9,"column":40,"index":198},"identifierName":"await"},
                                 "name": "await"
                               },
-                              "method": false,
                               "shorthand": false,
                               "value": {
                                 "type": "Identifier",

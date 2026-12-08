@@ -1,0 +1,117 @@
+{
+  "type": "File",
+  "start":0,"end":53,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":6,"column":3,"index":53}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":53,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":6,"column":3,"index":53}},
+    "sourceType": "script",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start":0,"end":53,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":6,"column":3,"index":53}},
+        "expression": {
+          "type": "ObjectExpression",
+          "start":1,"end":51,"loc":{"start":{"line":1,"column":1,"index":1},"end":{"line":6,"column":1,"index":51}},
+          "properties": [
+            {
+              "type": "ObjectProperty",
+              "start":5,"end":9,"loc":{"start":{"line":2,"column":2,"index":5},"end":{"line":2,"column":6,"index":9}},
+              "key": {
+                "type": "Identifier",
+                "start":5,"end":6,"loc":{"start":{"line":2,"column":2,"index":5},"end":{"line":2,"column":3,"index":6},"identifierName":"a"},
+                "name": "a"
+              },
+              "computed": false,
+              "shorthand": false,
+              "value": {
+                "type": "NumericLiteral",
+                "start":8,"end":9,"loc":{"start":{"line":2,"column":5,"index":8},"end":{"line":2,"column":6,"index":9}},
+                "extra": {
+                  "rawValue": 1,
+                  "raw": "1"
+                },
+                "value": 1
+              }
+            },
+            {
+              "type": "ObjectMethod",
+              "start":13,"end":19,"loc":{"start":{"line":3,"column":2,"index":13},"end":{"line":3,"column":8,"index":19}},
+              "key": {
+                "type": "Identifier",
+                "start":13,"end":14,"loc":{"start":{"line":3,"column":2,"index":13},"end":{"line":3,"column":3,"index":14},"identifierName":"b"},
+                "name": "b"
+              },
+              "computed": false,
+              "kind": "method",
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [],
+              "body": {
+                "type": "BlockStatement",
+                "start":17,"end":19,"loc":{"start":{"line":3,"column":6,"index":17},"end":{"line":3,"column":8,"index":19}},
+                "body": [],
+                "directives": []
+              }
+            },
+            {
+              "type": "ObjectMethod",
+              "start":23,"end":33,"loc":{"start":{"line":4,"column":2,"index":23},"end":{"line":4,"column":12,"index":33}},
+              "key": {
+                "type": "Identifier",
+                "start":27,"end":28,"loc":{"start":{"line":4,"column":6,"index":27},"end":{"line":4,"column":7,"index":28},"identifierName":"c"},
+                "name": "c"
+              },
+              "computed": false,
+              "kind": "get",
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [],
+              "body": {
+                "type": "BlockStatement",
+                "start":31,"end":33,"loc":{"start":{"line":4,"column":10,"index":31},"end":{"line":4,"column":12,"index":33}},
+                "body": [],
+                "directives": []
+              }
+            },
+            {
+              "type": "ObjectMethod",
+              "start":37,"end":48,"loc":{"start":{"line":5,"column":2,"index":37},"end":{"line":5,"column":13,"index":48}},
+              "key": {
+                "type": "Identifier",
+                "start":41,"end":42,"loc":{"start":{"line":5,"column":6,"index":41},"end":{"line":5,"column":7,"index":42},"identifierName":"c"},
+                "name": "c"
+              },
+              "computed": false,
+              "kind": "set",
+              "id": null,
+              "generator": false,
+              "async": false,
+              "params": [
+                {
+                  "type": "Identifier",
+                  "start":43,"end":44,"loc":{"start":{"line":5,"column":8,"index":43},"end":{"line":5,"column":9,"index":44},"identifierName":"v"},
+                  "name": "v"
+                }
+              ],
+              "body": {
+                "type": "BlockStatement",
+                "start":46,"end":48,"loc":{"start":{"line":5,"column":11,"index":46},"end":{"line":5,"column":13,"index":48}},
+                "body": [],
+                "directives": []
+              }
+            }
+          ],
+          "extra": {
+            "trailingComma": 48,
+            "parenthesized": true,
+            "parenStart": 0
+          }
+        }
+      }
+    ],
+    "directives": []
+  }
+}

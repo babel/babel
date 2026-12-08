@@ -126,7 +126,6 @@
                   {
                     "type": "ObjectProperty",
                     "start":61,"end":67,"loc":{"start":{"line":2,"column":33,"index":61},"end":{"line":2,"column":39,"index":67}},
-                    "method": false,
                     "key": {
                       "type": "Identifier",
                       "start":61,"end":62,"loc":{"start":{"line":2,"column":33,"index":61},"end":{"line":2,"column":34,"index":62},"identifierName":"b"},
@@ -227,7 +226,6 @@
                   "name": "y"
                 },
                 "computed": false,
-                "method": false,
                 "shorthand": true,
                 "value": {
                   "type": "AssignmentPattern",
@@ -390,7 +388,6 @@
             {
               "type": "ObjectMethod",
               "start":178,"end":195,"loc":{"start":{"line":5,"column":3,"index":178},"end":{"line":5,"column":20,"index":195}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":178,"end":179,"loc":{"start":{"line":5,"column":3,"index":178},"end":{"line":5,"column":4,"index":179},"identifierName":"m"},

@@ -33,7 +33,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": true,
                     "value": {
                       "type": "Identifier",
@@ -79,7 +78,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "Identifier",
@@ -125,7 +123,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -140,7 +137,6 @@
                             "name": "baz"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": true,
                           "value": {
                             "type": "Identifier",
@@ -189,7 +185,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -204,7 +199,6 @@
                             "name": "baz"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": false,
                           "value": {
                             "type": "ObjectPattern",
@@ -219,7 +213,6 @@
                                   "name": "qux"
                                 },
                                 "computed": false,
-                                "method": false,
                                 "shorthand": true,
                                 "value": {
                                   "type": "Identifier",
@@ -271,7 +264,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -286,7 +278,6 @@
                             "name": "baz"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": false,
                           "value": {
                             "type": "ObjectPattern",
@@ -301,7 +292,6 @@
                                   "name": "qux2"
                                 },
                                 "computed": false,
-                                "method": false,
                                 "shorthand": true,
                                 "value": {
                                   "type": "Identifier",
@@ -324,7 +314,6 @@
                       "name": "foo3"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": true,
                     "value": {
                       "type": "Identifier",
@@ -448,7 +437,6 @@
                           "name": "foo"
                         },
                         "computed": false,
-                        "method": false,
                         "shorthand": false,
                         "value": {
                           "type": "ArrayPattern",
@@ -477,7 +465,6 @@
                           "name": "foo2"
                         },
                         "computed": false,
-                        "method": false,
                         "shorthand": false,
                         "value": {
                           "type": "ArrayPattern",
@@ -531,7 +518,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -546,7 +532,6 @@
                             "name": "baz"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": false,
                           "value": {
                             "type": "ObjectPattern",
@@ -561,7 +546,6 @@
                                   "name": "qux3"
                                 },
                                 "computed": false,
-                                "method": false,
                                 "shorthand": true,
                                 "value": {
                                   "type": "Identifier",
@@ -584,7 +568,6 @@
                       "name": "foo2"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -599,7 +582,6 @@
                             "name": "baz2"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": false,
                           "value": {
                             "type": "ArrayPattern",
@@ -654,7 +636,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -669,7 +650,6 @@
                             "name": "baz"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": false,
                           "value": {
                             "type": "ObjectPattern",
@@ -684,7 +664,6 @@
                                   "name": "qux5"
                                 },
                                 "computed": false,
-                                "method": false,
                                 "shorthand": true,
                                 "value": {
                                   "type": "Identifier",
@@ -707,7 +686,6 @@
                       "name": "foo2"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -722,7 +700,6 @@
                             "name": "baz2"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": false,
                           "value": {
                             "type": "ArrayPattern",
@@ -741,7 +718,6 @@
                                       "name": "qux6"
                                     },
                                     "computed": false,
-                                    "method": false,
                                     "shorthand": true,
                                     "value": {
                                       "type": "Identifier",
@@ -795,7 +771,6 @@
                       "name": "Foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": true,
                     "value": {
                       "type": "Identifier",
@@ -841,7 +816,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ArrayPattern",

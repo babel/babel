@@ -17,7 +17,6 @@
             {
               "type": "ObjectMethod",
               "start":3,"end":48,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":48,"index":48}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":3,"end":4,"loc":{"start":{"line":1,"column":3,"index":3},"end":{"line":1,"column":4,"index":4},"identifierName":"x"},
@@ -42,7 +41,6 @@
                         "name": "a"
                       },
                       "computed": false,
-                      "method": false,
                       "shorthand": false,
                       "value": {
                         "type": "ObjectPattern",
@@ -57,7 +55,6 @@
                               "name": "w"
                             },
                             "computed": false,
-                            "method": false,
                             "shorthand": true,
                             "value": {
                               "type": "Identifier",
@@ -74,7 +71,6 @@
                               "name": "x"
                             },
                             "computed": false,
-                            "method": false,
                             "shorthand": true,
                             "value": {
                               "type": "Identifier",
@@ -94,7 +90,6 @@
                         "name": "b"
                       },
                       "computed": false,
-                      "method": false,
                       "shorthand": false,
                       "value": {
                         "type": "ArrayPattern",

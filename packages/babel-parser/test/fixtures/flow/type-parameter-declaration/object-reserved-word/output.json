@@ -26,7 +26,6 @@
                 {
                   "type": "ObjectMethod",
                   "start":14,"end":28,"loc":{"start":{"line":2,"column":2,"index":14},"end":{"line":2,"column":16,"index":28}},
-                  "method": true,
                   "key": {
                     "type": "Identifier",
                     "start":14,"end":20,"loc":{"start":{"line":2,"column":2,"index":14},"end":{"line":2,"column":8,"index":20},"identifierName":"foobar"},
@@ -60,7 +59,6 @@
                 {
                   "type": "ObjectMethod",
                   "start":32,"end":46,"loc":{"start":{"line":3,"column":2,"index":32},"end":{"line":3,"column":16,"index":46}},
-                  "method": true,
                   "key": {
                     "type": "Identifier",
                     "start":32,"end":38,"loc":{"start":{"line":3,"column":2,"index":32},"end":{"line":3,"column":8,"index":38},"identifierName":"delete"},
@@ -94,7 +92,6 @@
                 {
                   "type": "ObjectMethod",
                   "start":50,"end":63,"loc":{"start":{"line":4,"column":2,"index":50},"end":{"line":4,"column":15,"index":63}},
-                  "method": true,
                   "key": {
                     "type": "Identifier",
                     "start":50,"end":55,"loc":{"start":{"line":4,"column":2,"index":50},"end":{"line":4,"column":7,"index":55},"identifierName":"yield"},
@@ -128,7 +125,6 @@
                 {
                   "type": "ObjectMethod",
                   "start":67,"end":77,"loc":{"start":{"line":5,"column":2,"index":67},"end":{"line":5,"column":12,"index":77}},
-                  "method": true,
                   "key": {
                     "type": "Identifier",
                     "start":67,"end":69,"loc":{"start":{"line":5,"column":2,"index":67},"end":{"line":5,"column":4,"index":69},"identifierName":"do"},

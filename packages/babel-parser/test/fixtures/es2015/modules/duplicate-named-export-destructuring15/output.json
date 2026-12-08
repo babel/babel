@@ -37,7 +37,6 @@
                       "name": "foo"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "Identifier",

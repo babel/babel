@@ -48,7 +48,6 @@
                           {
                             "type": "ObjectProperty",
                             "start":60,"end":169,"loc":{"start":{"line":6,"column":4,"index":60},"end":{"line":13,"column":5,"index":169}},
-                            "method": false,
                             "computed": true,
                             "key": {
                               "type": "UnaryExpression",

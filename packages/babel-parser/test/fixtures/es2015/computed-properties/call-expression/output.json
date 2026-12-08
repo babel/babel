@@ -26,7 +26,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":14,"end":25,"loc":{"start":{"line":2,"column":2,"index":14},"end":{"line":2,"column":13,"index":25}},
-                  "method": false,
                   "computed": true,
                   "key": {
                     "type": "CallExpression",

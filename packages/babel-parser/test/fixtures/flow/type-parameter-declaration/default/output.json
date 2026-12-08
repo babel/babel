@@ -1097,7 +1097,6 @@
             {
               "type": "ObjectMethod",
               "start":838,"end":858,"loc":{"start":{"line":24,"column":4,"index":838},"end":{"line":24,"column":24,"index":858}},
-              "method": true,
               "key": {
                 "type": "Identifier",
                 "start":838,"end":841,"loc":{"start":{"line":24,"column":4,"index":838},"end":{"line":24,"column":7,"index":841},"identifierName":"A28"},

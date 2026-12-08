@@ -31,7 +31,6 @@
                         "name": "void"
                       },
                       "computed": false,
-                      "method": false,
                       "shorthand": false,
                       "value": {
                         "type": "VoidPattern",
@@ -87,7 +86,6 @@
                           "name": "p"
                         },
                         "computed": false,
-                        "method": false,
                         "shorthand": false,
                         "value": {
                           "type": "VoidPattern",
@@ -139,7 +137,6 @@
                   {
                     "type": "ObjectProperty",
                     "start":171,"end":178,"loc":{"start":{"line":11,"column":5,"index":171},"end":{"line":11,"column":12,"index":178}},
-                    "method": false,
                     "key": {
                       "type": "Identifier",
                       "start":171,"end":172,"loc":{"start":{"line":11,"column":5,"index":171},"end":{"line":11,"column":6,"index":172},"identifierName":"p"},
@@ -190,7 +187,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":238,"end":245,"loc":{"start":{"line":15,"column":9,"index":238},"end":{"line":15,"column":16,"index":245}},
-                  "method": false,
                   "key": {
                     "type": "Identifier",
                     "start":238,"end":239,"loc":{"start":{"line":15,"column":9,"index":238},"end":{"line":15,"column":10,"index":239},"identifierName":"p"},
@@ -253,7 +249,6 @@
                       "name": "q"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "ObjectPattern",
@@ -268,7 +263,6 @@
                             "name": "q"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": false,
                           "value": {
                             "type": "ObjectPattern",
@@ -283,7 +277,6 @@
                                   "name": "p"
                                 },
                                 "computed": false,
-                                "method": false,
                                 "shorthand": false,
                                 "value": {
                                   "type": "VoidPattern",
@@ -302,7 +295,6 @@
                             "name": "p"
                           },
                           "computed": false,
-                          "method": false,
                           "shorthand": false,
                           "value": {
                             "type": "VoidPattern",
@@ -321,7 +313,6 @@
                       "name": "p"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "VoidPattern",
@@ -369,7 +360,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":376,"end":406,"loc":{"start":{"line":23,"column":5,"index":376},"end":{"line":23,"column":35,"index":406}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":376,"end":377,"loc":{"start":{"line":23,"column":5,"index":376},"end":{"line":23,"column":6,"index":377},"identifierName":"q"},
@@ -384,7 +374,6 @@
                           {
                             "type": "ObjectProperty",
                             "start":381,"end":395,"loc":{"start":{"line":23,"column":10,"index":381},"end":{"line":23,"column":24,"index":395}},
-                            "method": false,
                             "key": {
                               "type": "Identifier",
                               "start":381,"end":382,"loc":{"start":{"line":23,"column":10,"index":381},"end":{"line":23,"column":11,"index":382},"identifierName":"q"},
@@ -399,7 +388,6 @@
                                 {
                                   "type": "ObjectProperty",
                                   "start":386,"end":393,"loc":{"start":{"line":23,"column":15,"index":386},"end":{"line":23,"column":22,"index":393}},
-                                  "method": false,
                                   "key": {
                                     "type": "Identifier",
                                     "start":386,"end":387,"loc":{"start":{"line":23,"column":15,"index":386},"end":{"line":23,"column":16,"index":387},"identifierName":"p"},
@@ -418,7 +406,6 @@
                           {
                             "type": "ObjectProperty",
                             "start":397,"end":404,"loc":{"start":{"line":23,"column":26,"index":397},"end":{"line":23,"column":33,"index":404}},
-                            "method": false,
                             "key": {
                               "type": "Identifier",
                               "start":397,"end":398,"loc":{"start":{"line":23,"column":26,"index":397},"end":{"line":23,"column":27,"index":398},"identifierName":"p"},
@@ -437,7 +424,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":408,"end":415,"loc":{"start":{"line":23,"column":37,"index":408},"end":{"line":23,"column":44,"index":415}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":408,"end":409,"loc":{"start":{"line":23,"column":37,"index":408},"end":{"line":23,"column":38,"index":409},"identifierName":"p"},
@@ -492,7 +478,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":472,"end":502,"loc":{"start":{"line":27,"column":11,"index":472},"end":{"line":27,"column":41,"index":502}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":472,"end":473,"loc":{"start":{"line":27,"column":11,"index":472},"end":{"line":27,"column":12,"index":473},"identifierName":"q"},
@@ -507,7 +492,6 @@
                           {
                             "type": "ObjectProperty",
                             "start":477,"end":491,"loc":{"start":{"line":27,"column":16,"index":477},"end":{"line":27,"column":30,"index":491}},
-                            "method": false,
                             "key": {
                               "type": "Identifier",
                               "start":477,"end":478,"loc":{"start":{"line":27,"column":16,"index":477},"end":{"line":27,"column":17,"index":478},"identifierName":"q"},
@@ -522,7 +506,6 @@
                                 {
                                   "type": "ObjectProperty",
                                   "start":482,"end":489,"loc":{"start":{"line":27,"column":21,"index":482},"end":{"line":27,"column":28,"index":489}},
-                                  "method": false,
                                   "key": {
                                     "type": "Identifier",
                                     "start":482,"end":483,"loc":{"start":{"line":27,"column":21,"index":482},"end":{"line":27,"column":22,"index":483},"identifierName":"p"},
@@ -541,7 +524,6 @@
                           {
                             "type": "ObjectProperty",
                             "start":493,"end":500,"loc":{"start":{"line":27,"column":32,"index":493},"end":{"line":27,"column":39,"index":500}},
-                            "method": false,
                             "key": {
                               "type": "Identifier",
                               "start":493,"end":494,"loc":{"start":{"line":27,"column":32,"index":493},"end":{"line":27,"column":33,"index":494},"identifierName":"p"},
@@ -560,7 +542,6 @@
                     {
                       "type": "ObjectProperty",
                       "start":504,"end":511,"loc":{"start":{"line":27,"column":43,"index":504},"end":{"line":27,"column":50,"index":511}},
-                      "method": false,
                       "key": {
                         "type": "Identifier",
                         "start":504,"end":505,"loc":{"start":{"line":27,"column":43,"index":504},"end":{"line":27,"column":44,"index":505},"identifierName":"p"},
@@ -621,7 +602,6 @@
                       {
                         "type": "ObjectProperty",
                         "start":579,"end":586,"loc":{"start":{"line":31,"column":10,"index":579},"end":{"line":31,"column":17,"index":586}},
-                        "method": false,
                         "key": {
                           "type": "Identifier",
                           "start":579,"end":580,"loc":{"start":{"line":31,"column":10,"index":579},"end":{"line":31,"column":11,"index":580},"identifierName":"p"},
@@ -684,7 +664,6 @@
                       "name": "p"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "VoidPattern",

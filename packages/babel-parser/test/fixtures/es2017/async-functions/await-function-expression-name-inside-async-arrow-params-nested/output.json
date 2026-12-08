@@ -126,7 +126,6 @@
                 {
                   "type": "ObjectProperty",
                   "start":91,"end":115,"loc":{"start":{"line":3,"column":9,"index":91},"end":{"line":3,"column":33,"index":115}},
-                  "method": false,
                   "computed": true,
                   "key": {
                     "type": "FunctionExpression",

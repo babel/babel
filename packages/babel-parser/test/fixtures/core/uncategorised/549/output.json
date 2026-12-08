@@ -27,7 +27,6 @@
                     "name": "arguments"
                   },
                   "computed": false,
-                  "method": false,
                   "shorthand": true,
                   "value": {
                     "type": "Identifier",

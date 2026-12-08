@@ -69,7 +69,6 @@
                       "name": "foo2"
                     },
                     "computed": false,
-                    "method": false,
                     "shorthand": false,
                     "value": {
                       "type": "Identifier",

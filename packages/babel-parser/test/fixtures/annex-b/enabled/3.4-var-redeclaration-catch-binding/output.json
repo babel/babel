@@ -79,7 +79,6 @@
                   "name": "f"
                 },
                 "computed": false,
-                "method": false,
                 "shorthand": true,
                 "value": {
                   "type": "Identifier",
