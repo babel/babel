@@ -25,6 +25,32 @@ This file contains the changelog from v7.28.6 onwards. Changes in this file are 
 
 <!-- DO NOT CHANGE THESE COMMENTS - See .github/actions/trigger-github-release/update-changelog.js -->
 <!-- insert-new-changelog-here -->
+## v7.29.18 (2026-12-08)
+
+#### :bug: Bug Fix
+* `babel-parser`
+  * [#18878](https://github.com/babel/babel/pull/18878) refactor: avoid recursive parseExprOp call ([@babel-bot](https://github.com/babel-bot))
+  * [#18831](https://github.com/babel/babel/pull/18831) fix: Avoid quadratic scanning in `skipBlockComment` ([@babel-bot](https://github.com/babel-bot))
+* `babel-helper-create-class-features-plugin`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-private-methods`, `babel-plugin-transform-private-property-in-object`
+  * [#18877](https://github.com/babel/babel/pull/18877) fix(class-features): use per-iteration variables and improve scope registration ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-spread`
+  * [#18876](https://github.com/babel/babel/pull/18876) fix(transform-spread): don't skip the helper for arrays that may have holes ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-block-scoping`, `babel-plugin-transform-optional-chaining`, `babel-plugin-transform-react-constant-elements`, `babel-traverse`, `babel-types`
+  * [#18874](https://github.com/babel/babel/pull/18874) fix: track assignments in transparent wrappers ([@babel-bot](https://github.com/babel-bot))
+* `babel-helper-member-expression-to-functions`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-classes`, `babel-plugin-transform-object-super`, `babel-plugin-transform-private-methods`
+  * [#18873](https://github.com/babel/babel/pull/18873) fix: handle transparent-expression-wrapped private and super members ([@babel-bot](https://github.com/babel-bot))
+* `babel-helper-wrap-function`, `babel-plugin-transform-async-generator-functions`, `babel-plugin-transform-block-scoping`
+  * [#18843](https://github.com/babel/babel/pull/18843) fix: wrap loop closures inside transformed async generators ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-regenerator`
+  * [#18849](https://github.com/babel/babel/pull/18849) fix(regenerator): handle unregistered param ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-typescript`
+  * [#18842](https://github.com/babel/babel/pull/18842) Elide imports only referenced in ambient declarations ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-modules-systemjs`
+  * [#18827](https://github.com/babel/babel/pull/18827) fix(plugin-transform-modules-systemjs): keep re-exported imports live ([@babel-bot](https://github.com/babel-bot))
+
+#### :house: Internal
+* `babel-plugin-transform-runtime`, `babel-types`
+  * [#18885](https://github.com/babel/babel/pull/18885) Use package imports in build scripts to get types ([@babel-bot](https://github.com/babel-bot))
 ## v7.29.17 (2026-12-02)
 
 #### :bug: Bug Fix
