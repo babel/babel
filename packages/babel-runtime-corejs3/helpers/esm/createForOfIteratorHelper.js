@@ -2,11 +2,11 @@ import _Symbol from "core-js-pure/features/symbol/index.js";
 import _getIteratorMethod from "core-js-pure/features/get-iterator-method.js";
 import _Array$isArray from "core-js-pure/features/array/is-array.js";
 import unsupportedIterableToArray from "./unsupportedIterableToArray.js";
-function _createForOfIteratorHelper(r, e) {
-  var t = "undefined" != typeof _Symbol && _getIteratorMethod(r) || r["@@iterator"];
-  if (!t) {
-    if (_Array$isArray(r) || (t = unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) {
-      t && (r = t);
+function _createForOfIteratorHelper(r, t) {
+  var e = "undefined" != typeof _Symbol && _getIteratorMethod(r) || r["@@iterator"];
+  if (!e) {
+    if (_Array$isArray(r) || (e = unsupportedIterableToArray(r)) || t && r && "number" == typeof r.length) {
+      e && (r = e);
       var _n = 0,
         F = function F() {};
       return {
@@ -29,23 +29,26 @@ function _createForOfIteratorHelper(r, e) {
   }
   var o,
     a = !0,
-    u = !1;
+    i = !1;
   return {
     s: function s() {
-      t = t.call(r);
+      e = e.call(r);
     },
     n: function n() {
-      var r = t.next();
+      var r = e.next();
       return a = r.done, r;
     },
     e: function e(r) {
-      u = !0, o = r;
+      i = !0, o = r;
     },
     f: function f() {
       try {
-        a || null == t["return"] || t["return"]();
+        if (!a && null != e["return"]) {
+          var r = e["return"]();
+          if (Object(r) !== r) throw TypeError("iterator result is not an object");
+        }
       } finally {
-        if (u) throw o;
+        if (i) throw o;
       }
     }
   };

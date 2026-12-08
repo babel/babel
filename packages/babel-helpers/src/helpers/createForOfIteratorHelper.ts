@@ -79,7 +79,10 @@ export default function _createForOfIteratorHelper<T>(
     f: function () {
       try {
         if (!normalCompletion && (it as Iterator<T>)["return"] != null) {
-          (it as Iterator<T>)["return"]!();
+          var result = (it as Iterator<T>)["return"]!();
+          if (Object(result) !== result) {
+            throw TypeError("iterator result is not an object");
+          }
         }
       } finally {
         // eslint-disable-next-line no-unsafe-finally
