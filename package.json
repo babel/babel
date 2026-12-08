@@ -53,6 +53,7 @@
     "babel-plugin-transform-charcodes": "^0.2.1",
     "c8": "^12.0.0",
     "charcodes": "catalog:dev",
+    "chokidar": "^6.0.0",
     "core-js": "catalog:",
     "eslint": "catalog:dev",
     "eslint-config-prettier": "^10.1.8",

@@ -3,9 +3,9 @@
  * `series` and `parallel`, and run from the command line or when watched
  * files change.
  */
-import fs from "node:fs";
 import path from "node:path";
 import { styleText } from "node:util";
+import { watch as chokidarWatch, type FSWatcher } from "chokidar";
 import { log } from "./logger.ts";
 
 type TaskFunction = () => unknown;
@@ -77,16 +77,13 @@ export function parallel(...steps: (string | TaskFunction)[]) {
   };
 }
 
-const watchers: fs.FSWatcher[] = [];
+const watchers = new Set<FSWatcher>();
 
 /**
- * Runs a task when a file matching the globs is added, changed or removed.
- * Changes are debounced, and those that happen while the task is running
- * queue a single new run, like gulp.watch.
- *
- * The folders to watch are those matching the glob before its first `**` (or
- * before its file name), when `watch` is called: folders created later are not
- * watched.
+ * Runs a task when a file matching the globs is added, changed or removed,
+ * including in folders created after `watch` is called. Changes are debounced,
+ * and those that happen while the task is running queue a single new run, like
+ * gulp.watch.
  */
 export function watch(globs: string | string[], fn: TaskFunction) {
   const patterns = (Array.isArray(globs) ? globs : [globs]).map(glob =>
@@ -97,6 +94,21 @@ export function watch(globs: string | string[], fn: TaskFunction) {
   const matches = (file: string) =>
     include.some(p => path.matchesGlob(file, p)) &&
     !exclude.some(p => path.matchesGlob(file, p));
+  // Whether a folder can contain matching files: each of its segments matches
+  // the pattern's, up to its first `**`.
+  const mayContainMatches = (dir: string) =>
+    include.some(pattern => {
+      const segments = pattern.split("/");
+      const globstar = segments.indexOf("**");
+      const depth = globstar === -1 ? segments.length - 1 : globstar;
+      const parts = dir === "." ? [] : dir.split("/");
+      return (
+        (parts.length <= depth || globstar !== -1) &&
+        parts
+          .slice(0, depth)
+          .every((part, i) => path.matchesGlob(part, segments[i]))
+      );
+    });
 
   let timer: NodeJS.Timeout | undefined;
   let running = false;
@@ -125,25 +137,21 @@ export function watch(globs: string | string[], fn: TaskFunction) {
     timer = setTimeout(() => void run(), 200);
   }
 
-  const roots = new Map<string, boolean>();
-  for (const pattern of include) {
-    const segments = pattern.split("/");
-    const globstar = segments.indexOf("**");
-    const recursive = globstar !== -1;
-    const base = segments.slice(0, recursive ? globstar : -1).join("/") || ".";
-    for (const dir of fs.globSync(base)) {
-      if (!fs.statSync(dir).isDirectory()) continue;
-      roots.set(dir, recursive || (roots.get(dir) ?? false));
-    }
-  }
-  for (const [dir, recursive] of roots) {
-    const watcher = fs.watch(dir, { recursive }, (_, filename) => {
-      if (filename) {
-        onChange(path.join(dir, filename).replaceAll("\\", "/"));
-      }
-    });
-    watchers.push(watcher);
-  }
+  const relative = (file: string) =>
+    (path.relative(".", file) || ".").replaceAll("\\", "/");
+  const watcher = chokidarWatch(".", {
+    // Watch each folder that isn't ignored, rather than the whole repository
+    // recursively (the default on macOS and Windows), which reports every write
+    // to node_modules and lib.
+    backend: "native",
+    ignoreInitial: true,
+    ignored: (file, stats) =>
+      stats?.isDirectory()
+        ? !mayContainMatches(relative(file))
+        : stats?.isFile() === true && !matches(relative(file)),
+  });
+  watcher.on("all", (_, file) => onChange(relative(file)));
+  watchers.add(watcher);
 }
 
 /**
@@ -167,7 +175,7 @@ export async function main(names: string[]) {
     for (const name of names) await runTask(name);
   } catch (error) {
     console.error(error);
-    for (const watcher of watchers) watcher.close();
+    for (const watcher of watchers) void watcher.close();
     // Like gulp, don't wait for the steps that are still running
     // eslint-disable-next-line n/no-process-exit
     process.exit(1);
