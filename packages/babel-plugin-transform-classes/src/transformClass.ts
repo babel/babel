@@ -62,14 +62,13 @@ type PropertyInfo = {
 };
 
 /**
- * Whether `key` is a variable declared without an initializer and only
- * assigned by a statement evaluated before the class, such as the computed key
- * memos of @babel/helper-create-class-features-plugin: its value cannot change
+ * Whether the key is a variable assigned once, before the key is evaluated
+ * and in the same function as the class, so that its value cannot change
  * while the class is defined.
  */
-function isAssignedOnceBefore(key: t.Node, path: NodePath<t.Class>) {
-  if (!t.isIdentifier(key)) return false;
-  const binding = path.scope.getBinding(key.name);
+function isAssignedOnceBefore(keyPath: NodePath, path: NodePath<t.Class>) {
+  if (!keyPath.isIdentifier()) return false;
+  const binding = path.scope.getBinding(keyPath.node.name);
   if (
     (binding?.kind !== "var" && binding?.kind !== "let") ||
     !binding.path.isVariableDeclarator() ||
@@ -79,18 +78,12 @@ function isAssignedOnceBefore(key: t.Node, path: NodePath<t.Class>) {
     return false;
   }
   const [assignment] = binding.constantViolations;
-  if (
-    !assignment.isAssignmentExpression({ operator: "=" }) ||
-    !assignment.parentPath.isExpressionStatement()
-  ) {
-    return false;
-  }
-  const statement = path.getStatementParent();
-  if (statement?.parent !== assignment.parentPath.parent) return false;
-  const { container } = statement;
-  if (!Array.isArray(container)) return false;
-  const index = container.indexOf(assignment.parent);
-  return index !== -1 && index < container.indexOf(statement.node);
+  const functionParent = path.scope.getFunctionParent();
+  return (
+    binding.scope.getFunctionParent() === functionParent &&
+    assignment.scope.getFunctionParent() === functionParent &&
+    assignment._guessExecutionStatusRelativeTo(keyPath) === "before"
+  );
 }
 
 export default function transformClass(
@@ -739,13 +732,13 @@ export default function transformClass(
   }
 
   function extractDynamicKeys() {
-    const node = path.node;
     const { dynamicKeys } = classState;
 
-    for (const elem of node.body.body) {
-      if (!t.isClassMethod(elem) || !elem.computed) continue;
+    for (const elemPath of path.get("body.body")) {
+      if (!elemPath.isClassMethod({ computed: true })) continue;
+      const elem = elemPath.node;
       if (scope.isPure(elem.key, /* constants only*/ true)) continue;
-      if (isAssignedOnceBefore(elem.key, path)) continue;
+      if (isAssignedOnceBefore(elemPath.get("key"), path)) continue;
 
       const id = scope.generateUidIdentifierBasedOnNode(elem.key);
       dynamicKeys.set(id.name, elem.key);
