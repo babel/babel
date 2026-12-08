@@ -19,6 +19,8 @@ new (_Foo2 = (_x = /*#__PURE__*/new WeakMap(), _A = /*#__PURE__*/new WeakMap(), 
   }
   m() {}
 }, (() => {
+  "use strict";
+
   [_Foo, _initClass] = babelHelpers.applyDecs2311(_Foo3, [dec], []).c;
   _staticBlock = function () {
     hasX = o => _x.has(babelHelpers.checkInRHS(o));

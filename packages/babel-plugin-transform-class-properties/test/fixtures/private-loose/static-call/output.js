@@ -15,6 +15,8 @@ var Foo = /*#__PURE__*/function () {
 Object.defineProperty(Foo, _foo, {
   writable: true,
   value: function (x) {
+    "use strict";
+
     return x;
   }
 });

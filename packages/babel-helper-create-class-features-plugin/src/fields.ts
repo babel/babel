@@ -13,7 +13,11 @@ import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-
 
 import * as ts from "./typescript.ts";
 import { registerInsertedNodes } from "./misc.ts";
-import { addUseStrict } from "./strict-mode.ts";
+import {
+  addUseStrict,
+  dependsOnStrictMode,
+  ensureStrictMode,
+} from "./strict-mode.ts";
 
 interface PrivateNameMetadata {
   id: t.Identifier;
@@ -1430,6 +1434,13 @@ export function buildFieldsInitNodes(
 
     if (isInstance && isField) prop.traverse(newTargetVisitor);
 
+    if (isSloppy && isStatic && isField) {
+      const { node } = prop as NodePath<
+        t.ClassProperty | t.ClassPrivateProperty
+      >;
+      if (node.value) node.value = ensureStrictMode(node.value, prop.scope);
+    }
+
     lastInstanceNodeReturnsThis = false;
 
     // TODO(ts): there are so many `ts-expect-error` inside cases since
@@ -1440,16 +1451,21 @@ export function buildFieldsInitNodes(
     switch (true) {
       case isStaticBlock: {
         const blockBody = prop.node.body;
+        const needsUseStrict =
+          isSloppy && dependsOnStrictMode(prop.node, prop.scope);
         // We special-case the single expression case to avoid the iife, since
         // it's common.
-        if (blockBody.length === 1 && t.isExpressionStatement(blockBody[0])) {
+        if (
+          !needsUseStrict &&
+          blockBody.length === 1 &&
+          t.isExpressionStatement(blockBody[0])
+        ) {
           staticNodes.push(inheritPropComments(blockBody[0], prop));
         } else {
+          const fn = t.arrowFunctionExpression([], t.blockStatement(blockBody));
+          if (needsUseStrict) addUseStrict(fn);
           staticNodes.push(
-            t.inheritsComments(
-              template.statement.ast`(() => { ${blockBody} })()`,
-              prop.node,
-            ),
+            t.inheritsComments(template.statement.ast`${fn}()`, prop.node),
           );
         }
         break;

@@ -7,6 +7,9 @@ Object.defineProperty(Foo, _, {
   value: 42
 });
 // static block can not be transformed as `#_` here
+(() => {
+  "use strict";
 
-_Foo.foo = babelHelpers.classPrivateFieldLooseBase(_Foo, _)[_];
+  _Foo.foo = babelHelpers.classPrivateFieldLooseBase(_Foo, _)[_];
+})();
 expect(Foo.foo).toBe(42);

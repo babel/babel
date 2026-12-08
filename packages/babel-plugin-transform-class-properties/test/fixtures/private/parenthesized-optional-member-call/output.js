@@ -30,6 +30,8 @@ var _x = {
 babelHelpers.defineProperty(Foo, "self", _Foo);
 var _m = {
   _: function () {
+    "use strict";
+
     return babelHelpers.assertClassBrand(_Foo, this, _x)._;
   }
 };

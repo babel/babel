@@ -20,6 +20,8 @@ var X1 = /*#__PURE__*/babelHelpers.createClass(function X1() {
   babelHelpers.classCallCheck(this, X1);
 });
 babelHelpers.defineProperty(X1, "y", function () {
+  "use strict";
+
   throw new ReferenceError("'delete super.prop' is invalid");
 }());
 var X2 = /*#__PURE__*/babelHelpers.createClass(function X2() {
@@ -27,6 +29,10 @@ var X2 = /*#__PURE__*/babelHelpers.createClass(function X2() {
 
   babelHelpers.classCallCheck(this, X2);
 });
-babelHelpers.defineProperty(X2, "y", (babelHelpers.toPropertyKey(0), function () {
-  throw new ReferenceError("'delete super[expr]' is invalid");
-}()));
+babelHelpers.defineProperty(X2, "y", (() => {
+  "use strict";
+
+  return babelHelpers.toPropertyKey(0), function () {
+    throw new ReferenceError("'delete super[expr]' is invalid");
+  }();
+})());

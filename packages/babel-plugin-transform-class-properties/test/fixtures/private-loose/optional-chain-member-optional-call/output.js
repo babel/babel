@@ -73,6 +73,8 @@ Object.defineProperty(Foo, _x, {
 Object.defineProperty(Foo, _m, {
   writable: true,
   value: function () {
+    "use strict";
+
     return babelHelpers.classPrivateFieldLooseBase(this, _x)[_x];
   }
 });

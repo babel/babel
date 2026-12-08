@@ -5,6 +5,8 @@ class Foo {
 }
 var _tag = {
   _: function () {
+    "use strict";
+
     return this;
   }
 };

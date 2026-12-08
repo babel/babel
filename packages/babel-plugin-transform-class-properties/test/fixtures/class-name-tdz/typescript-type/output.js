@@ -1,6 +1,10 @@
 var _Foo;
 let _aDecs, _init_a, _init_extra_a, _ref;
-_ref = (_aDecs = dec(function () {}), "a");
+_ref = (() => {
+  "use strict";
+
+  return _aDecs = dec(function () {}), "a";
+})();
 class Foo {
   constructor() {
     babelHelpers.defineProperty(this, _ref, _init_a(this));

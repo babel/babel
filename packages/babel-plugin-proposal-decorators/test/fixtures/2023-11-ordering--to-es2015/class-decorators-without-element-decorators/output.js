@@ -139,6 +139,8 @@ const classDec2 = log => (cls, ctxClass) => {
   _classDecs6 = [classDec1(log), classDec2(log)];
   let _C13;
   new (_C14 = (_ref5 = (_computedKey11 = log.push("k1"), _computedKey12 = log.push("k2"), _computedKey13 = log.push("k3"), "_"), _C15 = class C {}, babelHelpers.defineProperty(_C15, _ref5, void 0), (() => {
+    "use strict";
+
     delete _C15._;
     [_C13, _initClass6] = babelHelpers.applyDecs2311(_C15, _classDecs6, []).c;
   })(), _C15), _Class5 = class extends babelHelpers.identity {

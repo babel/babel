@@ -25,6 +25,8 @@ new (_Class_brand = /*#__PURE__*/new WeakSet(), _Foo2 = (_x = /*#__PURE__*/new W
   }
   m() {}
 }, (() => {
+  "use strict";
+
   [_Foo, _initClass] = babelHelpers.applyDecs2311(_Foo3, [dec], [], 0, void 0, Base).c;
   _method = function () {
     babelHelpers.superPropGet(_Foo, "id", this, 2)([this]);

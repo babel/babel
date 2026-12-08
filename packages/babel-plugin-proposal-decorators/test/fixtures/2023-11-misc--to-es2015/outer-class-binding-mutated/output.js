@@ -117,6 +117,8 @@
     let _K5, _ref3;
     let _K4;
     new (_K5 = (_ref3 = (_computedKeyDecs3 = capture(() => _K4), _computedKey3 = babelHelpers.toPropertyKey(capture(() => _K4)), "_"), _K6 = class K {}, babelHelpers.defineProperty(_K6, _ref3, void 0), (() => {
+      "use strict";
+
       delete _K6._;
       ({
         e: [_init_computedKey3, _init_extra_computedKey3],
