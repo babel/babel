@@ -492,30 +492,39 @@ export default abstract class ExpressionParser extends LValParser {
     leftStartLoc: Position,
     minPrec: number,
   ): N.Expression {
-    const op = this.state.type;
-    const isOperator = this.isBinaryOperator(op);
-
-    if (this.isPrivateName(left)) {
-      // https://tc39.es/ecma262/#prod-RelationalExpression
-      // RelationalExpression [In, Yield, Await]
-      //   [+In] PrivateIdentifier in ShiftExpression[?Yield, ?Await]
-
-      const value = this.getPrivateNameSV(left);
-
-      if (
-        minPrec >= tokenOperatorPrecedence(tt._in) ||
-        op !== tt._in ||
-        !isOperator
-      ) {
-        this.raise(Errors.PrivateInExpectedIn, leftStartLoc, {
-          identifierName: value,
-        });
+    for (;;) {
+      const suffixed = this.parseExprOpSuffix(left, leftStartLoc, minPrec);
+      if (suffixed) {
+        left = suffixed;
+        continue;
       }
 
-      this.classScope.usePrivateName(value, leftStartLoc);
-    }
+      const op = this.state.type;
+      const isOperator = this.isBinaryOperator(op);
 
-    if (isOperator) {
+      if (this.isPrivateName(left)) {
+        // https://tc39.es/ecma262/#prod-RelationalExpression
+        // RelationalExpression [In, Yield, Await]
+        //   [+In] PrivateIdentifier in ShiftExpression[?Yield, ?Await]
+
+        const value = this.getPrivateNameSV(left);
+
+        if (
+          minPrec >= tokenOperatorPrecedence(tt._in) ||
+          op !== tt._in ||
+          !isOperator
+        ) {
+          this.raise(Errors.PrivateInExpectedIn, leftStartLoc, {
+            identifierName: value,
+          });
+        }
+
+        this.classScope.usePrivateName(value, leftStartLoc);
+      }
+
+      // PrivateName is followed by `in` and handled by the previous if statement
+      if (!isOperator) return left as N.Expression;
+
       let prec = tokenOperatorPrecedence(op);
       if (prec > minPrec) {
         if (op === tt.pipeline) {
@@ -549,7 +558,7 @@ export default abstract class ExpressionParser extends LValParser {
         this.next();
 
         node.right = this.parseExprOpRightExpr(op, prec);
-        const finishedNode = this.finishNode(
+        left = this.finishNode(
           node,
           logical || coalesce ? "LogicalExpression" : "BinaryExpression",
         );
@@ -568,12 +577,21 @@ export default abstract class ExpressionParser extends LValParser {
             this.state.startLoc,
           );
         }
-
-        return this.parseExprOp(finishedNode, leftStartLoc, minPrec);
+      } else {
+        return left as N.Expression;
       }
     }
-    // PrivateName is followed by `in` and handled by the previous if statement
-    return left as N.Expression;
+  }
+
+  // Plugin hook for `parseExprOp`. Parse a non-operator continuation of
+  // `left`, such as `as` in TypeScript, or return `null` if there is none.
+  parseExprOpSuffix(
+    this: Parser,
+    _left: N.Expression | N.PrivateName,
+    _leftStartLoc: Position,
+    _minPrec: number,
+  ): N.Expression | null {
+    return null;
   }
 
   // Helper function for `parseExprOp`. Parse the right-hand side of binary-
