@@ -1,8 +1,29 @@
 diff --git a/dist/rules/no-misused-promises.js b/dist/rules/no-misused-promises.js
-index c7fb4b0a2de915bbfe383d4f91ef13c77efdd63f..7456360d0adaf47c00bf53ba7632ede8475a5056 100644
+index c7fb4b0a2de915bbfe383d4f91ef13c77efdd63f..b274a1d55d2f95d9366242642ff3ec0a4c5fc4f6 100644
 --- a/dist/rules/no-misused-promises.js
 +++ b/dist/rules/no-misused-promises.js
-@@ -343,17 +343,16 @@ exports.default = (0, util_1.createRule)({
+@@ -337,23 +337,38 @@ exports.default = (0, util_1.createRule)({
+                 }
+             }
+         }
++        /**
++         * A syntactic check to see if an argument is maybe a function.
++         * Literals are never callable, and getting the type of a big one is slow.
++         */
++        function isPossiblyFunction(node) {
++            switch (node.type) {
++                case utils_1.AST_NODE_TYPES.ArrayExpression:
++                case utils_1.AST_NODE_TYPES.Literal:
++                case utils_1.AST_NODE_TYPES.ObjectExpression:
++                case utils_1.AST_NODE_TYPES.TemplateLiteral:
++                    return false;
++                default:
++                    return true;
++            }
++        }
+         function checkArguments(node) {
+             if (node.arguments.length === 0 ||
+                 (node.type === utils_1.AST_NODE_TYPES.CallExpression &&
                      isPromiseFinallyMethod(node))) {
                  return;
              }
@@ -11,7 +32,8 @@ index c7fb4b0a2de915bbfe383d4f91ef13c77efdd63f..7456360d0adaf47c00bf53ba7632ede8
 -            if (voidArgs.size === 0) {
 +            // Finding the void-returning parameters needs the resolved signature
 +            // of the call, which is much slower than getting the argument types.
-+            const thenableArgs = node.arguments.filter(argument => returnsThenable(checker, services.esTreeNodeToTSNodeMap.get(argument)));
++            const thenableArgs = node.arguments.filter(argument => isPossiblyFunction(argument) &&
++                returnsThenable(checker, services.esTreeNodeToTSNodeMap.get(argument)));
 +            if (thenableArgs.length === 0) {
                  return;
              }
