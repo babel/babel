@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -41,6 +43,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -74,6 +78,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js ${{matrix.node-version}}
         uses: actions/setup-node@v6
         with:
@@ -100,6 +106,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -153,6 +161,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -178,6 +188,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -202,6 +214,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -240,6 +254,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest # Run yarn on latest node
         uses: actions/setup-node@v6
         with:
@@ -312,6 +328,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -335,6 +353,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -362,6 +382,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -410,6 +432,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -433,6 +457,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -456,6 +482,8 @@ jobs:
     steps:
       - name: Checkout Babel
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -464,6 +492,7 @@ jobs:
       - name: Checkout test runner
         uses: actions/checkout@v6
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
           ref: main
@@ -493,6 +522,8 @@ jobs:
     steps:
       - name: Checkout Babel
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -506,6 +537,7 @@ jobs:
       - name: Checkout test runner
         uses: actions/checkout@v6
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
           ref: main
@@ -583,6 +615,7 @@ jobs:
       - name: Checkout test runner
         uses: actions/checkout@v6
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
           ref: main

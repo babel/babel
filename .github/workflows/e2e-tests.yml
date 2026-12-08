@@ -21,6 +21,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Use Node.js latest
         uses: actions/setup-node@v6
@@ -60,6 +61,8 @@ jobs:
         run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
