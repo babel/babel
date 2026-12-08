@@ -46,7 +46,6 @@
                 "name": "x"
               },
               "computed": false,
-              "id": null,
               "generator": true,
               "async": false,
               "params": [],

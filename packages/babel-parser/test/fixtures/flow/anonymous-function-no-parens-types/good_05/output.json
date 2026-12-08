@@ -55,7 +55,6 @@
                   "typeParameters": null
                 }
               },
-              "id": null,
               "generator": false,
               "async": false,
               "params": [

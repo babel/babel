@@ -1504,6 +1504,13 @@ export default abstract class StatementParser extends ExpressionParser {
     const requireId = isDeclaration && !(flags & ParseFunctionFlag.NullableId);
     const isAsync = !!(flags & ParseFunctionFlag.Async);
 
+    // `id` is part of the FunctionDeclaration/FunctionExpression type.
+    // Initialize it before `initFunction` sets `generator`/`async`, so the
+    // property order stays (`id`, `generator`, `async`) as before.
+    // Declarations and named expressions overwrite it below; anonymous
+    // expressions keep `null`.
+    node.id = null;
+
     this.initFunction(node, isAsync);
 
     if (this.match(tt.star)) {

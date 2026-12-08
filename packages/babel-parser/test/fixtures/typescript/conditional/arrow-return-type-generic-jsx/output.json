@@ -34,7 +34,6 @@
                 }
               }
             },
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -134,7 +133,6 @@
                 }
               }
             },
-            "id": null,
             "generator": false,
             "async": true,
             "body": {
@@ -164,7 +162,6 @@
           "consequent": {
             "type": "ArrowFunctionExpression",
             "start":142,"end":156,"loc":{"start":{"line":4,"column":4,"index":142},"end":{"line":4,"column":18,"index":156}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [

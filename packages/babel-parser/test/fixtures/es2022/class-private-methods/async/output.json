@@ -35,7 +35,6 @@
               },
               "computed": false,
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": true,
               "params": [],

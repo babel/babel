@@ -31,7 +31,6 @@
                 "name": "a"
               },
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],
@@ -53,7 +52,6 @@
                 "name": "b"
               },
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],

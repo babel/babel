@@ -31,7 +31,6 @@
                   "start":26,"end":32,"loc":{"start":{"line":2,"column":2,"index":26},"end":{"line":2,"column":8,"index":32}}
                 }
               },
-              "id": null,
               "generator": false,
               "async": false,
               "params": [

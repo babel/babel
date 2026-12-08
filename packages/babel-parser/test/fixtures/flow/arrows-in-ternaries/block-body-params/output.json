@@ -21,7 +21,6 @@
           "consequent": {
             "type": "ArrowFunctionExpression",
             "start":4,"end":17,"loc":{"start":{"line":1,"column":4,"index":4},"end":{"line":1,"column":17,"index":17}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -77,7 +76,6 @@
           "consequent": {
             "type": "ArrowFunctionExpression",
             "start":27,"end":45,"loc":{"start":{"line":2,"column":4,"index":27},"end":{"line":2,"column":22,"index":45}},
-            "id": null,
             "generator": false,
             "async": true,
             "params": [
@@ -134,7 +132,6 @@
                 }
               }
             },
-            "id": null,
             "generator": false,
             "async": false,
             "params": [

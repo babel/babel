@@ -2475,8 +2475,6 @@ export default abstract class ExpressionParser extends LValParser {
   // Initialize empty function node.
 
   initFunction(node: Undone<N.Function>, isAsync: boolean): void {
-    // @ts-expect-error todo: id is not defined on ArrowFunctionExpression
-    node.id = null;
     node.generator = false;
     node.async = isAsync;
   }

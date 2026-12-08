@@ -35,7 +35,6 @@
               },
               "computed": false,
               "kind": "constructor",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],
@@ -61,7 +60,6 @@
                 "value": "constructor"
               },
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],

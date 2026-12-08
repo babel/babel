@@ -147,6 +147,13 @@ export default (superClass: typeof Parser) =>
     // ==================================
 
     initFunction(node: Undone<N.Function>, isAsync: boolean): void {
+      // ESTree expects `id: null` on arrow functions and on the
+      // FunctionExpression value of a method, where the Babel AST has no `id`.
+      // Set it before `super.initFunction` sets `generator`/`async`, so the
+      // property order stays (`id`, `generator`, `async`) as before.
+      // Function declarations and expressions overwrite it in `parseFunction`.
+      // @ts-expect-error todo: id is not defined on ArrowFunctionExpression
+      node.id = null;
       super.initFunction(node, isAsync);
       (node as unknown as N.BodilessFunctionOrMethodBase).expression = false;
     }

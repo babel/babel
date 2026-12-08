@@ -84,7 +84,6 @@
                     },
                     "computed": true,
                     "kind": "get",
-                    "id": null,
                     "generator": false,
                     "async": false,
                     "params": [],
@@ -121,7 +120,6 @@
                     },
                     "computed": true,
                     "kind": "set",
-                    "id": null,
                     "generator": false,
                     "async": false,
                     "params": [

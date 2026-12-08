@@ -61,7 +61,6 @@
               }
             }
           },
-          "id": null,
           "generator": false,
           "async": true,
           "body": {

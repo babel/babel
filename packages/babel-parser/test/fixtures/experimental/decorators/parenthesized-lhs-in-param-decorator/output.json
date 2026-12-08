@@ -36,7 +36,6 @@
               },
               "computed": false,
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -104,7 +103,6 @@
               },
               "computed": false,
               "kind": "constructor",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -180,7 +178,6 @@
         "expression": {
           "type": "ArrowFunctionExpression",
           "start":74,"end":111,"loc":{"start":{"line":5,"column":0,"index":74},"end":{"line":5,"column":37,"index":111}},
-          "id": null,
           "generator": false,
           "async": false,
           "params": [

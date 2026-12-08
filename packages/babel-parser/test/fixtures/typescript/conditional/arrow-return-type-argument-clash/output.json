@@ -37,7 +37,6 @@
                 }
               }
             },
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
@@ -113,7 +112,6 @@
           "alternate": {
             "type": "ArrowFunctionExpression",
             "start":161,"end":167,"loc":{"start":{"line":4,"column":13,"index":161},"end":{"line":4,"column":19,"index":167}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [

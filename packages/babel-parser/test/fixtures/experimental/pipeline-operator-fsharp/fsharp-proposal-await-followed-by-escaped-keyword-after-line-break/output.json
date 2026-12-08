@@ -33,7 +33,6 @@
               "value": {
                 "type": "ArrowFunctionExpression",
                 "start":16,"end":38,"loc":{"start":{"line":2,"column":6,"index":16},"end":{"line":2,"column":28,"index":38}},
-                "id": null,
                 "generator": false,
                 "async": true,
                 "params": [],
@@ -78,7 +77,6 @@
               "value": {
                 "type": "ArrowFunctionExpression",
                 "start":63,"end":85,"loc":{"start":{"line":4,"column":6,"index":63},"end":{"line":4,"column":28,"index":85}},
-                "id": null,
                 "generator": false,
                 "async": true,
                 "params": [],

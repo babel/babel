@@ -39,14 +39,12 @@
                 }
               }
             },
-            "id": null,
             "generator": false,
             "async": false,
             "params": [
               {
                 "type": "ArrowFunctionExpression",
                 "start":55,"end":61,"loc":{"start":{"line":2,"column":8,"index":55},"end":{"line":2,"column":14,"index":61}},
-                "id": null,
                 "generator": false,
                 "async": false,
                 "params": [
@@ -88,7 +86,6 @@
           "alternate": {
             "type": "ArrowFunctionExpression",
             "start":76,"end":82,"loc":{"start":{"line":2,"column":29,"index":76},"end":{"line":2,"column":35,"index":82}},
-            "id": null,
             "generator": false,
             "async": false,
             "params": [

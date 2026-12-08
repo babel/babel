@@ -31,7 +31,6 @@
                 "name": "static"
               },
               "static": false,
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],

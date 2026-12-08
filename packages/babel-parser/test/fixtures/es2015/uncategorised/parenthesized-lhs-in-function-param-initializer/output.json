@@ -398,7 +398,6 @@
               },
               "computed": false,
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -473,7 +472,6 @@
               },
               "computed": false,
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [

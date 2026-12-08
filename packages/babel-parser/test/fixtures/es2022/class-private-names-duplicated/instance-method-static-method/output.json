@@ -37,7 +37,6 @@
                 }
               },
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],
@@ -62,7 +61,6 @@
                 }
               },
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],

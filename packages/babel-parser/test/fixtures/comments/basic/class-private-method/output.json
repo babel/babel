@@ -40,7 +40,6 @@
                   ]
                 },
                 "kind": "method",
-                "id": null,
                 "generator": false,
                 "async": false,
                 "params": [

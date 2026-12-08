@@ -41,7 +41,6 @@
                 }
               },
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],
@@ -76,7 +75,6 @@
               },
               "optional": true,
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],

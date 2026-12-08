@@ -43,7 +43,6 @@
                 "optional": true
               },
               "optional": true,
-              "id": null,
               "generator": true,
               "async": false,
               "params": [],
@@ -82,7 +81,6 @@
               "computed": false,
               "optional": true,
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],
@@ -105,7 +103,6 @@
               },
               "computed": false,
               "optional": true,
-              "id": null,
               "generator": true,
               "async": false,
               "params": [],

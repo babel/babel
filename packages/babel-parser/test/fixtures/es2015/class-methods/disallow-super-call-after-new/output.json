@@ -44,7 +44,6 @@
               },
               "computed": false,
               "kind": "constructor",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],

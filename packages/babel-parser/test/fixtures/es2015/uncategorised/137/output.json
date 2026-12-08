@@ -31,7 +31,6 @@
               },
               "computed": true,
               "kind": "get",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],

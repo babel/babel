@@ -25,7 +25,6 @@
               },
               "computed": false,
               "kind": "set",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [

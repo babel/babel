@@ -77,7 +77,6 @@
               },
               "computed": false,
               "kind": "constructor",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -213,7 +212,6 @@
               },
               "computed": false,
               "kind": "get",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],
@@ -258,7 +256,6 @@
               },
               "computed": false,
               "kind": "set",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -325,7 +322,6 @@
               },
               "computed": false,
               "kind": "get",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],
@@ -370,7 +366,6 @@
               },
               "computed": false,
               "kind": "set",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -437,7 +432,6 @@
               },
               "computed": false,
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [
@@ -559,7 +553,6 @@
               },
               "computed": false,
               "kind": "method",
-              "id": null,
               "generator": false,
               "async": false,
               "params": [],

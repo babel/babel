@@ -34,7 +34,6 @@
                 "name": "constructor"
               },
               "computed": false,
-              "id": null,
               "generator": true,
               "async": false,
               "params": [],

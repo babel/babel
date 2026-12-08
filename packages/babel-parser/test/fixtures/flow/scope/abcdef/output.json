@@ -45,7 +45,6 @@
                     "consequent": {
                       "type": "ArrowFunctionExpression",
                       "start":34,"end":43,"loc":{"start":{"line":2,"column":19,"index":34},"end":{"line":2,"column":28,"index":43}},
-                      "id": null,
                       "generator": false,
                       "async": false,
                       "params": [
