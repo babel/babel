@@ -49,6 +49,17 @@ export default function getAssignmentIdentifiers(
         }
         break;
 
+      // Type assertions and parentheses around an assignment target:
+      // `(a as any) = 1`, `a!++`, `[(a)] = []`
+      case "ParenthesizedExpression":
+      case "TSAsExpression":
+      case "TSSatisfiesExpression":
+      case "TSTypeAssertion":
+      case "TSNonNullExpression":
+      case "TypeCastExpression":
+        search.push(id.expression);
+        break;
+
       case "Identifier":
         ids[id.name] = id;
         break;
