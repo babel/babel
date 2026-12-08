@@ -587,7 +587,6 @@ export default abstract class ExpressionParser extends LValParser {
 
   // Plugin hook for `parseExprOp`. Parse a non-operator continuation of
   // `left`, such as `as` in TypeScript, or return `null` if there is none.
-
   parseExprOpSuffix(
     this: Parser,
     _left: N.Expression | N.PrivateName,
