@@ -1,7 +1,3 @@
-// When the loop exits early, IteratorClose must throw a TypeError if
-// iterator.return() returns a non-object (ECMA-262 IteratorClose).
-// If the loop body threw, its error wins over that TypeError.
-
 function makeIterable(returnValue) {
   const iterable = {
     returnCalls: 0,

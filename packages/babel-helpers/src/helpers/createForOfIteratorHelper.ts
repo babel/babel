@@ -84,8 +84,6 @@ export default function _createForOfIteratorHelper<T>(
       try {
         if (!normalCompletion && (it as Iterator<T>)["return"] != null) {
           var result = (it as Iterator<T>)["return"]!();
-          // IteratorClose throws if return() does not return an object. When
-          // the loop body threw, its error is rethrown below instead.
           if (Object(result) !== result) {
             throw TypeError("iterator result is not an object");
           }
