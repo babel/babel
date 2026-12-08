@@ -25,6 +25,39 @@ This file contains the changelog starting from v8.0.0-alpha.0.
 
 <!-- DO NOT CHANGE THESE COMMENTS -->
 <!-- insert-new-changelog-here -->
+## v8.1.6 (2026-12-08)
+
+#### :bug: Bug Fix
+* `babel-parser`
+  * [#18875](https://github.com/babel/babel/pull/18875) refactor: avoid recursive parseExprOp call ([@JLHwung](https://github.com/JLHwung))
+  * [#18825](https://github.com/babel/babel/pull/18825) fix: Avoid quadratic scanning in `skipBlockComment` ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+  * [#18814](https://github.com/babel/babel/pull/18814) fix: Respect TypeScript import scopes ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+* `babel-helper-create-class-features-plugin`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-private-methods`, `babel-plugin-transform-private-property-in-object`
+  * [#18781](https://github.com/babel/babel/pull/18781) fix(class-features): use per-iteration variables and improve scope registration ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-spread`
+  * [#18826](https://github.com/babel/babel/pull/18826) fix(transform-spread): don't skip the helper for arrays that may have holes ([@joellemd](https://github.com/joellemd))
+* `babel-plugin-transform-block-scoping`, `babel-plugin-transform-optional-chaining`, `babel-plugin-transform-react-constant-elements`, `babel-traverse`, `babel-types`
+  * [#18847](https://github.com/babel/babel/pull/18847) fix: track assignments in transparent wrappers ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-member-expression-to-functions`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-classes`, `babel-plugin-transform-object-super`, `babel-plugin-transform-private-methods`
+  * [#18846](https://github.com/babel/babel/pull/18846) fix: handle transparent-expression-wrapped private and super members ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-fixtures`, `babel-plugin-transform-regenerator`
+  * [#18829](https://github.com/babel/babel/pull/18829) fix(regenerator): handle unregistered param ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-typescript`
+  * [#18694](https://github.com/babel/babel/pull/18694) Elide imports only referenced in ambient declarations ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-plugin-transform-modules-systemjs`
+  * [#18811](https://github.com/babel/babel/pull/18811) fix(plugin-transform-modules-systemjs): keep re-exported imports live ([@sep2](https://github.com/sep2))
+
+#### :house: Internal
+* `babel-plugin-transform-runtime`, `babel-types`
+  * [#18884](https://github.com/babel/babel/pull/18884) Use package imports in build scripts to get types ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+
+#### :running_woman: Performance
+* `babel-parser`
+  * [#18869](https://github.com/babel/babel/pull/18869) perf: Minor performance improvements to the parser ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+
+#### :microscope: Output optimization
+* `babel-plugin-proposal-filtered-namespaces`
+  * [#18793](https://github.com/babel/babel/pull/18793) fix(filtered-namespaces): keep static specifiers of dynamic imports ([@JLHwung](https://github.com/JLHwung))
 ## v8.1.5 (2026-12-02)
 
 #### :eyeglasses: Spec Compliance
