@@ -85,9 +85,11 @@ jobs:
           key: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
           restore-keys: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-
       - name: Clean babel cache
+        env:
+          YARN1_CACHE_DIR: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
+          YARN_CACHE_DIR: ${{ steps.yarn-cache-dir-path.outputs.dir }}
         run: |
-          rm -rf ${{ steps.yarn1-cache-dir-path.outputs.dir }}/*babel*
-          rm -rf ${{ steps.yarn-cache-dir-path.outputs.dir }}/*babel*
+          rm -rf -- "${YARN1_CACHE_DIR:?}"/*babel* "${YARN_CACHE_DIR:?}"/*babel*
       - uses: actions/download-artifact@v8
         with:
           name: verdaccio-workspace

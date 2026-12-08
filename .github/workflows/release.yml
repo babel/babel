@@ -37,7 +37,7 @@ jobs:
           fetch-depth: 0
       - name: This release will publish the following packages
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             yarn release-tool version --dry ${{ inputs.force-release-all && '--all' || '' }} patch
           else
             git diff --name-only HEAD^..HEAD
@@ -170,7 +170,9 @@ jobs:
 
       - name: Checkout the temporary branch
         if: needs.git-version.result == 'success'
-        run: git checkout ${{ needs.git-version.outputs.branch }}
+        env:
+          BRANCH: ${{ needs.git-version.outputs.branch }}
+        run: git checkout "$BRANCH"
 
       - name: Get tag info
         id: tags
@@ -231,10 +233,13 @@ jobs:
           filename: ${{ steps.filename.outputs.filename }}
 
       - name: Commit CHANGELOG.md
+        env:
+          FILENAME: ${{ steps.filename.outputs.filename }}
+          VERSION: ${{ needs.github-release.outputs.version }}
         run: |
-          git add ${{ steps.filename.outputs.filename }}
+          git add "$FILENAME"
           git -c user.name="Babel Bot" -c user.email="babel-bot@users.noreply.github.com" \
-            commit -m "Add ${{ needs.github-release.outputs.version }} to ${{ steps.filename.outputs.filename }} [skip ci]" --no-verify --quiet
+            commit -m "Add $VERSION to $FILENAME [skip ci]" --no-verify --quiet
 
       - name: Push to GitHub
         run: |
