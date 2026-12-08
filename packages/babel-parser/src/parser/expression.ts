@@ -595,8 +595,11 @@ export default abstract class ExpressionParser extends LValParser {
   // `left`, such as `as` in TypeScript, or return `null` if there is none.
   parseExprOpSuffix(
     this: Parser,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _left: N.Expression | N.PrivateName,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _leftStartLoc: Position,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _minPrec: number,
   ): N.Expression | null {
     return null;
