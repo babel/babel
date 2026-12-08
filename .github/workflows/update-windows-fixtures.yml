@@ -74,7 +74,7 @@ jobs:
         # environment variables instead.
         shell: bash
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
           REPOSITORY: ${{ steps.pr-meta.outputs.repository }}
           BRANCH: ${{ steps.pr-meta.outputs.branch }}
         run: |
@@ -82,4 +82,5 @@ jobs:
           git config user.email "babel-bot@users.noreply.github.com"
           git add .
           git commit -m "Update fixtures (Windows)" --no-verify --quiet
-          git push "https://babel-bot:${BOT_TOKEN}@github.com/${REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          # The empty value clears Git for Windows' default credential manager.
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push "https://github.com/${REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
