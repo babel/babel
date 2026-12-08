@@ -10,11 +10,11 @@ permissions:
 jobs:
   welcome:
     name: Welcome comment
+    if: github.event.action == 'opened'
     runs-on: ubuntu-latest
     steps:
       - name: Check if Babel member
         id: is_babel_member
-        if: github.event.action == 'opened'
         uses: babel/actions/is-org-member@v2
         with:
           org: babel
@@ -22,9 +22,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Create Welcome Comment
         uses: babel/actions/create-comment@v2
-        if: |
-          github.event.action == 'opened' &&
-          steps.is_babel_member.outputs.result == 0
+        if: steps.is_babel_member.outputs.result == '0'
         with:
           token: ${{ secrets.BOT_TOKEN }}
           issue: ${{ github.event.issue.number }}
@@ -42,13 +40,11 @@ jobs:
 
   needs_info:
     name: Needs Info
+    if: github.event.action == 'labeled' && github.event.label.name == 'Needs Info'
     runs-on: ubuntu-latest
     steps:
       - name: Create Needs Info Comment
         uses: babel/actions/create-comment@v2
-        if: |
-          github.event.action == 'labeled' &&
-          github.event.label.name == 'Needs Info'
         with:
           token: ${{ secrets.BOT_TOKEN }}
           issue: ${{ github.event.issue.number }}
@@ -84,13 +80,12 @@ jobs:
 
   npm_cache:
     name: Npm Cache
+    if: |
+      github.event.action == 'labeled' && github.event.label.name == 'i: npm cache'
     runs-on: ubuntu-latest
     steps:
       - name: Npm Cache Comment
         uses: babel/actions/create-comment@v2
-        if: |
-          github.event.action == 'labeled' &&
-          github.event.label.name == 'i: npm cache'
         with:
           token: ${{ secrets.BOT_TOKEN }}
           issue: ${{ github.event.issue.number }}
