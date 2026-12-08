@@ -39,7 +39,7 @@
     "@babel/test262-stream": "^2.0.0",
     "@cspotcode/source-map-support": "catalog:",
     "@eslint/js": "^10.0.1",
-    "@rollup/plugin-babel": "^7.0.0",
+    "@rollup/plugin-babel": "^7.2.0",
     "@rollup/plugin-commonjs": "patch:@rollup/plugin-commonjs@npm%3A29.0.2#~/.yarn/patches/@rollup-plugin-commonjs-npm-29.0.2-18c3a497d8.patch",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
