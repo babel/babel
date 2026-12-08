@@ -9,6 +9,7 @@
     "codesandbox:build": "make build-no-bundle",
     "build": "make build",
     "fix": "make fix",
+    "gulp": "echo '`yarn gulp` is deprecated, use `make gulp` instead.' >&2 && make gulp",
     "lint": "make lint",
     "test": "make test",
     "test-only": "make test-only",
