@@ -316,7 +316,9 @@ const collectorVisitor: Visitor<CollectVisitorState> = {
 
   ForXStatement(path, state) {
     const left = path.get("left");
-    if (left.isPattern() || left.isIdentifier()) {
+    // The assigned identifiers can be in a pattern or wrapped in type
+    // assertions and parentheses: `for ([a] of b)`, `for ((a as any) of b)`
+    if (!left.isVariableDeclaration()) {
       state.constantViolations.push(path);
     }
     // delegate block scope handling to the `BlockScoped` method
