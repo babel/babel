@@ -122,9 +122,11 @@ const handle = {
   },
 
   handle(this: HandlerState, member: Member, noDocumentAll: boolean) {
-    const { node, parent, parentPath, scope } = member;
+    const { scope } = member;
 
     if (member.isOptionalMemberExpression()) {
+      const { node, parent, parentPath } = member;
+
       // Transforming optional chaining requires we replace ancestors.
       if (isInDetachedTree(member)) return;
 
@@ -382,6 +384,15 @@ const handle = {
       return;
     }
 
+    // Type assertions and parentheses don't change how a member is used:
+    // `(MEMBER as any) = VALUE`, `MEMBER!++` and `MEMBER!(ARGS)` assign to,
+    // update and call MEMBER too.
+    let wrapped: NodePath = member;
+    while (isTransparentExprWrapper(wrapped.parent)) {
+      wrapped = wrapped.parentPath!;
+    }
+    const { node, parent, parentPath } = wrapped;
+
     // MEMBER++   ->   _set(MEMBER, (ref = _get(MEMBER), ref2 = ref++, ref)), ref2
     // ++MEMBER   ->   _set(MEMBER, (ref = _get(MEMBER), ++ref))
     if (isUpdateExpression(parent, { argument: node })) {
@@ -397,7 +408,7 @@ const handle = {
       // assignment.
       this.memoise(member, 2);
 
-      const ref = scope.generateUidIdentifierBasedOnNode(node);
+      const ref = scope.generateUidIdentifierBasedOnNode(member.node);
       scope.push({ id: ref });
 
       const seq: t.Expression[] = [
@@ -414,7 +425,7 @@ const handle = {
 
         return;
       } else {
-        const ref2 = scope.generateUidIdentifierBasedOnNode(node);
+        const ref2 = scope.generateUidIdentifierBasedOnNode(member.node);
         scope.push({ id: ref2 });
 
         seq.push(
@@ -444,39 +455,26 @@ const handle = {
       return;
     }
 
-    // Type assertions and parentheses don't change the `this` of a call, so
-    // `(MEMBER as any)(ARGS)` and `MEMBER!(ARGS)` are calls of MEMBER too.
-    let callee: NodePath = member;
-    while (isTransparentExprWrapper(callee.parent)) {
-      callee = callee.parentPath!;
-    }
-    const calleeParentPath = callee.parentPath;
-
     // MEMBER(ARGS) -> _call(MEMBER, ARGS)
-    if (calleeParentPath.isCallExpression({ callee: callee.node })) {
-      calleeParentPath.replaceWith(
-        this.call(member, calleeParentPath.node.arguments),
-      );
+    if (parentPath.isCallExpression({ callee: node })) {
+      parentPath.replaceWith(this.call(member, parentPath.node.arguments));
       return;
     }
 
     // MEMBER?.(ARGS) -> _optionalCall(MEMBER, ARGS)
-    if (calleeParentPath.isOptionalCallExpression({ callee: callee.node })) {
+    if (parentPath.isOptionalCallExpression({ callee: node })) {
       // Replace `function (a, x = a.b.#c?.()) {}` to `function (a, x = (() => a.b.#c?.())() ){}`
       // so the temporary variable can be injected in correct scope
       // This can be further optimized to avoid unnecessary IIFE
       if (scope.path.isPattern()) {
-        calleeParentPath.replaceWith(
+        parentPath.replaceWith(
           // The injected member will be queued and eventually transformed when visited
-          callExpression(
-            arrowFunctionExpression([], calleeParentPath.node),
-            [],
-          ),
+          callExpression(arrowFunctionExpression([], parentPath.node), []),
         );
         return;
       }
-      calleeParentPath.replaceWith(
-        this.optionalCall(member, calleeParentPath.node.arguments),
+      parentPath.replaceWith(
+        this.optionalCall(member, parentPath.node.arguments),
       );
       return;
     }
