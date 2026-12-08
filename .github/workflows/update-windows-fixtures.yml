@@ -5,6 +5,7 @@ on:
     inputs:
       pull_request:
         description: Pull Request number
+        type: number
         required: true
 
 permissions:
@@ -59,6 +60,7 @@ jobs:
   generate:
     name: Regenerate fixtures
     needs: pr-meta
+    cache-mode: none # PR code runs in the scope of the dispatch branch.
     permissions:
       contents: read # to fetch code
     runs-on: windows-latest
@@ -130,7 +132,7 @@ jobs:
         # PR author. Never interpolate ${{ }} expressions in the script: pass
         # values as environment variables instead.
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
           REPOSITORY: ${{ needs.pr-meta.outputs.repository }}
           BRANCH: ${{ needs.pr-meta.outputs.branch }}
           PATCH: ${{ runner.temp }}/windows-fixtures-patch/fixtures.patch
@@ -143,4 +145,4 @@ jobs:
           git config user.email "babel-bot@users.noreply.github.com"
           git apply --index "$PATCH"
           git commit -m "Update fixtures (Windows)" --no-verify --quiet
-          git push --no-verify "https://babel-bot:${BOT_TOKEN}@github.com/${REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          git -c 'credential.helper=!gh auth git-credential' push --no-verify "https://github.com/${REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"

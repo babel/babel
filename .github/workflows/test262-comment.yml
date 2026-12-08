@@ -47,5 +47,5 @@ jobs:
         with:
           github-token: ${{ secrets.BOT_TOKEN }}
           script: |
-            const { default: test262Comment } = await import('${{ github.workspace }}/scripts/actions/test262-comment.ts');
+            const { default: test262Comment } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/actions/test262-comment.ts`);
             await test262Comment(github, context, process.env.DATA_DIR);
