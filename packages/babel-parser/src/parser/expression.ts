@@ -522,66 +522,64 @@ export default abstract class ExpressionParser extends LValParser {
         this.classScope.usePrivateName(value, leftStartLoc);
       }
 
-      if (isOperator) {
-        let prec = tokenOperatorPrecedence(op);
-        if (prec > minPrec) {
-          if (op === tt.pipeline) {
-            this.expectPlugin("pipelineOperator");
-            if (this.prodParam.inFSharpPipelineDirectBody) {
-              // Within the F#-style pipeline body, parseExprOps calls parseExprOp
-              // with minPrec = 0, such that any |> directly within a ConciseBody
-              // marks the end of the arrow function. We check here instead of
-              // parseExprOps so that the check doesn't have to be invoked if
-              // pipeline operators are not used at all.
-
-              // PrivateName must be followed by `in`, but we have `|>`
-              return left as N.Expression;
-            }
-          }
-          const node = this.startNodeAt<
-            N.LogicalExpression | N.BinaryExpression
-          >(leftStartLoc);
-          node.left = left;
-          node.operator = this.state.value;
-
-          const logical = op === tt.logicalOR || op === tt.logicalAND;
-          const coalesce = op === tt.nullishCoalescing;
-
-          if (coalesce) {
-            // Handle the precedence of `tt.coalesce` as equal to the range of logical expressions.
-            // In other words, `node.right` shouldn't contain logical expressions in order to check the mixed error.
-            prec = tokenOperatorPrecedence(tt.logicalAND);
-          }
-
-          this.next();
-
-          node.right = this.parseExprOpRightExpr(op, prec);
-          left = this.finishNode(
-            node,
-            logical || coalesce ? "LogicalExpression" : "BinaryExpression",
-          );
-          /* this check is for all ?? operators
-           * a ?? b && c for this example
-           * when op is coalesce and nextOp is logical (&&), throw at the pos of nextOp that it can not be mixed.
-           * Symmetrically it also throws when op is logical and nextOp is coalesce
-           */
-          const nextOp = this.state.type;
-          if (
-            (coalesce &&
-              (nextOp === tt.logicalOR || nextOp === tt.logicalAND)) ||
-            (logical && nextOp === tt.nullishCoalescing)
-          ) {
-            throw this.raise(
-              Errors.MixingCoalesceWithLogical,
-              this.state.startLoc,
-            );
-          }
-
-          continue;
-        }
-      }
       // PrivateName is followed by `in` and handled by the previous if statement
-      return left as N.Expression;
+      if (!isOperator) return left as N.Expression;
+
+      let prec = tokenOperatorPrecedence(op);
+      if (prec > minPrec) {
+        if (op === tt.pipeline) {
+          this.expectPlugin("pipelineOperator");
+          if (this.prodParam.inFSharpPipelineDirectBody) {
+            // Within the F#-style pipeline body, parseExprOps calls parseExprOp
+            // with minPrec = 0, such that any |> directly within a ConciseBody
+            // marks the end of the arrow function. We check here instead of
+            // parseExprOps so that the check doesn't have to be invoked if
+            // pipeline operators are not used at all.
+
+            // PrivateName must be followed by `in`, but we have `|>`
+            return left as N.Expression;
+          }
+        }
+        const node = this.startNodeAt<N.LogicalExpression | N.BinaryExpression>(
+          leftStartLoc,
+        );
+        node.left = left;
+        node.operator = this.state.value;
+
+        const logical = op === tt.logicalOR || op === tt.logicalAND;
+        const coalesce = op === tt.nullishCoalescing;
+
+        if (coalesce) {
+          // Handle the precedence of `tt.coalesce` as equal to the range of logical expressions.
+          // In other words, `node.right` shouldn't contain logical expressions in order to check the mixed error.
+          prec = tokenOperatorPrecedence(tt.logicalAND);
+        }
+
+        this.next();
+
+        node.right = this.parseExprOpRightExpr(op, prec);
+        left = this.finishNode(
+          node,
+          logical || coalesce ? "LogicalExpression" : "BinaryExpression",
+        );
+        /* this check is for all ?? operators
+         * a ?? b && c for this example
+         * when op is coalesce and nextOp is logical (&&), throw at the pos of nextOp that it can not be mixed.
+         * Symmetrically it also throws when op is logical and nextOp is coalesce
+         */
+        const nextOp = this.state.type;
+        if (
+          (coalesce && (nextOp === tt.logicalOR || nextOp === tt.logicalAND)) ||
+          (logical && nextOp === tt.nullishCoalescing)
+        ) {
+          throw this.raise(
+            Errors.MixingCoalesceWithLogical,
+            this.state.startLoc,
+          );
+        }
+      } else {
+        return left as N.Expression;
+      }
     }
   }
 
