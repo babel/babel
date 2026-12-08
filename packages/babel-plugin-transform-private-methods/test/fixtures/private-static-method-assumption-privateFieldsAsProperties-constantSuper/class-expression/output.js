@@ -6,4 +6,6 @@ console.log((_foo = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("foo"), 
 }, Object.defineProperty(_A, _foo, {
   value: _foo2
 }), _A));
-function _foo2() {}
+function _foo2() {
+  "use strict";
+}

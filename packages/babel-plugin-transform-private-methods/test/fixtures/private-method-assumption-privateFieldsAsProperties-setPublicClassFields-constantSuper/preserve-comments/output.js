@@ -7,4 +7,6 @@ class C {
     });
   }
 } /* after a */
-function _a2() {}
+function _a2() {
+  "use strict";
+}

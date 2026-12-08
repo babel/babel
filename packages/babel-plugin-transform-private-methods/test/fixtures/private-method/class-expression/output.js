@@ -7,4 +7,6 @@ console.log((_A_brand = /*#__PURE__*/new WeakSet(), class A {
     babelHelpers.assertClassBrand(_A_brand, this, _foo).call(this);
   }
 }));
-function _foo() {}
+function _foo() {
+  "use strict";
+}

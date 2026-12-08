@@ -6,5 +6,7 @@ class Foo {
   }
 }
 function _privateMethod() {
+  "use strict";
+
   return 42;
 }

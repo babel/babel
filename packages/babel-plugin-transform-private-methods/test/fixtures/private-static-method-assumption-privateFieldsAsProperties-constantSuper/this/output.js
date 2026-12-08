@@ -14,9 +14,13 @@ class B extends A {
   }
 }
 function _getA2() {
+  "use strict";
+
   return A.a;
 }
 function _getB2() {
+  "use strict";
+
   return this.b;
 }
 Object.defineProperty(B, _getB, {

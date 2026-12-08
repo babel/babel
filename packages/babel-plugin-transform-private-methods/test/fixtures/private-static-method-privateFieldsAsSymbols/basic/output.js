@@ -17,6 +17,8 @@ class Cl {
   }
 }
 function _privateStaticMethod2() {
+  "use strict";
+
   return 1017;
 }
 Object.defineProperty(Cl, _privateStaticMethod, {

@@ -8,6 +8,8 @@ class Cl {
 }
 _Cl = Cl;
 function _set_privateStaticFieldValue(newValue) {
+  "use strict";
+
   babelHelpers.classPrivateFieldLooseBase(_Cl, _PRIVATE_STATIC_FIELD)[_PRIVATE_STATIC_FIELD] = newValue;
 }
 Object.defineProperty(Cl, _privateStaticFieldValue, {

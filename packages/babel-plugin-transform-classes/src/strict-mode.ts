@@ -1,5 +1,8 @@
 import { types as t } from "@babel/core";
 
+// Keep in sync with
+// packages/babel-helper-create-class-features-plugin/src/strict-mode.ts
+
 function hasUseStrict(fn: t.Function): boolean {
   return (
     t.isBlockStatement(fn.body) &&

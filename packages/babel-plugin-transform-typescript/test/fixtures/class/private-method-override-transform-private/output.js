@@ -5,5 +5,7 @@ class Test {
   }
 }
 function _f(x) {
+  "use strict";
+
   return typeof x === 'string' ? parseInt(x) : x.toString();
 }

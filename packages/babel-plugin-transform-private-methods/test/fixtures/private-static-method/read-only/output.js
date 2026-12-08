@@ -4,4 +4,6 @@ class A {
     [(A, babelHelpers.readOnlyError("#method"))._] = [2];
   }
 }
-function _method() {}
+function _method() {
+  "use strict";
+}

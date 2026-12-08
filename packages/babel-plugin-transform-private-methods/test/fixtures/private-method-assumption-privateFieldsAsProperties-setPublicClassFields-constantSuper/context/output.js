@@ -28,5 +28,7 @@ class Foo {
   }
 }
 function _getStatus2() {
+  "use strict";
+
   return this.status;
 }

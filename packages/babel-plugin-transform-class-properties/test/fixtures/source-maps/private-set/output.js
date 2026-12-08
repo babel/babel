@@ -11,4 +11,6 @@ class A {
     inExpr(babelHelpers.classPrivateFieldSet2(_field, this, 5));
   }
 }
-function _set_setter(_this, value) {}
+function _set_setter(_this, value) {
+  "use strict";
+}

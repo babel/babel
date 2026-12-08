@@ -8,5 +8,7 @@ class Cl {
   }
 }
 function _set_privateFieldValue(_this, newValue) {
+  "use strict";
+
   babelHelpers.classPrivateFieldSet2(_privateField, _this, newValue);
 }

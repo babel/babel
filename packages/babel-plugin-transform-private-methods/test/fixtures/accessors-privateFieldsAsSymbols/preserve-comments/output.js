@@ -10,8 +10,12 @@ class C {
   /* after set a */
 }
 function _get_a() {
+  "use strict";
+
   return 42;
 }
 /* after get a */
 /* before set a */
-function _set_a(v) {}
+function _set_a(v) {
+  "use strict";
+}

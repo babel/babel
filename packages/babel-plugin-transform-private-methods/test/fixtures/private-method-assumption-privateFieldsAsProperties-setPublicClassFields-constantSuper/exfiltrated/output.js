@@ -10,4 +10,6 @@ class Foo {
     }
   }
 }
-function _privateMethod2() {}
+function _privateMethod2() {
+  "use strict";
+}

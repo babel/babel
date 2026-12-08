@@ -11,5 +11,7 @@ class Foo {
   }
 }
 function _get_privateFieldValue(_this) {
+  "use strict";
+
   return 42;
 }

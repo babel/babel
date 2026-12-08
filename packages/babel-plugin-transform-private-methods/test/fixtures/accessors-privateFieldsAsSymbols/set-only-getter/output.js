@@ -15,5 +15,7 @@ class Cl {
   }
 }
 function _get_privateFieldValue() {
+  "use strict";
+
   return babelHelpers.classPrivateFieldLooseBase(this, _privateField)[_privateField];
 }

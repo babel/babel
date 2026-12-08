@@ -15,6 +15,8 @@ class Sub extends Base {
 }
 _Sub = Sub;
 function _subStaticPrivateMethod2() {
+  "use strict";
+
   return babelHelpers.superPropGet(_Sub, "basePublicStaticMethod", this, 2)([]);
 }
 Object.defineProperty(Sub, _subStaticPrivateMethod, {

@@ -8,6 +8,8 @@ for (const i of [1, 2]) {
   }
   _C = C;
   function _m() {
+    "use strict";
+
     return [_C, i];
   }
 }
@@ -21,7 +23,9 @@ for (const i of [1, 2]) {
           babelHelpers.classPrivateMethodInitSpec(this, _C_brand2);
         }
       }
-      function _m2() {}
+      function _m2() {
+        "use strict";
+      }
   }
   switch (i) {
     default:
@@ -32,7 +36,9 @@ for (const i of [1, 2]) {
             babelHelpers.classPrivateMethodInitSpec(this, _C_brand3);
           }
         }
-        function _m3() {}
+        function _m3() {
+          "use strict";
+        }
       }
   }
   for (const C of [class {
@@ -40,7 +46,9 @@ for (const i of [1, 2]) {
       babelHelpers.classPrivateMethodInitSpec(this, _Class_brand);
     }
   }]);
-  function _m4() {}
+  function _m4() {
+    "use strict";
+  }
 }
 for (const i of [1, 2]) {
   let _Class2_brand = /*#__PURE__*/new WeakSet(),
@@ -53,7 +61,9 @@ for (const i of [1, 2]) {
       }
     }
   }) {}
-  function _m5() {}
+  function _m5() {
+    "use strict";
+  }
   17;
   class D {
     constructor() {

@@ -38,12 +38,22 @@ new (_Class_brand = /*#__PURE__*/new WeakSet(), _Foo2 = (_x = /*#__PURE__*/new W
   }
 }, babelHelpers.defineProperty(_Class, _Foo2, void 0), _Class)();
 function _get_a(_this) {
+  "use strict";
+
   return babelHelpers.classPrivateFieldGet2(_A, _this);
 }
 function _set_a(_this2, v) {
+  "use strict";
+
   babelHelpers.classPrivateFieldSet2(_A, _this2, v);
 }
-function _m() {}
-function _method2(...arg) {
-  return _method.apply(this, arg);
+function _m() {
+  "use strict";
+}
+function _method2() {
+  "use strict";
+
+  return function (...arg) {
+    return _method.apply(this, arg);
+  }.apply(this, arguments);
 }

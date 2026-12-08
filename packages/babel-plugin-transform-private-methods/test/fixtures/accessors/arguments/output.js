@@ -14,11 +14,15 @@ class Cl {
   }
 }
 function _get_privateFieldValue(_this) {
+  "use strict";
+
   var _arguments = [].slice.call(arguments, 1);
   expect(_arguments.length).toBe(0);
   return babelHelpers.classPrivateFieldGet2(_privateField, _this);
 }
 function _set_privateFieldValue(_this2, newValue) {
+  "use strict";
+
   var _arguments2 = [].slice.call(arguments, 1);
   expect(_arguments2.length).toBe(1);
   babelHelpers.classPrivateFieldSet2(_privateField, _this2, newValue);

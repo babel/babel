@@ -13,6 +13,7 @@ import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-
 
 import * as ts from "./typescript.ts";
 import { registerInsertedNodes } from "./misc.ts";
+import { addUseStrict } from "./strict-mode.ts";
 
 interface PrivateNameMetadata {
   id: t.Identifier;
@@ -1094,6 +1095,8 @@ function buildPrivateMethodDeclaration(
   prop: NodePath<t.ClassPrivateMethod>,
   privateNamesMap: PrivateNamesMap,
   privateFieldsAsSymbolsOrProperties = false,
+  isSloppy = false,
+  ignoreFunctionLength = false,
 ) {
   const privateName = privateNamesMap.get(prop.node.key.id.name)!;
   const {
@@ -1160,17 +1163,38 @@ function buildPrivateMethodDeclaration(
     declId = id;
   }
 
-  return inheritPropComments(
-    t.functionDeclaration(
-      t.cloneNode(declId),
-      // @ts-expect-error params for ClassMethod has TSParameterProperty
-      params,
-      body,
-      generator,
-      async,
-    ),
-    prop,
+  let fn = t.functionDeclaration(
+    t.cloneNode(declId),
+    // @ts-expect-error params for ClassMethod has TSParameterProperty
+    params,
+    body,
+    generator,
+    async,
   );
+  // A function with non-simple parameters cannot have a "use strict"
+  // directive, so it is wrapped in a strict function.
+  if (isSloppy && !addUseStrict(fn)) {
+    const inner = t.functionExpression(null, fn.params, body, generator, async);
+    fn = template.statement.ast`
+      function ${t.cloneNode(declId)}() {
+        "use strict";
+        return ${inner}.apply(this, arguments);
+      }
+    ` as t.FunctionDeclaration;
+    // Only methods are exposed, so only their length is observable
+    if (!ignoreFunctionLength && !isGetter && !isSetter) {
+      for (const param of inner.params) {
+        if (t.isAssignmentPattern(param) || t.isRestElement(param)) break;
+        fn.params.push(
+          t.isIdentifier(param)
+            ? t.identifier(param.name)
+            : prop.scope.generateUidIdentifier("ref"),
+        );
+      }
+    }
+  }
+
+  return inheritPropComments(fn, prop);
 }
 
 type ReplaceThisState = {
@@ -1330,6 +1354,7 @@ export function buildFieldsInitNodes(
   privateFieldsAsSymbolsOrProperties: boolean,
   noUninitializedPrivateFieldAccess: boolean,
   constantSuper: boolean,
+  ignoreFunctionLength: boolean,
   innerBindingRef: t.Identifier | undefined | null,
   loopScope?: Scope,
 ) {
@@ -1342,6 +1367,8 @@ export function buildFieldsInitNodes(
   // These nodes are pure and can be moved to the closest statement position
   const pureStaticNodes: (t.FunctionDeclaration | null)[] = [];
   let classBindingNode: t.ExpressionStatement | null = null;
+  // Class bodies are always strict
+  const isSloppy = !props[0].parentPath.parentPath.isInStrictMode();
 
   const getSuperRef = t.isIdentifier(superRef)
     ? () => superRef
@@ -1502,6 +1529,8 @@ export function buildFieldsInitNodes(
             prop,
             privateNamesMap,
             privateFieldsAsSymbolsOrProperties,
+            isSloppy,
+            ignoreFunctionLength,
           ),
         );
         break;
@@ -1522,6 +1551,8 @@ export function buildFieldsInitNodes(
             prop,
             privateNamesMap,
             privateFieldsAsSymbolsOrProperties,
+            isSloppy,
+            ignoreFunctionLength,
           ),
         );
         break;
@@ -1534,6 +1565,8 @@ export function buildFieldsInitNodes(
             prop,
             privateNamesMap,
             privateFieldsAsSymbolsOrProperties,
+            isSloppy,
+            ignoreFunctionLength,
           ),
         );
         break;
@@ -1553,6 +1586,8 @@ export function buildFieldsInitNodes(
             prop,
             privateNamesMap,
             privateFieldsAsSymbolsOrProperties,
+            isSloppy,
+            ignoreFunctionLength,
           ),
         );
         break;

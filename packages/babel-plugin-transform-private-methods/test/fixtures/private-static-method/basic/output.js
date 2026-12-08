@@ -16,5 +16,7 @@ class Cl {
   }
 }
 function _privateStaticMethod() {
+  "use strict";
+
   return 1017;
 }

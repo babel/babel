@@ -9,8 +9,18 @@ class A {
     babelHelpers.classPrivateSetter(_A_brand, _set_getset, this, 2);
   }
 }
-function _method() {}
-function _get_getter(_this) {}
-function _set_setter(_this2, v) {}
-function _get_getset(_this3) {}
-function _set_getset(_this4, v) {}
+function _method() {
+  "use strict";
+}
+function _get_getter(_this) {
+  "use strict";
+}
+function _set_setter(_this2, v) {
+  "use strict";
+}
+function _get_getset(_this3) {
+  "use strict";
+}
+function _set_getset(_this4, v) {
+  "use strict";
+}

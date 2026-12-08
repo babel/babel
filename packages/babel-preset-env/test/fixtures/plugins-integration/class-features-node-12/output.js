@@ -10,5 +10,7 @@ class B {
   }
 }
 function _y() {
+  "use strict";
+
   babelHelpers.classPrivateFieldGet2(_x, this);
 }

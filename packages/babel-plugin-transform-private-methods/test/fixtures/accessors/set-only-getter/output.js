@@ -13,6 +13,8 @@ class Cl {
   }
 }
 function _get_privateFieldValue(_this) {
+  "use strict";
+
   return babelHelpers.classPrivateFieldGet2(_privateField, _this);
 }
 var cl = new Cl();

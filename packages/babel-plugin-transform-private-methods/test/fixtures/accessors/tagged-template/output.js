@@ -6,6 +6,8 @@ class Foo {
   }
 }
 function _get_tag(_this) {
+  "use strict";
+
   return () => _this;
 }
 new Foo();

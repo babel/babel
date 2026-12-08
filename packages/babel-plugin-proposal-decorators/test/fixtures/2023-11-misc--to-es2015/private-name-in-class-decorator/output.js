@@ -15,6 +15,8 @@ class A {
   }
 }
 function _x() {
+  "use strict";
+
   called = true;
 }
 new A();

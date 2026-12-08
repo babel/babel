@@ -4,6 +4,8 @@ class C {
   }
 }
 function _set_p(_this, v) {
+  "use strict";
+
   _q._ = v;
 }
 var _q = {

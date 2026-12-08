@@ -12,7 +12,9 @@ let Foo = /*#__PURE__*/function () {
     }
   }]);
 }();
-function _foo2() {}
+function _foo2() {
+  "use strict";
+}
 Object.defineProperty(Foo, _foo, {
   value: _foo2
 });

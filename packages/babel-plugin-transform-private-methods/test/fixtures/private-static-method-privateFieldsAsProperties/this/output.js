@@ -16,9 +16,13 @@ class B extends A {
 }
 _B = B;
 function _getA2() {
+  "use strict";
+
   return babelHelpers.superPropGet(_B, "a", this);
 }
 function _getB2() {
+  "use strict";
+
   return this.b;
 }
 Object.defineProperty(B, _getB, {

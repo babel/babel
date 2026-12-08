@@ -21,9 +21,15 @@ new (_x = /*#__PURE__*/new WeakMap(), _A = /*#__PURE__*/new WeakMap(), _Class_br
   }
 }, babelHelpers.defineProperty(_Class, _Foo2, void 0), _Class)();
 function _get_a(_this) {
+  "use strict";
+
   return babelHelpers.classPrivateFieldGet2(_A, _Foo);
 }
 function _set_a(_this2, v) {
+  "use strict";
+
   babelHelpers.classPrivateFieldSet2(_A, _Foo, v);
 }
-function _m() {}
+function _m() {
+  "use strict";
+}

@@ -5,6 +5,8 @@ class Cl {
   }
 }
 async function _privateStaticMethod2() {
+  "use strict";
+
   return 2;
 }
 Object.defineProperty(Cl, _privateStaticMethod, {

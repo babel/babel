@@ -11,5 +11,7 @@ class Cl {
   }
 }
 function _method(x) {
+  "use strict";
+
   return x;
 }

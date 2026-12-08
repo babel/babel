@@ -8,5 +8,7 @@ class Cl {
   }
 }
 async function _foo() {
+  "use strict";
+
   return 2;
 }

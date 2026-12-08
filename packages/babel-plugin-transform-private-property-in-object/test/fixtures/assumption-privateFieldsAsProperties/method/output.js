@@ -16,5 +16,9 @@ class Foo {
     return Object.prototype.hasOwnProperty.call(babelHelpers.checkInRHS(other), _foo3);
   }
 }
-function _foo2() {}
-function _foo4() {}
+function _foo2() {
+  "use strict";
+}
+function _foo4() {
+  "use strict";
+}
