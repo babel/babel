@@ -91,7 +91,7 @@ for (const _ of [0]) {
       }
     },
   ] of [[], []]) {
-    first ??= new C();
+    if (first === undefined) first = new C();
     observed.push(C.has(first));
   }
   let n = 0;

@@ -405,7 +405,9 @@ export function createClassFeaturePlugin({
         // replaced the class expression
         const insertedPaths: NodePath[] = [];
         const record = (paths: NodePath | NodePath[]) => {
-          if (pathIsClassDeclaration) insertedPaths.push(...[paths].flat());
+          if (!pathIsClassDeclaration) return;
+          if (Array.isArray(paths)) insertedPaths.push(...paths);
+          else insertedPaths.push(paths);
         };
         record(wrappedPath.insertBefore([...privateNamesNodes, ...keysNodes]));
         if (staticNodes.length > 0) {
