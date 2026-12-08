@@ -1,6 +1,52 @@
+diff --git a/dist/rules/no-misused-promises.js b/dist/rules/no-misused-promises.js
+index 0743cfd..cdc8ab0 100644
+--- a/dist/rules/no-misused-promises.js
++++ b/dist/rules/no-misused-promises.js
+@@ -343,17 +343,16 @@ exports.default = (0, util_1.createRule)({
+                     isPromiseFinallyMethod(node))) {
+                 return;
+             }
+-            const tsNode = services.esTreeNodeToTSNodeMap.get(node);
+-            const voidArgs = voidFunctionArguments(checker, tsNode);
+-            if (voidArgs.size === 0) {
++            // Finding the void-returning parameters needs the resolved signature
++            // of the call, which is much slower than getting the argument types.
++            const thenableArgs = node.arguments.filter(argument => returnsThenable(checker, services.esTreeNodeToTSNodeMap.get(argument)));
++            if (thenableArgs.length === 0) {
+                 return;
+             }
+-            for (const [index, argument] of node.arguments.entries()) {
+-                if (!voidArgs.has(index)) {
+-                    continue;
+-                }
+-                const tsNode = services.esTreeNodeToTSNodeMap.get(argument);
+-                if (returnsThenable(checker, tsNode)) {
++            const tsNode = services.esTreeNodeToTSNodeMap.get(node);
++            const voidArgs = voidFunctionArguments(checker, tsNode);
++            for (const argument of thenableArgs) {
++                if (voidArgs.has(node.arguments.indexOf(argument))) {
+                     context.report({
+                         node: argument,
+                         messageId: 'voidReturnArgument',
 diff --git a/dist/rules/no-unnecessary-type-assertion.js b/dist/rules/no-unnecessary-type-assertion.js
+index 7745402..555ec15 100644
 --- a/dist/rules/no-unnecessary-type-assertion.js
 +++ b/dist/rules/no-unnecessary-type-assertion.js
+@@ -212,11 +212,11 @@ exports.default = (0, util_1.createRule)({
+                 }
+                 return false;
+             }
+-            if (!hasSameProperties(uncast, cast) ||
+-                !haveSameTypeArguments(uncast, cast)) {
++            if (!haveSameTypeArguments(uncast, cast) ||
++                !areMutuallyAssignable(uncast, cast)) {
+                 return false;
+             }
+-            return areMutuallyAssignable(uncast, cast);
++            return hasSameProperties(uncast, cast);
+         }
+         function isTypeLiteral(type) {
+             return (0, util_1.isTypeLiteralType)(type) || tsutils.isBooleanLiteralType(type);
 @@ -719,10 +719,10 @@ exports.default = (0, util_1.createRule)({
                          !containsAny(uncastType) &&
                          anyInvolvedInContextualCheck &&
