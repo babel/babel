@@ -2963,11 +2963,11 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       }
     }
 
-    parseExprOp(
+    parseExprOpSuffix(
       left: N.Expression,
       leftStartLoc: Position,
       minPrec: number,
-    ): N.Expression {
+    ): N.Expression | null {
       let isSatisfies: boolean;
       if (
         tokenOperatorPrecedence(tt._in) > minPrec &&
@@ -2998,10 +2998,10 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         );
         // rescan `<`, `>` because they were scanned when this.state.inType was true
         this.reScan_lt_gt();
-        return this.parseExprOp(result, leftStartLoc, minPrec);
+        return result;
       }
 
-      return super.parseExprOp(left, leftStartLoc, minPrec);
+      return super.parseExprOpSuffix(left, leftStartLoc, minPrec);
     }
 
     checkReservedWord(
