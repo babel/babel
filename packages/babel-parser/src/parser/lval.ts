@@ -726,10 +726,10 @@ export default abstract class LValParser extends NodeUtils {
    *        and `binding` is not `BindingFlag.TYPE_NONE`, `checkLVal` will register binding
    *        to the parser scope See also `src/util/scopeflags.js`
    * @param checkClashes
-   *        An optional string set to check if an identifier name is included.
-   *        `checkLVal` will add checked identifier name to `checkClashes` It is
-   *        used in tracking duplicates in function parameter lists. If it is
-   *        false, `checkLVal` will skip duplicate checks
+   *        A set shared across a function's parameters. `checkLVal` adds each
+   *        binding name to the set, including names in destructuring patterns.
+   *        If the name was already present, it reports a duplicate parameter.
+   *        Omit the set or pass `undefined` to skip this check.
    * @param strictModeChanged
    *        Whether an identifier has been parsed in a sloppy context but should
    *        be reinterpreted as strict-mode. e.g. `(arguments) => { "use strict "}`
@@ -749,12 +749,22 @@ export default abstract class LValParser extends NodeUtils {
       | TSTypeCastExpression,
     ancestor: LValAncestor,
     binding: BindingFlag = BindingFlag.TYPE_NONE,
-    checkClashes: Set<string> | false = false,
+    checkClashes?: Set<string>,
     strictModeChanged: boolean = false,
     hasParenthesizedAncestor: boolean = false,
     disallowCallExpression: boolean = false,
   ): void {
     const type = expression.type;
+
+    if (type === "Identifier") {
+      this.checkIdentifier(
+        expression,
+        binding,
+        strictModeChanged,
+        checkClashes,
+      );
+      return;
+    }
 
     // If we find here an ObjectMethod, it's because this was originally
     // an ObjectExpression which has then been converted.
@@ -780,21 +790,7 @@ export default abstract class LValParser extends NodeUtils {
       return;
     }
 
-    if (type === "Identifier") {
-      this.checkIdentifier(expression, binding, strictModeChanged);
-
-      const { name } = expression;
-
-      if (checkClashes) {
-        if (checkClashes.has(name)) {
-          this.raise(Errors.ParamDupe, expression);
-        } else {
-          checkClashes.add(name);
-        }
-      }
-
-      return;
-    } else if (type === "VoidPattern" && ancestor.type === "CatchClause") {
+    if (type === "VoidPattern" && ancestor.type === "CatchClause") {
       this.raise(Errors.VoidPatternCatchClauseParam, expression);
     }
 
@@ -871,6 +867,7 @@ export default abstract class LValParser extends NodeUtils {
     at: Identifier,
     bindingType: BindingFlag,
     strictModeChanged: boolean = false,
+    checkClashes?: Set<string>,
   ) {
     this.checkStrictBindReservedWord(at, bindingType, strictModeChanged);
 
@@ -880,6 +877,12 @@ export default abstract class LValParser extends NodeUtils {
 
     if (!(bindingType & BindingFlag.TYPE_NONE)) {
       this.declareNameFromIdentifier(at, bindingType);
+    }
+
+    if (checkClashes) {
+      const size = checkClashes.size;
+      checkClashes.add(at.name);
+      if (checkClashes.size === size) this.raise(Errors.ParamDupe, at);
     }
   }
 
