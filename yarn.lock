@@ -4338,6 +4338,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@babel/test262-stream@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "@babel/test262-stream@npm:2.0.0"
+  dependencies:
+    js-yaml: "npm:^3.2.1"
+  checksum: 10/fe287716379089bad5b3fcf87cf1719a22652533b99286463f6a3175ddd9600ed1ef886947d6a7259b4630f55f575abdaff1b3f9e6edb6b3868d37d857c3ae6e
+  languageName: node
+  linkType: hard
+
 "@babel/traverse-BABEL_8_BREAKING-false@npm:@babel/traverse@workspace:^, @babel/traverse@workspace:^, @babel/traverse@workspace:packages/babel-traverse":
   version: 0.0.0-use.local
   resolution: "@babel/traverse@workspace:packages/babel-traverse"
@@ -7790,6 +7799,7 @@ __metadata:
     "@babel/preset-env": "npm:8.0.0-beta.3"
     "@babel/preset-typescript": "npm:8.0.0-beta.3"
     "@babel/runtime": "npm:8.0.0-beta.3"
+    "@babel/test262-stream": "npm:^2.0.0"
     "@cspotcode/source-map-support": "npm:^0.8.1"
     "@eslint/js": "npm:^9.38.0"
     "@rollup/plugin-babel": "npm:^6.0.4"
@@ -7837,7 +7847,6 @@ __metadata:
     semver: "npm:^6.3.1"
     shelljs: "npm:^0.8.5"
     terser: "npm:^5.43.1"
-    test262-stream: "npm:^1.4.0"
     tstyche: "npm:^5.0.1"
     typescript: "npm:5.9.3"
     typescript-eslint: "npm:8.46.2"
@@ -11460,7 +11469,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"graceful-fs@npm:^4.1.11, graceful-fs@npm:^4.1.15, graceful-fs@npm:^4.1.2, graceful-fs@npm:^4.1.9, graceful-fs@npm:^4.2.10, graceful-fs@npm:^4.2.11, graceful-fs@npm:^4.2.3, graceful-fs@npm:^4.2.4, graceful-fs@npm:^4.2.8, graceful-fs@npm:^4.2.9":
+"graceful-fs@npm:^4.1.11, graceful-fs@npm:^4.1.15, graceful-fs@npm:^4.1.2, graceful-fs@npm:^4.2.10, graceful-fs@npm:^4.2.11, graceful-fs@npm:^4.2.3, graceful-fs@npm:^4.2.4, graceful-fs@npm:^4.2.8, graceful-fs@npm:^4.2.9":
   version: 4.2.11
   resolution: "graceful-fs@npm:4.2.11"
   checksum: 10/bf152d0ed1dc159239db1ba1f74fdbc40cb02f626770dcd5815c427ce0688c2635a06ed69af364396da4636d0408fcf7d4afdf7881724c3307e46aff30ca49e2
@@ -13565,15 +13574,6 @@ __metadata:
   version: 6.0.3
   resolution: "kind-of@npm:6.0.3"
   checksum: 10/5873d303fb36aad875b7538798867da2ae5c9e328d67194b0162a3659a627d22f742fc9c4ae95cd1704132a24b00cae5041fc00c0f6ef937dc17080dc4dbb962
-  languageName: node
-  linkType: hard
-
-"klaw@npm:^2.1.0":
-  version: 2.1.1
-  resolution: "klaw@npm:2.1.1"
-  dependencies:
-    graceful-fs: "npm:^4.1.9"
-  checksum: 10/b7a14ede689089c280929bc2200c941c3c8ec7ac7e1448cb6a0cc751a5ff889ff1bfb3c19af934d3b055420f34bee41c9e58ed5380ee87c549f3f7f3b6aa7c4a
   languageName: node
   linkType: hard
 
@@ -17515,16 +17515,6 @@ __metadata:
     glob: "npm:^10.4.1"
     minimatch: "npm:^9.0.4"
   checksum: 10/e6f6f4e1df2e7810e082e8d7dfc53be51a931e6e87925f5e1c2ef92cc1165246ba3bf2dae6b5d86251c16925683dba906bd41e40169ebc77120a2d1b5a0dbbe0
-  languageName: node
-  linkType: hard
-
-"test262-stream@npm:^1.4.0":
-  version: 1.4.0
-  resolution: "test262-stream@npm:1.4.0"
-  dependencies:
-    js-yaml: "npm:^3.2.1"
-    klaw: "npm:^2.1.0"
-  checksum: 10/d2befeb98e7b93a96f3c7cf3bffc131fb0a8687280cb82421616d514b129e27316c7963a6eec05bb690ddbccb27c0f67f6d39e74d6c64152fea3cf33c33f17fe
   languageName: node
   linkType: hard
 

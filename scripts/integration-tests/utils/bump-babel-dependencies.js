@@ -5,10 +5,23 @@ const packageJSONPath = path.resolve(process.cwd(), "./package.json");
 const content = (await import(packageJSONPath, { with: { type: "json" } }))
   .default;
 
+// Only bump packages published from this monorepo: other @babel/* packages,
+// such as @babel/test262-stream, are versioned independently.
+const monorepoPackages = new Set();
+for (const dir of ["packages", "eslint", "codemods"]) {
+  for (const name of fs.readdirSync(
+    new URL(`../../../${dir}`, import.meta.url)
+  )) {
+    if (name.startsWith("babel-")) {
+      monorepoPackages.add(name.replace("babel-", "@babel/"));
+    }
+  }
+}
+
 function bumpBabelDependency(type, version) {
   const dependencies = content[type];
   for (const dep of Object.keys(dependencies)) {
-    if (dep.startsWith("@babel/") && !dependencies[dep].includes(":")) {
+    if (monorepoPackages.has(dep) && !dependencies[dep].includes(":")) {
       dependencies[dep] = version;
       console.log(`Bumped ${type}:${dep} to ${version}`);
     }

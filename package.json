@@ -38,6 +38,7 @@
     "@babel/preset-env": "8.0.0-beta.3",
     "@babel/preset-typescript": "8.0.0-beta.3",
     "@babel/runtime": "8.0.0-beta.3",
+    "@babel/test262-stream": "^2.0.0",
     "@cspotcode/source-map-support": "^0.8.1",
     "@eslint/js": "^9.38.0",
     "@rollup/plugin-babel": "^6.0.4",
@@ -85,7 +86,6 @@
     "semver": "^6.3.1",
     "shelljs": "^0.8.5",
     "terser": "^5.43.1",
-    "test262-stream": "^1.4.0",
     "tstyche": "^5.0.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.46.2"
