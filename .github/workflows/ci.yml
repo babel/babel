@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -41,6 +43,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -74,6 +78,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js ${{matrix.node-version}}
         uses: actions/setup-node@v6
         with:
@@ -100,6 +106,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -153,6 +161,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -178,6 +188,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -202,6 +214,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -240,6 +254,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest # Run yarn on latest node
         uses: actions/setup-node@v6
         with:
@@ -312,6 +328,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -335,6 +353,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -362,6 +382,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -410,6 +432,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -433,6 +457,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -453,17 +479,23 @@ jobs:
     name: test262 - Prepare for running in parallel
     runs-on: ubuntu-latest
     if: github.repository == 'babel/babel'
+    outputs:
+      runner-commit: ${{ steps.runner.outputs.commit }}
     steps:
       - name: Checkout Babel
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
           node-version: 26
           check-latest: true
       - name: Checkout test runner
+        id: runner
         uses: actions/checkout@v6
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
           ref: main
@@ -493,6 +525,8 @@ jobs:
     steps:
       - name: Checkout Babel
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
@@ -506,9 +540,10 @@ jobs:
       - name: Checkout test runner
         uses: actions/checkout@v6
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
-          ref: main
+          ref: ${{ needs.test262-prepare.outputs.runner-commit }}
       - name: Install test runner
         run: |
           cd babel-test262-runner
@@ -566,30 +601,42 @@ jobs:
   test262-finish:
     name: test262 - Analyze results
     runs-on: ubuntu-latest
-    needs: test262
+    needs: [test262-prepare, test262]
+    permissions:
+      actions: read # to download the previous run's results
+      contents: read
     steps:
+      - name: Checkout test runner
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          repository: babel/babel-test262-runner
+          path: babel-test262-runner
+          ref: ${{ needs.test262-prepare.outputs.runner-commit }}
+      - name: Install test runner
+        working-directory: babel-test262-runner
+        run: npm ci
       - uses: actions/download-artifact@v8
-        with: { name: test262-result-0 }
+        with:
+          name: test262-result-0
+          path: ${{ runner.temp }}/test262-result-0
       - uses: actions/download-artifact@v8
-        with: { name: test262-result-1 }
+        with:
+          name: test262-result-1
+          path: ${{ runner.temp }}/test262-result-1
       - name: Merge chunk results
+        shell: bash
         run: |
-          cat test262-0.tap test262-1.tap | npx tap-merge > test262.tap
+          cat "$RUNNER_TEMP/test262-result-0/test262-0.tap" "$RUNNER_TEMP/test262-result-1/test262-1.tap" \
+            | babel-test262-runner/node_modules/.bin/tap-merge > test262.tap
       - name: Create artifact with report results
         uses: actions/upload-artifact@v7
         with:
           name: test262-result
           path: test262.tap
-      - name: Checkout test runner
-        uses: actions/checkout@v6
-        with:
-          repository: babel/babel-test262-runner
-          path: babel-test262-runner
-          ref: main
       - name: Download previous results
+        working-directory: babel-test262-runner
         run: |
-          cd babel-test262-runner
-          npm ci
           node lib/download-main-artifact/index.mjs ~/test262-main.tap
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

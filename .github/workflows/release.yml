@@ -33,14 +33,15 @@ jobs:
       - name: Checkout the new tag
         uses: actions/checkout@v6
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: This release will publish the following packages
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             yarn release-tool version --dry ${{ inputs.force-release-all && '--all' || '' }} patch
           else
             git diff --name-only HEAD^..HEAD
-          fi;
+          fi
 
   git-version:
     permissions:
@@ -69,12 +70,13 @@ jobs:
         id: branch-name
         run: |
           branch="release/temp/$(git describe --abbrev=0)"
-          echo $branch
-          echo "branch=$branch" >> $GITHUB_OUTPUT
+          echo "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
       - name: Push to GitHub
-        run: |
-          git push "https://babel-bot:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:"${{ steps.branch-name.outputs.branch }}" --follow-tags
+        env:
+          BRANCH: ${{ steps.branch-name.outputs.branch }}
+        run: git push --follow-tags origin "HEAD:refs/heads/$BRANCH"
 
   npm-release:
     name: Build, Test and Publish
@@ -82,7 +84,9 @@ jobs:
     needs:
       - git-version
     environment: npm
+    cache-mode: none
     permissions:
+      contents: read
       id-token: write
     # The default condition is success(), but this is false when one of the previous jobs is skipped
     if: |
@@ -91,6 +95,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ needs.git-version.outputs.branch }}
+          persist-credentials: false
           fetch-depth: 0
       - name: Use Node.js latest
         uses: actions/setup-node@v6
@@ -98,10 +104,6 @@ jobs:
           node-version: 26
           check-latest: true
           package-manager-cache: false # Never use the cache in release builds to avoid cache poisoning.
-      - name: Checkout the temporary branch
-        if: needs.git-version.result == 'success'
-        run: git checkout ${{ needs.git-version.outputs.branch }}
-
       - name: Set @babel-bot as committer
         run: |
           git config user.name "Babel Bot"
@@ -129,7 +131,7 @@ jobs:
       - name: Generate babel-types docs
         continue-on-error: true
         run: |
-          mkdir build
+          mkdir -p build
           node ./scripts/set-module-type.js commonjs
           node ./packages/babel-types/scripts/generators/docs.ts > ./build/types.md
 
@@ -157,6 +159,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Check if releasing from 7.x branch
@@ -167,7 +170,9 @@ jobs:
 
       - name: Checkout the temporary branch
         if: needs.git-version.result == 'success'
-        run: git checkout ${{ needs.git-version.outputs.branch }}
+        env:
+          BRANCH: ${{ needs.git-version.outputs.branch }}
+        run: git checkout "$BRANCH"
 
       - name: Get tag info
         id: tags
@@ -206,20 +211,17 @@ jobs:
       always() &&
       needs.npm-release.result == 'success' &&
       needs.github-release.result == 'success' &&
-      needs.github-release.outputs.is-main
+      needs.github-release.outputs.is-main == 'true'
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          ref: '7.x'
-      - name: Checkout the temporary branch
-        if: needs.git-version.result == 'success'
-        run: git checkout ${{ needs.git-version.outputs.branch }}
+          ref: ${{ needs.git-version.outputs.branch || '7.x' }}
 
       - name: Get changelog file name
         id: filename
         run: |
-          echo "filename=CHANGELOG.md" >> $GITHUB_OUTPUT
+          echo "filename=CHANGELOG.md" >> "$GITHUB_OUTPUT"
 
       - name: Update CHANGELOG.md
         uses: babel/actions/update-changelog@v2
@@ -228,18 +230,22 @@ jobs:
           filename: ${{ steps.filename.outputs.filename }}
 
       - name: Commit CHANGELOG.md
+        env:
+          FILENAME: ${{ steps.filename.outputs.filename }}
+          VERSION: ${{ needs.github-release.outputs.version }}
         run: |
-          git add ${{ steps.filename.outputs.filename }}
+          git add "$FILENAME"
           git -c user.name="Babel Bot" -c user.email="babel-bot@users.noreply.github.com" \
-            commit -m "Add ${{ needs.github-release.outputs.version }} to ${{ steps.filename.outputs.filename }} [skip ci]" --no-verify --quiet
+            commit -m "Add $VERSION to $FILENAME [skip ci]" --no-verify --quiet
 
       - name: Push to GitHub
-        run: |
-          git push "https://babel-bot:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:7.x --follow-tags
+        run: git push --follow-tags origin HEAD:refs/heads/7.x
 
       - name: Delete temporary branch from GitHub
         if: needs.git-version.result == 'success'
-        run: git push "https://babel-bot:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" :${{ needs.git-version.outputs.branch }}
+        env:
+          BRANCH: ${{ needs.git-version.outputs.branch }}
+        run: git push origin --delete "$BRANCH"
 
   types-docs-updates:
     name: Update Babel types docs
@@ -251,7 +257,7 @@ jobs:
       always() &&
       needs.github-push.result == 'success' &&
       needs.github-release.result == 'success' &&
-      needs.github-release.outputs.is-main
+      needs.github-release.outputs.is-main == 'true'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -274,13 +280,17 @@ jobs:
             echo "No babel-types docs changes."
             exit 0
           else
-            echo "hasChanges=true" >> $GITHUB_OUTPUT
+            echo "hasChanges=true" >> "$GITHUB_OUTPUT"
           fi
           git checkout -b update-types-docs-7.x
           git config user.name "Babel Bot"
           git config user.email "babel-bot@users.noreply.github.com"
           git commit -am "docs: update babel types"
-          git push --force "https://babel-bot:${{ secrets.BOT_TOKEN }}@github.com/babel/website.git" update-types-docs-7.x
+      - name: Push website changes
+        if: steps.prepare-website-changes.outputs.hasChanges == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: git -c 'credential.helper=!gh auth git-credential' push --force origin update-types-docs-7.x
       - name: Create Pull Request
         uses: babel/actions/create-pull-request@v2
         if: steps.prepare-website-changes.outputs.hasChanges == 'true'

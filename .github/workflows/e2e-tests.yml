@@ -21,6 +21,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Use Node.js latest
         uses: actions/setup-node@v6
@@ -57,16 +58,22 @@ jobs:
     steps:
       - name: Get yarn1 cache directory path
         id: yarn1-cache-dir-path
-        run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
+        run: |
+          dir=$(yarn cache dir)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Node.js latest
         uses: actions/setup-node@v6
         with:
           node-version: 26
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
-        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
+        run: |
+          dir=$(yarn config get cacheFolder)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Restore yarn1 cache
         uses: actions/cache/restore@v5
         id: yarn1-cache
@@ -82,9 +89,11 @@ jobs:
           key: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
           restore-keys: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-
       - name: Clean babel cache
+        env:
+          YARN1_CACHE_DIR: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
+          YARN_CACHE_DIR: ${{ steps.yarn-cache-dir-path.outputs.dir }}
         run: |
-          rm -rf ${{ steps.yarn1-cache-dir-path.outputs.dir }}/*babel*
-          rm -rf ${{ steps.yarn-cache-dir-path.outputs.dir }}/*babel*
+          rm -rf -- "${YARN1_CACHE_DIR:?}"/*babel* "${YARN_CACHE_DIR:?}"/*babel*
       - uses: actions/download-artifact@v8
         with:
           name: verdaccio-workspace
