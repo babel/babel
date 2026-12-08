@@ -58,7 +58,9 @@ jobs:
     steps:
       - name: Get yarn1 cache directory path
         id: yarn1-cache-dir-path
-        run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
+        run: |
+          dir=$(yarn cache dir)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Checkout code
         uses: actions/checkout@v6
         with:
@@ -69,7 +71,9 @@ jobs:
           node-version: 26
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
-        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
+        run: |
+          dir=$(yarn config get cacheFolder)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Restore yarn1 cache
         uses: actions/cache/restore@v5
         id: yarn1-cache
