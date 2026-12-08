@@ -5,8 +5,7 @@ import * as helpers from "@babel/helpers";
 import { transformFromAstSync, template, types as t } from "@babel/core";
 import { fileURLToPath } from "node:url";
 
-// @ts-expect-error Can not find typings for the built JS file
-import transformRuntime from "../lib/index.js";
+import transformRuntime from "@babel/plugin-transform-runtime";
 import corejs2Definitions from "./runtime-corejs2-definitions.ts";
 import corejs3Definitions from "./runtime-corejs3-definitions.ts";
 

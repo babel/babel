@@ -1,5 +1,4 @@
-// @ts-expect-error: Could not find type declarations for babel-types
-import { DEPRECATED_ALIASES, FLIPPED_ALIAS_KEYS } from "../../lib/index.js";
+import { DEPRECATED_ALIASES, FLIPPED_ALIAS_KEYS } from "@babel/types";
 
 export default function generateConstants() {
   let output = `/*
@@ -16,8 +15,8 @@ import { FLIPPED_ALIAS_KEYS } from "../../definitions/index.ts";\n\n`;
       output += `export const ${type.toUpperCase()}_TYPES = FLIPPED_ALIAS_KEYS["${type}"];\n`;
     });
 
-  Object.keys(DEPRECATED_ALIASES).forEach(type => {
-    const newType = `${DEPRECATED_ALIASES[type].toUpperCase()}_TYPES`;
+  Object.entries(DEPRECATED_ALIASES).forEach(([type, alias]) => {
+    const newType = `${alias.toUpperCase()}_TYPES`;
     output += `/**
 * @deprecated migrate to ${newType}.
 */

@@ -1,5 +1,4 @@
-// @ts-expect-error: Could not find type declarations for babel-types
-import * as _t from "../../lib/index.js";
+import * as t from "@babel/types";
 import {
   isNullable,
   hasDefault,
@@ -10,8 +9,6 @@ import stringifyValidator, {
 } from "../utils/stringifyValidator.ts";
 import type { FieldOptions, Validator } from "../../src/definitions/utils.ts";
 import { IS_BABEL_8 } from "$repo-utils";
-
-const t = _t as typeof import("@babel/types");
 
 const parentMaps = new Map([["File", new Set(["null"])]]);
 

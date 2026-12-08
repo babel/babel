@@ -6,8 +6,7 @@ import {
   PLACEHOLDERS,
   PLACEHOLDERS_FLIPPED_ALIAS,
   VISITOR_KEYS,
-  // @ts-expect-error: Could not find type declarations for babel-types
-} from "../../lib/index.js";
+} from "@babel/types";
 
 function buildCases(arr: string[]) {
   return arr.map(key => `case ${JSON.stringify(key)}:`).join("") + "break;";
@@ -25,7 +24,10 @@ function addIsHelper(
   }
 
   const placeholderTypes = [];
-  if (PLACEHOLDERS.includes(type) && Object.hasOwn(FLIPPED_ALIAS_KEYS, type)) {
+  if (
+    (PLACEHOLDERS as readonly string[]).includes(type) &&
+    Object.hasOwn(FLIPPED_ALIAS_KEYS, type)
+  ) {
     placeholderTypes.push(type);
   }
   if (Object.hasOwn(PLACEHOLDERS_FLIPPED_ALIAS, type)) {
@@ -124,8 +126,7 @@ type Options<Obj> = Partial<{
 ${addIsHelper(type, null, `deprecationWarning("is${type}", "is${newType}")`)}`;
   });
 
-  Object.keys(DEPRECATED_ALIASES).forEach(type => {
-    const newType = DEPRECATED_ALIASES[type];
+  Object.entries(DEPRECATED_ALIASES).forEach(([type, newType]) => {
     output += `/**
  * @deprecated Use \`is${newType}\`
  */
