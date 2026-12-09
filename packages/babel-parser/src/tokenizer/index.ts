@@ -209,24 +209,25 @@ export default abstract class Tokenizer extends CommentsParser {
   }
 
   /**
-   * Create a LookaheadState from current parser state
+   * Copy the tokenizer fields needed for lookahead into a new State.
    */
-  createLookaheadState(state: State): LookaheadState {
-    return {
-      pos: state.pos,
-      value: null,
-      type: state.type,
-      start: state.start,
-      end: state.end,
-      context: [this.curContext()],
-      inType: state.inType,
-      strict: state.strict,
-      startLoc: state.startLoc,
-      lastTokEndLoc: state.lastTokEndLoc,
-      curLine: state.curLine,
-      lineStart: state.lineStart,
-      curPosition: state.curPosition,
-    };
+  createLookaheadState(state: State): State {
+    const next = new State();
+    // Lookahead only uses the inType and strict flags from the current state.
+    next.flags = 0;
+    next.inType = state.inType;
+    next.strict = state.strict;
+    next.pos = state.pos;
+    next.type = state.type;
+    next.start = state.start;
+    next.end = state.end;
+    next.context[0] = this.curContext();
+    next.startLoc = state.startLoc;
+    next.lastTokEndLoc = state.lastTokEndLoc;
+    next.curLine = state.curLine;
+    next.lineStart = state.lineStart;
+    next.startIndex = state.startIndex;
+    return next;
   }
 
   /**
@@ -244,7 +245,6 @@ export default abstract class Tokenizer extends CommentsParser {
    */
   lookahead(): LookaheadState {
     const old = this.state;
-    // @ts-expect-error For performance we use a simplified tokenizer state structure
     this.state = this.createLookaheadState(old);
 
     this.isLookahead = true;
