@@ -683,7 +683,12 @@ async function buildBabel(
   const count = `${files.length} file${files.length === 1 ? "" : "s"}`;
   const results = await logGroup(
     `Compiling ${count}`,
-    `Compiled ${count}`,
+    (results: PromiseSettledResult<string>[]) => {
+      const failed = results.filter(r => r.status === "rejected").length;
+      return failed === 0
+        ? `Compiled ${count}`
+        : `Failed to compile ${failed} of ${count}`;
+    },
     async status => {
       const worker = await createWorker(useWorker, files.length);
       let done = 0;

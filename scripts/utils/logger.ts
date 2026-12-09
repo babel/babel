@@ -101,11 +101,12 @@ class StatusLine {
 /**
  * Runs `fn`, folding the logs it prints: into a collapsible group on GitHub
  * Actions, and on a terminal into a status line that `fn` updates through
- * `status` (it should then not log), replaced by `summary` when done.
+ * `status` (it should then not log), replaced by the summary of its result
+ * when done.
  */
 export async function logGroup<T>(
   title: string,
-  summary: string,
+  summary: (result: T) => string,
   fn: (status?: (msg: string) => void) => Promise<T>
 ): Promise<T> {
   if (process.env.GITHUB_ACTIONS) {
@@ -127,6 +128,6 @@ export async function logGroup<T>(
     statusLine.end();
   }
   const seconds = ((performance.now() - start) / 1000).toFixed(2);
-  log(`${summary} after ${styleText("magenta", `${seconds} s`)}`);
+  log(`${summary(result)} after ${styleText("magenta", `${seconds} s`)}`);
   return result;
 }
