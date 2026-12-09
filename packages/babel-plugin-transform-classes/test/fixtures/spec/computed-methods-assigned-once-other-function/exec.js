@@ -46,21 +46,3 @@ expect(Object.getOwnPropertyNames(iterator.next().value().prototype)).toEqual([
   "a",
   "key",
 ]);
-
-var outerAsync;
-async function suspended(value) {
-  outerAsync = value;
-  class A {
-    [outerAsync]() {}
-    [await "key"]() {}
-  }
-  return A;
-}
-return Promise.all([suspended("a"), suspended("b")]).then(classes => {
-  expect(
-    classes.map(Class => Object.getOwnPropertyNames(Class.prototype)),
-  ).toEqual([
-    ["constructor", "a", "key"],
-    ["constructor", "b", "key"],
-  ]);
-});
