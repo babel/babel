@@ -1356,6 +1356,7 @@ async function buildRollupDts(
       peerDependencies = {},
     } = pkgJSON;
     external = [
+      pkgJSON.name,
       ...Object.keys(dependencies),
       ...Object.keys(peerDependencies),
       // TODO: These should all be moved to dependencies
@@ -1400,14 +1401,9 @@ async function buildRollupDts(
     ).filter(Boolean),
     external,
     onwarn(warning) {
-      if (
-        warning.code === "UNUSED_EXTERNAL_IMPORT" &&
-        // @ts-expect-error warning.names are defined when code is UNUSED_EXTERNAL_IMPORT
-        warning.names.length === 1 &&
-        // @ts-expect-error warning.names are defined when code is UNUSED_EXTERNAL_IMPORT
-        warning.names[0] === "default"
-      ) {
-        // rollup-plugin-dts doesn't like default imports when they are just re-exported
+      if (warning.code === "UNUSED_EXTERNAL_IMPORT") {
+        // Type imports become unused when the declarations using them are
+        // tree-shaken, and rollup drops them from the output.
         return;
       }
       if (warning.code === "UNRESOLVED_IMPORT" && warning.exporter === "vm") {
