@@ -21,7 +21,12 @@ import rollupDependencyCondition from "./scripts/rollup-plugin-dependency-condit
 import babelPluginToggleBooleanFlag from "./scripts/babel-plugin-toggle-boolean-flag/plugin.ts";
 import * as cache from "./scripts/build-cache.ts";
 import formatCode from "./scripts/utils/formatCode.ts";
-import { log } from "./scripts/utils/logger.ts";
+import {
+  log,
+  logGroup,
+  pipeChildOutput,
+  pipedChildEnv,
+} from "./scripts/utils/logger.ts";
 
 import type { NodePath, PluginItem, types } from "@babel/core";
 
@@ -533,9 +538,12 @@ function runNodeScript(args: string[], cwd?: string, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const child = spawn(process.execPath, args, {
       cwd,
-      stdio: "inherit",
+      stdio: pipeChildOutput ? ["inherit", "pipe", "pipe"] : "inherit",
+      env: pipeChildOutput ? pipedChildEnv() : undefined,
       signal,
     });
+    child.stdout?.pipe(process.stdout);
+    child.stderr?.pipe(process.stderr);
     child.on("error", reject);
     child.on("close", (code, signal) => {
       if (code === 0) {
@@ -613,11 +621,7 @@ async function createWorker(useWorker: boolean, files: number): Promise<any> {
     enableWorkerThreads: true,
     numWorkers,
     exposedMethods: ["transform"],
-    forkOptions: {
-      env: process.stdout.hasColors?.()
-        ? { ...process.env, FORCE_COLOR: "1" }
-        : process.env,
-    },
+    forkOptions: { env: pipedChildEnv() },
   });
 
   worker.getStdout().pipe(process.stdout);
@@ -676,17 +680,29 @@ async function buildBabel(
     return;
   }
 
-  const worker = await createWorker(useWorker, files.length);
-  let results;
-  try {
-    results = await Promise.allSettled(
-      files.map(({ file, dest }): Promise<string> =>
-        worker.transform(file, dest)
-      )
-    );
-  } finally {
-    worker.end?.();
-  }
+  const count = `${files.length} file${files.length === 1 ? "" : "s"}`;
+  const results = await logGroup(
+    `Compiling ${count}`,
+    `Compiled ${count}`,
+    async status => {
+      const worker = await createWorker(useWorker, files.length);
+      let done = 0;
+      try {
+        return await Promise.allSettled(
+          files.map(async ({ file, dest }): Promise<string> => {
+            try {
+              return await worker.transform(file, dest, !!status);
+            } finally {
+              status?.(`${++done}/${files.length} '${file}'`);
+            }
+          })
+        );
+      } finally {
+        // Wait for the workers to exit, so that their logs are in the group
+        await worker.end?.();
+      }
+    }
+  );
 
   // If a file, or anything else that its output depends on, changed while it
   // was compiled, its key changed too: the output must not be cached.
