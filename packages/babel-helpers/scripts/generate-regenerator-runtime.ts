@@ -23,7 +23,7 @@ const HEADER = `/* @minVersion ${MIN_VERSION} */
 /*
  * This file is auto-generated! Do not modify it directly.
  * To re-generate, update the regenerator-runtime dependency of
- * @babel/helpers and run 'yarn gulp generate-runtime-helpers'.
+ * @babel/helpers and run 'make gulp generate-runtime-helpers'.
  */
 
 /* eslint-disable */
