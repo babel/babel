@@ -1,4 +1,4 @@
-export const A = {
+export var A = {
   x: 1
 };
 Object.assign(A, {
