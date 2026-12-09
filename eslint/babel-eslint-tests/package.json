@@ -16,7 +16,7 @@
     "dedent": "catalog:dev",
     "eslint": "catalog:babel-eslint",
     "eslint-plugin-import": "catalog:babel-eslint",
-    "globals": "catalog:globals-dev-15",
+    "globals": "catalog:dev",
     "npm-babel-parser": "npm:@babel/parser@^7.14.0"
   },
   "type": "module"

@@ -23,7 +23,7 @@
     "@babel/types": "workspace:^",
     "@jridgewell/gen-mapping": "catalog:",
     "@jridgewell/trace-mapping": "catalog:",
-    "@types/jsesc": "^2.5.0",
+    "@types/jsesc": "^3.0.3",
     "jsesc": "^3.0.2"
   },
   "devDependencies": {

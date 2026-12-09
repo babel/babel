@@ -1,1 +1,1 @@
-error: too many arguments. Expected 0 arguments but got 2.
+error: too many arguments. Expected 0 arguments but got 2: output-type, global.
