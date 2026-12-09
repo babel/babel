@@ -973,5 +973,12 @@
   "XRWebGLDepthInformation",
   "XRWebGLLayer",
   "XRWebGLSubImage",
-  "XSLTProcessor"
+  "XSLTProcessor",
+  "AudioWorkletGlobalScope",
+  "AudioWorkletProcessor",
+  "PaintWorkletGlobalScope",
+  "WorkletGlobalScope",
+  "WorkletPerformance",
+  "PaintRenderingContext2D",
+  "PaintSize"
 ]
