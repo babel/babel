@@ -164,7 +164,7 @@ export function isSyntacticallyString(expr: t.Expression): boolean {
  *     Z = X | Y,
  *   }
  */
-type PreviousEnumMembers = Map<string, number | string>;
+export type PreviousEnumMembers = Map<string, number | string>;
 
 type EnumSelfReferenceVisitorState = {
   seen: PreviousEnumMembers;
@@ -215,10 +215,16 @@ const enumSelfReferenceVisitor = {
   ReferencedIdentifier,
 };
 
-export function translateEnumValues(path: NodePath<t.TSEnumDeclaration>, t: t) {
+export function translateEnumValues(
+  path: NodePath<t.TSEnumDeclaration>,
+  t: t,
+  prevMembers?: PreviousEnumMembers,
+) {
   const mergedBinding = getMergedBinding(path);
   const seen: PreviousEnumMembers =
-    (mergedBinding && ENUMS.get(mergedBinding.identifier)) ?? new Map();
+    prevMembers ??
+    (mergedBinding && ENUMS.get(mergedBinding.identifier)) ??
+    new Map();
 
   // Start at -1 so the first enum member is its increment, 0.
   let constValue: number | string | undefined = -1;
