@@ -1,8 +1,8 @@
-import commonjs from "@rollup/plugin-commonjs";
-import nodeResolve from "@rollup/plugin-node-resolve";
-import path from "path";
+const commonjs = require("@rollup/plugin-commonjs");
+const { nodeResolve } = require("@rollup/plugin-node-resolve");
+const path = require("node:path");
 
-export default {
+module.exports = {
   input: path.resolve(__dirname, "../src/main-esm.mjs"),
   plugins: [commonjs(), nodeResolve()],
 
