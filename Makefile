@@ -11,7 +11,7 @@ COMMA_SEPARATED_SOURCES = $(subst $(SPACE),$(COMMA),$(SOURCES))
 
 YARN := yarn
 NODE := $(YARN) node
-MAKEJS := node Makefile.js
+MAKEJS := node Makefile.ts
 
 # `make gulp <task>...` runs the build tasks defined in Gulpfile.ts: the goals
 # after `gulp` are task names, not the targets below.
@@ -27,9 +27,6 @@ $(GULP_TASKS):
 else
 
 .PHONY: build build-dist watch lint fix clean test-clean test-only test test-ci publish bootstrap
-
-Makefile.js: Makefile.source.ts yarn.lock .yarn/install-state.gz
-	$(NODE) ./scripts/pack-script.ts
 
 build:
 	$(MAKEJS) build

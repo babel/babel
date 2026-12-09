@@ -1,5 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import shell from "shelljs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 console.log("Cloning LICENSE to babel packages");
@@ -8,18 +7,19 @@ const LICENSE = readFileSync("LICENSE", "utf8");
 
 console.log(LICENSE);
 
-shell.ls("-d", "./packages/*/").forEach(dir => {
-  if (
-    !/.*packages\/babel-(?:helpers|parser|plugin-transform-regenerator)\/?$/.exec(
-      dir
-    )
-  ) {
-    writeFileSync(path.join(dir, "LICENSE"), LICENSE);
-  }
-});
+const EXCLUDED: Record<string, string[]> = {
+  packages: [
+    "babel-helpers",
+    "babel-parser",
+    "babel-plugin-transform-regenerator",
+  ],
+  eslint: ["babel-eslint-plugin"],
+};
 
-shell.ls("-d", "./eslint/*/").forEach(dir => {
-  if (!/.*eslint\/babel-eslint-plugin\/?$/.exec(dir)) {
-    writeFileSync(path.join(dir, "LICENSE"), LICENSE);
+for (const [root, excluded] of Object.entries(EXCLUDED)) {
+  for (const dir of readdirSync(root, { withFileTypes: true })) {
+    if (dir.isDirectory() && !excluded.includes(dir.name)) {
+      writeFileSync(path.join(root, dir.name, "LICENSE"), LICENSE);
+    }
   }
-});
+}
