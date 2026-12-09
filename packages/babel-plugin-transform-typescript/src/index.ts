@@ -603,7 +603,7 @@ export default declare((api, opts: Options) => {
       },
 
       TSEnumDeclaration(path) {
-        if (optimizeConstEnums && path.node.const) {
+        if (optimizeConstEnums && path.node.const && !path.node.declare) {
           transpileConstEnum(path as NodePathConstEnum, t);
         } else {
           transpileEnum(path, t);
