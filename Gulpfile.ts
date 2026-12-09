@@ -613,6 +613,11 @@ async function createWorker(useWorker: boolean, files: number): Promise<any> {
     enableWorkerThreads: true,
     numWorkers,
     exposedMethods: ["transform"],
+    forkOptions: {
+      env: process.stdout.hasColors?.()
+        ? { ...process.env, FORCE_COLOR: "1" }
+        : process.env,
+    },
   });
 
   worker.getStdout().pipe(process.stdout);
