@@ -492,6 +492,26 @@ export default abstract class ExpressionParser extends LValParser {
     leftStartLoc: Position,
     minPrec: number,
   ): N.Expression {
+    if (this.isPrivateName(left)) {
+      // https://tc39.es/ecma262/#prod-RelationalExpression
+      // RelationalExpression [In, Yield, Await]
+      //   [+In] PrivateIdentifier in ShiftExpression[?Yield, ?Await]
+
+      const value = this.getPrivateNameSV(left);
+      const op = this.state.type;
+      if (
+        minPrec >= tokenOperatorPrecedence(tt._in) ||
+        op !== tt._in ||
+        !this.isBinaryOperator(op)
+      ) {
+        this.raise(Errors.PrivateInExpectedIn, leftStartLoc, {
+          identifierName: value,
+        });
+      }
+
+      this.classScope.usePrivateName(value, leftStartLoc);
+    }
+
     for (;;) {
       const suffixed = this.parseExprOpSuffix(left, leftStartLoc, minPrec);
       if (suffixed) {
@@ -500,30 +520,8 @@ export default abstract class ExpressionParser extends LValParser {
       }
 
       const op = this.state.type;
-      const isOperator = this.isBinaryOperator(op);
-
-      if (this.isPrivateName(left)) {
-        // https://tc39.es/ecma262/#prod-RelationalExpression
-        // RelationalExpression [In, Yield, Await]
-        //   [+In] PrivateIdentifier in ShiftExpression[?Yield, ?Await]
-
-        const value = this.getPrivateNameSV(left);
-
-        if (
-          minPrec >= tokenOperatorPrecedence(tt._in) ||
-          op !== tt._in ||
-          !isOperator
-        ) {
-          this.raise(Errors.PrivateInExpectedIn, leftStartLoc, {
-            identifierName: value,
-          });
-        }
-
-        this.classScope.usePrivateName(value, leftStartLoc);
-      }
-
-      // PrivateName is followed by `in` and handled by the previous if statement
-      if (!isOperator) return left as N.Expression;
+      // PrivateName has been handled above.
+      if (!this.isBinaryOperator(op)) return left as N.Expression;
 
       let prec = tokenOperatorPrecedence(op);
       if (prec > minPrec) {
