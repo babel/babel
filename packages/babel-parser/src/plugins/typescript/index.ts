@@ -4,6 +4,7 @@ import type State from "../../tokenizer/state.ts";
 import {
   tokenIsAssignment,
   tokenIsIdentifier,
+  tokenIsLiteralPropertyName,
   tokenIsTSDeclarationStart,
   tokenIsTSTypeOperator,
   tokenOperatorPrecedence,
@@ -35,6 +36,7 @@ import type { ClassWithMixin, IJSXParserMixin } from "../jsx/index.ts";
 import { ParseBindingListFlags } from "../../parser/lval.ts";
 import { OptionFlags } from "../../options.ts";
 import { isIdentifierChar, isIdentifierStart } from "../../util/identifier.ts";
+import { hasNewLine } from "../../util/whitespace.ts";
 
 const keywordAndTSRelationalOperator = /in(?:stanceof)?|as|satisfies/y;
 
@@ -299,6 +301,17 @@ function tsIsVarianceAnnotations(
   return modifier === "in" || modifier === "out";
 }
 
+function tsTokenCanFollowModifier(type: TokenType): boolean {
+  return (
+    type === tt.bracketL ||
+    type === tt.braceL ||
+    type === tt.star ||
+    type === tt.ellipsis ||
+    type === tt.privateName ||
+    tokenIsLiteralPropertyName(type)
+  );
+}
+
 function tsIsEntityName(
   node: N.Expression | N.Super | N.Import,
 ): node is N.MemberExpression | N.Identifier | N.TSInstantiationExpression {
@@ -503,36 +516,6 @@ export default function typescript(
       return tokenIsIdentifier(this.state.type);
     }
 
-    tsTokenCanFollowModifier() {
-      return (
-        this.match(tt.bracketL) ||
-        this.match(tt.braceL) ||
-        this.match(tt.star) ||
-        this.match(tt.ellipsis) ||
-        this.match(tt.privateName) ||
-        this.isLiteralPropertyName()
-      );
-    }
-
-    tsNextTokenOnSameLineAndCanFollowModifier() {
-      this.next();
-      if (this.hasPrecedingLineBreak()) {
-        return false;
-      }
-      return this.tsTokenCanFollowModifier();
-    }
-
-    tsNextTokenCanFollowModifier() {
-      // Note: TypeScript's implementation is much more complicated because
-      // more things are considered modifiers there.
-      // This implementation only handles modifiers not handled by @babel/parser itself. And "static".
-      if (this.match(tt._static)) {
-        this.next();
-        return this.tsTokenCanFollowModifier();
-      }
-      return this.tsNextTokenOnSameLineAndCanFollowModifier();
-    }
-
     /** Parses a modifier matching one the given modifier names. */
     tsParseModifier<T extends TsModifier>(
       modifiers: Map<T, boolean>,
@@ -544,36 +527,40 @@ export default function typescript(
         this.state.type !== tt._in &&
         this.state.type !== tt._const
       ) {
-        return undefined;
+        return;
       }
 
       const modifier = this.state.value;
       if (modifiers.has(modifier)) {
         if (hasSeenStaticModifier && this.match(tt._static)) {
-          return undefined;
+          return;
         }
         if (stopOnStartOfClassStaticBlock && this.tsIsStartOfStaticBlocks()) {
-          return undefined;
+          return;
         }
-        // An escaped `in` / `const` may still be an IdentifierName (e.g. a
-        // class member named `in`), so `next()` must not report the escape
-        // before we know that it is a modifier.
+        const next = this.lookahead();
+        if (
+          !tsTokenCanFollowModifier(next.type) ||
+          (!this.match(tt._static) &&
+            hasNewLine(this.input, this.state.end, next.start))
+        ) {
+          return;
+        }
+
+        // Report lexer errors in the following token before the escaped modifier.
         const escapedKeywordLoc =
           this.state.containsEsc && !tokenIsIdentifier(this.state.type)
             ? this.state.startLoc
             : null;
         if (escapedKeywordLoc) this.state.containsEsc = false;
-        if (this.tsTryParse(this.tsNextTokenCanFollowModifier)) {
-          if (escapedKeywordLoc) {
-            this.raise(Errors.InvalidEscapedReservedWord, escapedKeywordLoc, {
-              reservedWord: modifier,
-            });
-          }
-          return modifier;
+        this.next();
+        if (escapedKeywordLoc) {
+          this.raise(Errors.InvalidEscapedReservedWord, escapedKeywordLoc, {
+            reservedWord: modifier,
+          });
         }
-        if (escapedKeywordLoc) this.state.containsEsc = true;
+        return modifier;
       }
-      return undefined;
     }
 
     /** Parses a list of modifiers, in any order.
@@ -1047,9 +1034,9 @@ export default function typescript(
     }
 
     tsIsUnambiguouslyIndexSignature() {
-      this.next(); // Skip '{'
+      this.nextToken(); // Skip '['
       if (tokenIsIdentifier(this.state.type)) {
-        this.next();
+        this.nextToken();
         return this.match(tt.colon);
       }
       return false;
@@ -1060,7 +1047,7 @@ export default function typescript(
     ): N.TSIndexSignature | undefined {
       if (!(
         this.match(tt.bracketL) &&
-        this.tsLookAhead(this.tsIsUnambiguouslyIndexSignature)
+        this.tsTokenLookAhead(this.tsIsUnambiguouslyIndexSignature)
       )) {
         return;
       }
@@ -1188,7 +1175,7 @@ export default function typescript(
         !node.computed &&
         node.key.type === "Identifier" &&
         (node.key.name === "get" || node.key.name === "set") &&
-        this.tsTokenCanFollowModifier()
+        tsTokenCanFollowModifier(this.state.type)
       ) {
         node.kind = node.key.name;
         super.parsePropertyName(node);
@@ -1214,21 +1201,22 @@ export default function typescript(
     }
 
     tsIsStartOfMappedType(): boolean {
-      this.next();
-      if (this.eat(tt.plusMin)) {
+      this.nextToken(); // Skip '{'
+      if (this.match(tt.plusMin)) {
+        this.nextToken();
         return this.isContextual(tt._readonly);
       }
       if (this.isContextual(tt._readonly)) {
-        this.next();
+        this.nextToken();
       }
       if (!this.match(tt.bracketL)) {
         return false;
       }
-      this.next();
+      this.nextToken();
       if (!this.tsIsIdentifier()) {
         return false;
       }
-      this.next();
+      this.nextToken();
       return this.match(tt._in);
     }
 
@@ -1505,10 +1493,21 @@ export default function typescript(
           return this.tsParseTypeQuery();
         case tt._import:
           return this.tsParseImportType();
-        case tt.braceL:
-          return this.tsLookAhead(this.tsIsStartOfMappedType)
-            ? this.tsParseMappedType()
-            : this.tsParseTypeLiteral();
+        case tt.braceL: {
+          const next = this.nextTokenStart();
+          const ch = this.input.charCodeAt(next);
+          if (
+            (ch === charCodes.leftSquareBracket ||
+              ch === charCodes.plusSign ||
+              ch === charCodes.dash ||
+              (ch === charCodes.lowercaseR &&
+                this.isUnparsedContextual(next, "readonly"))) &&
+            this.tsTokenLookAhead(this.tsIsStartOfMappedType)
+          ) {
+            return this.tsParseMappedType();
+          }
+          return this.tsParseTypeLiteral();
+        }
         case tt.bracketL:
           return this.tsParseTupleType();
         case tt.parenL:
@@ -1606,25 +1605,24 @@ export default function typescript(
       this.expectContextual(tt._infer);
       const typeParameter = this.startNode<N.TSTypeParameter>();
       typeParameter.name = this.tsParseTypeParameterName();
-      typeParameter.constraint = this.tsTryParse(
-        this.tsParseConstraintForInferType,
-      );
+      typeParameter.constraint = this.match(tt._extends)
+        ? this.tsTryParse(this.tsParseConstraintForInferType)
+        : undefined;
       node.typeParameter = this.finishNode(typeParameter, "TSTypeParameter");
       return this.finishNode(node, "TSInferType");
     }
 
     tsParseConstraintForInferType() {
-      if (this.eat(tt._extends)) {
-        const constraint = this.tsInConditionalTypesContext(
-          this.tsParseType,
-          /* disallow */ true,
-        );
-        if (
-          this.state.inDisallowConditionalTypesContext ||
-          !this.match(tt.question)
-        ) {
-          return constraint;
-        }
+      this.next(); // extends
+      const constraint = this.tsInConditionalTypesContext(
+        this.tsParseType,
+        /* disallow */ true,
+      );
+      if (
+        this.state.inDisallowConditionalTypesContext ||
+        !this.match(tt.question)
+      ) {
+        return constraint;
       }
     }
 
@@ -1678,10 +1676,22 @@ export default function typescript(
       if (this.match(tt.lt)) {
         return true;
       }
-      return (
-        this.match(tt.parenL) &&
-        this.tsLookAhead(this.tsIsUnambiguouslyStartOfFunctionType)
-      );
+      if (!this.match(tt.parenL)) return false;
+      const ch = this.lookaheadCharCode();
+      if (ch === charCodes.rightParenthesis) return true;
+      // Keep non-ASCII code units on the token path, including surrogate pairs.
+      if (
+        ch < 0x80 &&
+        !isIdentifierStart(ch) &&
+        ch !== charCodes.backslash &&
+        ch !== charCodes.dot &&
+        ch !== charCodes.leftCurlyBrace &&
+        ch !== charCodes.leftSquareBracket &&
+        ch !== charCodes.percentSign // %%placeholder%%
+      ) {
+        return false;
+      }
+      return this.tsLookAhead(this.tsIsUnambiguouslyStartOfFunctionType);
     }
 
     tsSkipParameterStart(): boolean {
@@ -1780,9 +1790,18 @@ export default function typescript(
           return this.finishNode(t, "TSTypeAnnotation");
         }
 
-        const typePredicateVariable =
+        let typePredicateVariable: N.Identifier | undefined;
+        if (this.match(tt.placeholder)) {
+          // A %%name%% placeholder spans multiple tokens.
+          typePredicateVariable = this.tsTryParse(
+            this.tsParseTypePredicatePrefix,
+          );
+        } else if (
           this.tsIsIdentifier() &&
-          this.tsTryParse(this.tsParseTypePredicatePrefix);
+          this.isUnparsedContextual(this.nextTokenInLineStart(), "is")
+        ) {
+          typePredicateVariable = this.tsParseTypePredicatePrefix();
+        }
 
         if (!typePredicateVariable) {
           if (!asserts) {
@@ -2284,6 +2303,20 @@ export default function typescript(
     }
 
     // Utilities
+
+    // Use `nextToken()` in the callback because `next()` has side effects.
+    tsTokenLookAhead<T>(f: (this: this) => T): T {
+      const state = this.state;
+      const wasLookahead = this.isLookahead;
+      this.state = this.createLookaheadState(state);
+      this.isLookahead = true;
+      try {
+        return f.call(this);
+      } finally {
+        this.isLookahead = wasLookahead;
+        this.state = state;
+      }
+    }
 
     tsLookAhead<T>(f: (this: this) => T): T {
       const state = this.state.clone();
