@@ -61,6 +61,31 @@ type PropertyInfo = {
   static: t.ObjectExpression[] | null;
 };
 
+/**
+ * Whether the key is a variable assigned once, before the key is evaluated
+ * and in the same function as the class, so that its value cannot change
+ * while the class is defined.
+ */
+function isAssignedOnceBefore(keyPath: NodePath, path: NodePath<t.Class>) {
+  if (!keyPath.isIdentifier()) return false;
+  const binding = path.scope.getBinding(keyPath.node.name);
+  if (
+    (binding?.kind !== "var" && binding?.kind !== "let") ||
+    !binding.path.isVariableDeclarator() ||
+    binding.path.node.init ||
+    binding.constantViolations.length !== 1
+  ) {
+    return false;
+  }
+  const [assignment] = binding.constantViolations;
+  const functionParent = path.scope.getFunctionParent();
+  return (
+    binding.scope.getFunctionParent() === functionParent &&
+    assignment.scope.getFunctionParent() === functionParent &&
+    assignment._guessExecutionStatusRelativeTo(keyPath) === "before"
+  );
+}
+
 export default function transformClass(
   path: NodePath<t.Class>,
   file: File,
@@ -707,12 +732,13 @@ export default function transformClass(
   }
 
   function extractDynamicKeys() {
-    const node = path.node;
     const { dynamicKeys } = classState;
 
-    for (const elem of node.body.body) {
-      if (!t.isClassMethod(elem) || !elem.computed) continue;
+    for (const elemPath of path.get("body.body")) {
+      if (!elemPath.isClassMethod({ computed: true })) continue;
+      const elem = elemPath.node;
       if (scope.isPure(elem.key, /* constants only*/ true)) continue;
+      if (isAssignedOnceBefore(elemPath.get("key"), path)) continue;
 
       const id = scope.generateUidIdentifierBasedOnNode(elem.key);
       dynamicKeys.set(id.name, elem.key);
