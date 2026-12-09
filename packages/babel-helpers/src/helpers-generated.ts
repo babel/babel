@@ -1479,10 +1479,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 555, gzip size: 304
+  // size: 470, gzip size: 281
   toPrimitive: helper(
     "7.1.5",
-    'function toPrimitive(i,t){function isPrimitive(i){return"object"!=typeof i&&"function"!=typeof i||!i}if(isPrimitive(i))return i;var r,e,o=function(){}.call;if("undefined"!=typeof Symbol&&null!=(r=i[Symbol.toPrimitive])){if(isPrimitive(e=o.call(r,i,t||"default")))return e;throw new TypeError("@@toPrimitive must return a primitive value.")}for(var n="string"===t?["toString","valueOf"]:["valueOf","toString"],f=0;f<2;f++)if("function"==typeof(r=i[n[f]])&&isPrimitive(e=o.call(r,i)))return e;throw new TypeError("Cannot convert object to primitive value")}',
+    'function toPrimitive(t,r){function e(t){return"object"!=typeof t&&"function"!=typeof t||!t}if(e(t))return t;var i,o,n=e.call;if("undefined"!=typeof Symbol&&null!=(i=t[Symbol.toPrimitive])){if(e(o=n.call(i,t,r||"default")))return o;throw new TypeError("@@toPrimitive must return a primitive value.")}for(var f=2;f--;)if("function"==typeof(i="string"===r==!f?t.valueOf:t.toString)&&e(o=n.call(i,t)))return o;throw new TypeError("Cannot convert object to primitive value")}',
     {
       globals: ["Symbol", "TypeError"],
       locals: { toPrimitive: ["body.0.id"] },

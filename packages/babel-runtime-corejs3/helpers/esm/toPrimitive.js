@@ -1,19 +1,19 @@
 import _typeof from "./typeof.js";
 import _Symbol from "core-js-pure/features/symbol/index.js";
 import _Symbol$toPrimitive from "core-js-pure/features/symbol/to-primitive.js";
-function toPrimitive(i, t) {
-  function isPrimitive(i) {
-    return "object" != _typeof(i) && "function" != typeof i || !i;
+function toPrimitive(t, r) {
+  function e(t) {
+    return "object" != _typeof(t) && "function" != typeof t || !t;
   }
-  if (isPrimitive(i)) return i;
-  var r,
-    e,
-    o = function () {}.call;
-  if ("undefined" != typeof _Symbol && null != (r = i[_Symbol$toPrimitive])) {
-    if (isPrimitive(e = o.call(r, i, t || "default"))) return e;
+  if (e(t)) return t;
+  var i,
+    o,
+    n = e.call;
+  if ("undefined" != typeof _Symbol && null != (i = t[_Symbol$toPrimitive])) {
+    if (e(o = n.call(i, t, r || "default"))) return o;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
-  for (var n = "string" === t ? ["toString", "valueOf"] : ["valueOf", "toString"], f = 0; f < 2; f++) if ("function" == typeof (r = i[n[f]]) && isPrimitive(e = o.call(r, i))) return e;
+  for (var f = 2; f--;) if ("function" == typeof (i = "string" === r == !f ? t.valueOf : t.toString) && e(o = n.call(i, t))) return o;
   throw new TypeError("Cannot convert object to primitive value");
 }
 export { toPrimitive as default };
