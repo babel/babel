@@ -520,7 +520,7 @@ export default abstract class ExpressionParser extends LValParser {
       }
 
       const op = this.state.type;
-      // A valid PrivateName is followed by `in`.
+      // PrivateName has been handled above.
       if (!this.isBinaryOperator(op)) return left as N.Expression;
 
       let prec = tokenOperatorPrecedence(op);
