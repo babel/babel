@@ -1,6 +1,8 @@
-import type { NodePath, types as t } from "@babel/core";
+import type { NodePath, Scope, types as t } from "@babel/core";
 
-import { translateEnumValues } from "./enum.ts";
+import { translateEnumValues, type PreviousEnumMembers } from "./enum.ts";
+
+const CONST_ENUMS = new WeakMap<Scope, Map<string, PreviousEnumMembers>>();
 
 export const EXPORTED_CONST_ENUMS_IN_NAMESPACE =
   new WeakSet<t.TSEnumDeclaration>();
@@ -29,7 +31,14 @@ export default function transpileConstEnum(
     );
   }
 
-  const { enumValues: entries } = translateEnumValues(path, t);
+  let scopeEnums = CONST_ENUMS.get(path.scope);
+  if (!scopeEnums) CONST_ENUMS.set(path.scope, (scopeEnums = new Map()));
+  const { enumValues: entries, data } = translateEnumValues(
+    path,
+    t,
+    scopeEnums.get(name),
+  );
+  scopeEnums.set(name, data);
 
   if (isExported || EXPORTED_CONST_ENUMS_IN_NAMESPACE.has(path.node)) {
     const obj = t.objectExpression(
