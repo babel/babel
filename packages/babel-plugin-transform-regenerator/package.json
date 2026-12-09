@@ -33,7 +33,7 @@
     "@babel/plugin-transform-parameters": "workspace:^",
     "@babel/plugin-transform-runtime": "workspace:^",
     "babel-plugin-polyfill-regenerator": "^1.0.0",
-    "recast": "^0.23.3",
+    "recast": "^0.24.4",
     "regenerator-runtime": "catalog:dev",
     "terser": "catalog:dev"
   },

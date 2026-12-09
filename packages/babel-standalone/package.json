@@ -114,7 +114,7 @@
     "@babel/traverse": "workspace:^",
     "@babel/types": "workspace:^",
     "acorn": "^8.11.3",
-    "jsdom": "^22.1.0"
+    "jsdom": "^31.0.1"
   },
   "keywords": [
     "babel",

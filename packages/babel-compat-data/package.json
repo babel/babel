@@ -28,7 +28,7 @@
     "compat-data"
   ],
   "devDependencies": {
-    "@mdn/browser-compat-data": "^6.0.8",
+    "@mdn/browser-compat-data": "^8.1.12",
     "core-js-compat": "catalog:",
     "electron-to-chromium": "^1.5.278"
   },
