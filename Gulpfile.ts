@@ -422,8 +422,34 @@ async function generateHelpers(
   const output = path.posix.join(dest, filename);
   const result = await formatCode(await generateCode(filename), output);
   cache.writeIfChanged(output, result);
-  log(`${styleText("green", "✔")} Generated ${message}`);
-  return output;
+  return { output, message };
+}
+
+/**
+ * Runs the generators of `title` in parallel, folding their logs into a group
+ */
+function generateFiles(
+  title: string,
+  generators: (() => Promise<{ output: string; message: string }>)[]
+) {
+  return logGroup(
+    `Generating ${title}`,
+    () => `Generated ${title}`,
+    status => {
+      let done = 0;
+      return Promise.all(
+        generators.map(async generate => {
+          const { output, message } = await generate();
+          if (status) {
+            status(`${++done}/${generators.length} ${message}`);
+          } else {
+            log(`${styleText("green", "✔")} Generated ${message}`);
+          }
+          return output;
+        })
+      );
+    }
+  );
 }
 
 /**
@@ -1638,49 +1664,44 @@ const standaloneBundle: PackageInfo[] = [
 ];
 
 task("generate-helper-globals-data", () =>
-  cachedGenerate("helper-globals-data", () => {
-    log("Generating @babel/helper-globals data");
-
-    return Promise.all([
-      generateHelperGlobalsData("browser-upper.json"),
-      generateHelperGlobalsData("builtin-lower.json"),
-      generateHelperGlobalsData("builtin-upper.json"),
-    ]);
-  })
+  cachedGenerate("helper-globals-data", () =>
+    generateFiles("@babel/helper-globals data", [
+      () => generateHelperGlobalsData("browser-upper.json"),
+      () => generateHelperGlobalsData("builtin-lower.json"),
+      () => generateHelperGlobalsData("builtin-upper.json"),
+    ])
+  )
 );
 
 task("generate-type-helpers", () =>
-  cachedGenerate("type-helpers", () => {
-    log("Generating @babel/types and @babel/traverse dynamic functions");
-
-    return Promise.all([
-      generateTypeHelpers("asserts"),
-      generateTypeHelpers("builders", "lowercase.ts"),
-      generateTypeHelpers("builders", "uppercase.ts"),
-      generateTypeHelpers("builders"),
-      generateTypeHelpers("constants"),
-      generateTypeHelpers("validators"),
-      generateTypeHelpers("ast-types"),
-      generateTraverseHelpers("asserts", "path"),
-      generateTraverseHelpers("validators", "path"),
-      generateTraverseHelpers("visitor-types"),
-    ]);
-  })
+  cachedGenerate("type-helpers", () =>
+    generateFiles("@babel/types and @babel/traverse dynamic functions", [
+      () => generateTypeHelpers("asserts"),
+      () => generateTypeHelpers("builders", "lowercase.ts"),
+      () => generateTypeHelpers("builders", "uppercase.ts"),
+      () => generateTypeHelpers("builders"),
+      () => generateTypeHelpers("constants"),
+      () => generateTypeHelpers("validators"),
+      () => generateTypeHelpers("ast-types"),
+      () => generateTraverseHelpers("asserts", "path"),
+      () => generateTraverseHelpers("validators", "path"),
+      () => generateTraverseHelpers("visitor-types"),
+    ])
+  )
 );
 
 task("generate-runtime-helpers", () =>
-  cachedGenerate("runtime-helpers", async () => {
-    log("Generating @babel/helpers runtime helpers");
-
-    return [
-      await generateHelpers(
-        `./packages/babel-helpers/scripts/generate-helpers.ts`,
-        `./packages/babel-helpers/src/`,
-        "helpers-generated.ts",
-        "@babel/helpers"
-      ),
-    ];
-  })
+  cachedGenerate("runtime-helpers", () =>
+    generateFiles("@babel/helpers runtime helpers", [
+      () =>
+        generateHelpers(
+          `./packages/babel-helpers/scripts/generate-helpers.ts`,
+          `./packages/babel-helpers/src/`,
+          "helpers-generated.ts",
+          "@babel/helpers"
+        ),
+    ])
+  )
 );
 
 task("generate-standalone", () =>
