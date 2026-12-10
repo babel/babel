@@ -1,7 +1,5 @@
 import { execFile } from "node:child_process";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
+import path from "node:path";
 
 // jest-light-runner does not enforce a test timeout, so a child process that
 // never exits would hang the whole test run. This happens occasionally on
@@ -12,7 +10,10 @@ async function run(name, ...flags) {
   return new Promise((res, rej) => {
     execFile(
       process.execPath,
-      [...flags, require.resolve(`./fixtures/esm-cjs-integration/${name}`)],
+      [
+        ...flags,
+        path.join(import.meta.dirname, "fixtures/esm-cjs-integration", name),
+      ],
       { env: process.env, timeout: TIMEOUT },
       (error, stdout, stderr) => {
         if (error?.killed) {

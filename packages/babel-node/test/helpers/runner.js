@@ -1,12 +1,10 @@
-import { createRequire } from "node:module";
 import path from "node:path";
 import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   buildProcessTests,
   buildParallelProcessTests,
 } from "@babel/helper-transform-fixture-test-runner";
-
-const require = createRequire(import.meta.url);
 
 const binLoc = path.join(import.meta.dirname, "../../bin/babel-node.js");
 
@@ -22,8 +20,11 @@ export const runParallel = buildParallelProcessTests(
           path.join(tmpDir, ".babelrc"),
           JSON.stringify({
             presets: [
-              require.resolve("@babel/preset-env"),
-              [require.resolve("@babel/preset-react"), { runtime: "classic" }],
+              fileURLToPath(import.meta.resolve("@babel/preset-env")),
+              [
+                fileURLToPath(import.meta.resolve("@babel/preset-react")),
+                { runtime: "classic" },
+              ],
             ],
           }),
         );

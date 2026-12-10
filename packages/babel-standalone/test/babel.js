@@ -1,11 +1,8 @@
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-
 // Basic smoke tests for @babel/standalone
 describe("@babel/standalone", () => {
   let Babel;
-  beforeAll(() => {
-    Babel = require("../babel.js");
+  beforeAll(async () => {
+    ({ default: Babel } = await import("../babel.js"));
   });
 
   describe("export packages", () => {

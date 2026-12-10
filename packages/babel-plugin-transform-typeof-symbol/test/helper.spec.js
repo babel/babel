@@ -1,10 +1,8 @@
 import * as babel from "@babel/core";
 import fs from "node:fs";
-import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 import transformTypeofSymbol from "../lib/index.js";
-
-const require = createRequire(import.meta.url);
 
 const readFile = path =>
   new Promise((resolve, reject) =>
@@ -24,7 +22,9 @@ describe("@babel/plugin-transform-typeof-symbol", () => {
   `(
     "shouldn't transpile the $type $runtime helper",
     async ({ type, runtime }) => {
-      let path = require.resolve(`${runtime}/helpers/typeof`);
+      let path = fileURLToPath(
+        import.meta.resolve(`${runtime}/helpers/typeof`),
+      );
       if (runtime === "esm") path = path.replace(".js", ".mjs");
       const src = await readFile(path);
 

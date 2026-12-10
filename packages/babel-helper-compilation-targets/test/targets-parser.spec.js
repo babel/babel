@@ -1,7 +1,10 @@
-import { createRequire } from "node:module";
+import path from "node:path";
 import browserslist from "browserslist";
 import getTargets from "../lib/index.js";
-const require = createRequire(import.meta.url);
+const browserslistrc = path.join(
+  import.meta.dirname,
+  "fixtures/.browserslistrc",
+);
 
 // Strip prerelease tag
 const nodeVersion = process.versions.node.split("-")[0];
@@ -73,8 +76,7 @@ describe("getTargets", () => {
       delete process.env.BROWSERSLIST_CONFIG;
     });
     it("should provide fallback to any targets option", () => {
-      process.env.BROWSERSLIST_CONFIG =
-        require.resolve("./fixtures/.browserslistrc");
+      process.env.BROWSERSLIST_CONFIG = browserslistrc;
       expect(getTargets()).toEqual({ firefox: "30.0.0", chrome: "70.0.0" });
     });
   });
@@ -294,7 +296,7 @@ describe("getTargets", () => {
             esmodules: "intersect",
           },
           {
-            configPath: require.resolve("./fixtures/.browserslistrc"),
+            configPath: browserslistrc,
           },
         ),
       ).toEqual({ chrome: "70.0.0", firefox: baseESModulesTargets.firefox });

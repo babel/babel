@@ -1,4 +1,3 @@
-import { createRequire } from "node:module";
 import {
   loadOptions,
   loadOptionsSync,
@@ -11,8 +10,8 @@ import {
 } from "../lib/index.js";
 import path from "node:path";
 import { itNoWin32 } from "$repo-utils";
-
-const require = createRequire(import.meta.url);
+import preset3 from "./fixtures/config-loading/preset3.js";
+import plugin6 from "./fixtures/config-loading/plugin6.js";
 
 describe("@babel/core config loading", () => {
   const FILEPATH = path.join(
@@ -40,12 +39,8 @@ describe("@babel/core config loading", () => {
     return {
       cwd: path.dirname(FILEPATH),
       filename: FILEPATH,
-      presets: skipProgrammatic
-        ? null
-        : [[require("./fixtures/config-loading/preset3.js"), {}]],
-      plugins: skipProgrammatic
-        ? null
-        : [[require("./fixtures/config-loading/plugin6.js"), {}]],
+      presets: skipProgrammatic ? null : [[preset3, {}]],
+      plugins: skipProgrammatic ? null : [[plugin6, {}]],
     };
   }
 
