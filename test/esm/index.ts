@@ -2,10 +2,10 @@
 
 import assert from "node:assert";
 import { globSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, it } from "node:test";
 
-import { commonJS } from "$repo-utils";
-const { require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
 describe("@babel/runtime", () => {
   it("it should throw on unknown helpers", () =>

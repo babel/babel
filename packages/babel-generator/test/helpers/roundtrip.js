@@ -1,15 +1,12 @@
 import { parse } from "@babel/parser";
 import path from "node:path";
 import fixtures, { multiple as multipleFixtures } from "@babel/helper-fixtures";
-import { commonJS } from "$repo-utils";
 
 import generate from "../../lib/index.js";
 
-const { __dirname } = commonJS(import.meta.url);
-
-const GENERATOR_FIXTURES = path.join(__dirname, "../fixtures");
+const GENERATOR_FIXTURES = path.join(import.meta.dirname, "../fixtures");
 const PARSER_FIXTURES = path.join(
-  __dirname,
+  import.meta.dirname,
   "../../../babel-parser/test/fixtures",
 );
 

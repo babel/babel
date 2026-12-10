@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import {
   loadOptions,
   loadOptionsSync,
@@ -9,13 +10,13 @@ import {
   createConfigItemSync,
 } from "../lib/index.js";
 import path from "node:path";
-import { itNoWin32, commonJS } from "$repo-utils";
+import { itNoWin32 } from "$repo-utils";
 
-const { require, __dirname } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
 describe("@babel/core config loading", () => {
   const FILEPATH = path.join(
-    __dirname,
+    import.meta.dirname,
     "fixtures",
     "config-loading",
     "folder",
@@ -170,7 +171,7 @@ describe("@babel/core config loading", () => {
 
     it("should always set 'rootMode' to 'root'", async () => {
       const cwd = path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures",
         "config-loading",
         "root",
@@ -189,7 +190,7 @@ describe("@babel/core config loading", () => {
 
     it("should load a JS config file from a relative path without extension", () => {
       const cwd = path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures",
         "config-loading",
         "extensionless",
@@ -207,7 +208,7 @@ describe("@babel/core config loading", () => {
 
     it("should load a JS config file from an absolute path without extension", () => {
       const cwd = path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures",
         "config-loading",
         "extensionless",
@@ -227,7 +228,7 @@ describe("@babel/core config loading", () => {
     // path.extname("./babel.config") is ".config".
     it("should load a JS config file from a relative path with a dot but without extension", () => {
       const cwd = path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures",
         "config-loading",
         "extensionless",
@@ -245,7 +246,7 @@ describe("@babel/core config loading", () => {
 
     it("should load a JS config file from an absolute path with a dot but without extension", () => {
       const cwd = path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures",
         "config-loading",
         "extensionless",
@@ -266,7 +267,7 @@ describe("@babel/core config loading", () => {
     // https://github.com/babel/babel/issues/15916
     it("two calls in parallel loading the same ESM config", async () => {
       const cwd = path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures",
         "config",
         "config-files",

@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import * as babel from "../lib/index.js";
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
 import path from "node:path";
@@ -7,11 +8,10 @@ import presetEnv from "@babel/preset-env";
 import pluginSyntaxFlow from "@babel/plugin-syntax-flow";
 import pluginSyntaxJSX from "@babel/plugin-syntax-jsx";
 import pluginFlowStripTypes from "@babel/plugin-transform-flow-strip-types";
-import { commonJS } from "$repo-utils";
 import { itBabel9 } from "$repo-utils";
 
-const { __dirname, require } = commonJS(import.meta.url);
-const cwd = __dirname;
+const require = createRequire(import.meta.url);
+const cwd = import.meta.dirname;
 
 function assertIgnored(result) {
   expect(result).toBeNull();

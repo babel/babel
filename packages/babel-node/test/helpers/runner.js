@@ -1,14 +1,14 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { writeFileSync } from "node:fs";
-import { commonJS } from "$repo-utils";
 import {
   buildProcessTests,
   buildParallelProcessTests,
 } from "@babel/helper-transform-fixture-test-runner";
 
-const { require, __dirname } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
-const binLoc = path.join(__dirname, "../../bin/babel-node.js");
+const binLoc = path.join(import.meta.dirname, "../../bin/babel-node.js");
 
 export const runParallel = buildParallelProcessTests(
   "babel-node",

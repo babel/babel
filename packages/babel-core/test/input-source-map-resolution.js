@@ -2,9 +2,6 @@ import * as babel from "../lib/index.js";
 import convertSourceMap from "convert-source-map";
 import path from "node:path";
 import fs from "node:fs";
-import { commonJS } from "$repo-utils";
-
-const { __dirname } = commonJS(import.meta.url);
 
 // @see packages/babel-core/src/transformation/normalize-file.ts
 const EXTERNAL_SOURCEMAP_REGEX =
@@ -56,7 +53,10 @@ function expectInputSourceMapIsPresentButNotApplied(result, inputFilePath) {
 }
 
 describe("input source map resolution", function () {
-  const base = path.join(__dirname, "fixtures/input-source-map-resolution");
+  const base = path.join(
+    import.meta.dirname,
+    "fixtures/input-source-map-resolution",
+  );
 
   let cwd;
 

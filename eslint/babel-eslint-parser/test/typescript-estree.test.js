@@ -1,15 +1,15 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { parseForESLint } from "../lib/index.js";
 import { multiple as getFixtures } from "@babel/helper-fixtures";
 import unpad from "dedent";
-import { commonJS } from "$repo-utils";
 import { ESLint } from "eslint";
 import { pathToFileURL } from "node:url";
 
 const ESLINT_VERSION = parseInt(ESLint.version.split(".")[0], 10);
 
-const { require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
 const PROPS_TO_REMOVE = [
   // typescript-eslint generates start/end in the loc object, while Babel generate both start/end and loc

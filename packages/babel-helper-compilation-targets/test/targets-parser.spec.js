@@ -1,7 +1,7 @@
+import { createRequire } from "node:module";
 import browserslist from "browserslist";
 import getTargets from "../lib/index.js";
-import { commonJS } from "$repo-utils";
-const { require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
 // Strip prerelease tag
 const nodeVersion = process.versions.node.split("-")[0];
