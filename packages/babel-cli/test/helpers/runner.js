@@ -3,11 +3,8 @@ import {
   buildParallelProcessTests,
 } from "@babel/helper-transform-fixture-test-runner";
 import path from "node:path";
-import { commonJS } from "$repo-utils";
 
-const { __dirname } = commonJS(import.meta.url);
-
-const rootDir = path.resolve(__dirname, "../../../..");
+const rootDir = path.resolve(import.meta.dirname, "../../../..");
 
 const getPath = name => path.join(rootDir, "packages", name, "lib/index.js");
 
@@ -41,7 +38,7 @@ export const runParallel = buildParallelProcessTests(
   buildProcessTests(
     new URL("../fixtures", import.meta.url),
     function (test) {
-      test.binLoc = path.join(__dirname, "../../lib", test.suiteName);
+      test.binLoc = path.join(import.meta.dirname, "../../lib", test.suiteName);
       if (!test.opts.noDefaultPlugins) {
         test.opts.args.push("--presets", presetLocs, "--plugins", pluginLocs);
       }

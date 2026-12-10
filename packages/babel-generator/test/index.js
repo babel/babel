@@ -4,12 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import fixtures from "@babel/helper-fixtures";
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
-import { commonJS } from "$repo-utils";
 import { encode } from "@jridgewell/sourcemap-codec";
 
 import generate from "../lib/index.js";
-
-const { __dirname } = commonJS(import.meta.url);
 
 describe("generation", function () {
   it("multiple sources", function () {
@@ -1807,7 +1804,7 @@ suites.forEach(function (testSuite) {
             };
             const actualAst = parse(actualCode, parserOpts);
             const options = {
-              sourceFileName: path.relative(__dirname, actual.loc),
+              sourceFileName: path.relative(import.meta.dirname, actual.loc),
               ...task.options,
               sourceMaps: task.sourceMap ? true : task.options.sourceMaps,
             };

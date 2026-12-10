@@ -1,9 +1,4 @@
 export const IS_BABEL_9: () => boolean;
-export function commonJS(metaUrl: string): {
-  __dirname: string;
-  __filename: string;
-  require: NodeJS.Require;
-};
 export const repoRoot: string;
 export function itGte(version: string): jest.It;
 export function itLt(version: string): jest.It;

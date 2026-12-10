@@ -1,11 +1,7 @@
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-
 describe("stage-1 preset", () => {
   let Babel;
-  beforeAll(() => {
-    Babel = require("../babel.js");
+  beforeAll(async () => {
+    ({ default: Babel } = await import("../babel.js"));
   });
 
   it("should support hack pipeline", () => {

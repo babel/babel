@@ -1,12 +1,11 @@
-import { Module } from "node:module";
+import { Module, createRequire } from "node:module";
 import path from "node:path";
 import fs from "node:fs";
 import child from "node:child_process";
-import { commonJS } from "$repo-utils";
 
-const { __dirname, require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
-const testCacheFilename = path.join(__dirname, ".index.babel");
+const testCacheFilename = path.join(import.meta.dirname, ".index.babel");
 const testFile = require.resolve("./fixtures/babelrc/es2015");
 const testFileLog = require.resolve("./fixtures/babelrc/log");
 const testFileMjs = require.resolve("./fixtures/mjs-babelrc/es2015");
@@ -368,7 +367,7 @@ describe("@babel/register", function () {
   }
 });
 
-function spawnNodeAsync(args, cwd = __dirname, env = process.env) {
+function spawnNodeAsync(args, cwd = import.meta.dirname, env = process.env) {
   const spawn = child.spawn(process.execPath, args, {
     cwd,
     env: {

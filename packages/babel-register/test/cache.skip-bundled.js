@@ -1,9 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { commonJS } from "$repo-utils";
-const { __filename, __dirname } = commonJS(import.meta.url);
-
 describe("@babel/register - caching", () => {
   let Cache;
   beforeAll(async () => {
@@ -19,7 +16,7 @@ describe("@babel/register - caching", () => {
   });
 
   const defaultCachePath = path.join(
-    __dirname,
+    import.meta.dirname,
     "../../../node_modules/.cache/@babel/register",
   );
   let consoleWarnSpy;
@@ -56,7 +53,7 @@ describe("@babel/register - caching", () => {
   });
 
   it("should disable when CACHE_PATH is a file", async () => {
-    process.env.BABEL_CACHE_PATH = __filename;
+    process.env.BABEL_CACHE_PATH = import.meta.filename;
 
     const cache = new Cache();
     await cache.enable();

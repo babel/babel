@@ -22,11 +22,11 @@ import babelPluginToggleBooleanFlag from "./scripts/babel-plugin-toggle-boolean-
 import * as cache from "./scripts/build-cache.ts";
 import formatCode from "./scripts/utils/formatCode.ts";
 import { log } from "./scripts/utils/logger.ts";
-import { commonJS } from "$repo-utils";
 
 import type { NodePath, PluginItem, types } from "@babel/core";
 
-const { require, __dirname: monorepoRoot } = commonJS(import.meta.url);
+const monorepoRoot = import.meta.dirname;
+const require = createRequire(import.meta.url);
 
 const defaultPackagesGlob = "./@(codemods|packages|eslint)/*";
 const defaultSourcesGlob = [

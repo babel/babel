@@ -16,7 +16,6 @@ import babelCorePackageJson from "./packages/babel-core/package.json" with { typ
 import pluginToggleBooleanFlag from "./scripts/babel-plugin-toggle-boolean-flag/plugin.ts";
 import pluginBitDecorator from "./scripts/babel-plugin-bit-decorator/plugin.ts";
 import pluginTransformNodeProtocolImport from "./scripts/babel-plugin-transform-node-protocol-import/plugin.ts";
-import { commonJS } from "$repo-utils";
 
 let jestSnapshot = false;
 if (typeof it === "function") {
@@ -27,8 +26,6 @@ if (typeof it === "function") {
   }
   jestSnapshot = true;
 }
-
-const { __dirname } = commonJS(import.meta.url);
 
 function normalize(src: string) {
   return src.replace(/\//, pathUtils.sep);
@@ -577,7 +574,10 @@ function pluginBabelParserTokenType({
 function pluginGeneratorOptimization({ types: t }: PluginAPI) {
   const generatorNames: string[] = [];
   fs.globSync(
-    pathUtils.join(__dirname, "./packages/babel-generator/src/generators/*.ts")
+    pathUtils.join(
+      import.meta.dirname,
+      "./packages/babel-generator/src/generators/*.ts"
+    )
   ).forEach(file => {
     if (file.endsWith("deprecated.ts")) return;
     const content = fs.readFileSync(file, "utf8");

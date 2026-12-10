@@ -1,5 +1,3 @@
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
 import fs from "node:fs";
 import { parse as acornParse } from "acorn";
 
@@ -7,9 +5,12 @@ describe("@babel/standalone", () => {
   let babelStandaloneSource;
 
   beforeAll(() => {
-    babelStandaloneSource = fs.readFileSync(require.resolve("../babel.js"), {
-      encoding: "utf8",
-    });
+    babelStandaloneSource = fs.readFileSync(
+      new URL("../babel.js", import.meta.url),
+      {
+        encoding: "utf8",
+      },
+    );
   });
 
   it("should be built into ES5", () => {

@@ -12,8 +12,6 @@ import vm from "node:vm";
 import { transformSync } from "@babel/core";
 import checkDuplicatedNodes from "@babel/helper-check-duplicate-nodes";
 
-import { commonJS } from "$repo-utils";
-
 import pluginTransformRegenerator from "../lib/index.js";
 
 import pluginTransformClasses from "@babel/plugin-transform-classes";
@@ -23,9 +21,9 @@ import pluginTransformArrowFunctions from "@babel/plugin-transform-arrow-functio
 import pluginTransformParameters from "@babel/plugin-transform-parameters";
 import pluginProposalFunctionSent from "@babel/plugin-proposal-function-sent";
 
-const { __dirname, require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
-const fixturesDir = join(__dirname, "regenerator-fixtures");
+const fixturesDir = join(import.meta.dirname, "regenerator-fixtures");
 
 // https://github.com/facebook/regenerator/blob/cb755fd82c648cbc5307a5a2d61cdd598e698fc4/packages/preset/index.js#L9
 const regeneratorPreset = [

@@ -1,10 +1,7 @@
 import * as babel from "../lib/index.js";
 
-import { commonJS } from "$repo-utils";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-
-const { __dirname } = commonJS(import.meta.url);
 
 const replaceAll = "".replaceAll
   ? Function.call.bind("".replaceAll)
@@ -69,7 +66,7 @@ function expectError(run) {
   throw new Error("It should have thrown an error.");
 }
 
-const fixture = name => path.join(__dirname, "fixtures/errors", name);
+const fixture = name => path.join(import.meta.dirname, "fixtures/errors", name);
 
 describe("@babel/core errors", function () {
   it("error inside config function", function () {
@@ -538,7 +535,7 @@ describe("@babel/core errors", function () {
         console.log("%done%");
         `,
         ],
-        { cwd: __dirname },
+        { cwd: import.meta.dirname },
       ).output + "",
     ).toContain("%done%");
   });
