@@ -297,6 +297,8 @@ overrides:
   '@types/babel__traverse': '-'
   '@types/eslint-scope': '-'
 
+pnpmfileChecksum: sha256-2Oj7QIc4TA6Gw9dq4TPlleRKPAgwoSoj0/O3beUnxMI=
+
 patchedDependencies:
   '@codspeed/core@6.1.1': 4e3313957922e68c261b5c68590f67ff1a69e7b66759ad0b2ec573dbb97cc310
   '@rollup/plugin-commonjs@29.0.2': d5e157ecd71ea0e5c5ca53cbe9ccec5a65dc6007202aa1393102db86ec2f463b

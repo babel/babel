@@ -18,7 +18,8 @@
     "test:runtime:bundlers": "node test/runtime-integration/bundlers.cjs",
     "test:runtime:node": "node test/runtime-integration/node.cjs",
     "constraints": "node scripts/constraints/index.ts",
-    "release-tool": "node scripts/release-tool/index.ts"
+    "release-tool": "node scripts/release-tool/index.ts",
+    "condition": "node scripts/conditions/materialize.ts"
   },
   "packageManager": "pnpm@12.28.0",
   "devDependencies": {
