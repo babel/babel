@@ -32,10 +32,9 @@ interface NestedFunction {
   name: string;
 }
 
-// The nested functions that did not conflict with any let/const: by the
-// block nodes of their enclosing scopes, by name, the block nodes of the
-// scopes they are declared in.
-type NestedFunctions = Map<t.Node, Map<string, t.Node[]>>;
+// The nested functions that did not conflict with any let/const, by the
+// block nodes of their enclosing scopes and by name.
+type NestedFunctions = Map<t.Node, Map<string, NestedFunction[]>>;
 
 interface WalkState {
   // The functions declared directly in this scope cannot conflict.
@@ -241,7 +240,7 @@ function walkStatements(
         list = [];
         byName.set(name, list);
       }
-      list.push(fn.scope.block);
+      list.push(fn);
     }
   }
   return nestedFunctions.size > 0 ? nestedFunctions : null;
@@ -330,14 +329,11 @@ export function renameConflictingFunctions(
   // walked are already checked, but this one may have been added later.
   const byName = nestedFunctions?.get(scope.block);
   if (byName === undefined) return;
-  const candidates = names.filter(name => byName.has(name));
-  if (candidates.length === 0) return;
-  for (const fn of collectNestedFunctions(scope.path, scope)) {
-    if (
-      candidates.includes(fn.name) &&
-      byName.get(fn.name)!.includes(fn.scope.block)
-    ) {
-      renameFunction(fn);
-    }
+  for (const name of names) {
+    const functions = byName.get(name);
+    if (functions === undefined) continue;
+    // They are renamed now, and conflict with nothing else.
+    byName.delete(name);
+    for (const fn of functions) renameFunction(fn);
   }
 }
