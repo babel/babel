@@ -5,18 +5,6 @@ __metadata:
   version: 10
   cacheKey: 10
 
-"$repo-utils@link:../scripts/repo-utils::locator=%40babel%2Fbenchmark%40workspace%3Abenchmark":
-  version: 0.0.0-use.local
-  resolution: "$repo-utils@link:../scripts/repo-utils::locator=%40babel%2Fbenchmark%40workspace%3Abenchmark"
-  languageName: node
-  linkType: soft
-
-"$repo-utils@link:./scripts/repo-utils::locator=babel%40workspace%3A.":
-  version: 0.0.0-use.local
-  resolution: "$repo-utils@link:./scripts/repo-utils::locator=babel%40workspace%3A."
-  languageName: node
-  linkType: soft
-
 "@actions/github@npm:9.1.1":
   version: 9.1.1
   resolution: "@actions/github@npm:9.1.1"
@@ -255,11 +243,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@babel-internal/repo-utils@link:../scripts/repo-utils::locator=%40babel%2Fbenchmark%40workspace%3Abenchmark":
+  version: 0.0.0-use.local
+  resolution: "@babel-internal/repo-utils@link:../scripts/repo-utils::locator=%40babel%2Fbenchmark%40workspace%3Abenchmark"
+  languageName: node
+  linkType: soft
+
+"@babel-internal/repo-utils@link:./scripts/repo-utils::locator=babel%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@babel-internal/repo-utils@link:./scripts/repo-utils::locator=babel%40workspace%3A."
+  languageName: node
+  linkType: soft
+
 "@babel/benchmark@workspace:benchmark":
   version: 0.0.0-use.local
   resolution: "@babel/benchmark@workspace:benchmark"
   dependencies:
-    $repo-utils: "link:../scripts/repo-utils"
     "@babel-baseline/cli": "npm:@babel/cli@8.0.6"
     "@babel-baseline/core": "npm:@babel/core@8.0.7"
     "@babel-baseline/generator": "npm:@babel/generator@8.0.6"
@@ -271,6 +270,7 @@ __metadata:
     "@babel-baseline/preset-typescript": "npm:@babel/preset-typescript@8.0.7"
     "@babel-baseline/traverse": "npm:@babel/traverse@8.0.7"
     "@babel-baseline/types": "npm:@babel/types@8.0.6"
+    "@babel-internal/repo-utils": "link:../scripts/repo-utils"
     "@babel/cli": "workspace:^"
     "@babel/core": "workspace:^"
     "@babel/generator": "workspace:^"
@@ -6955,8 +6955,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "babel@workspace:."
   dependencies:
-    $repo-utils: "link:./scripts/repo-utils"
     "@actions/github": "npm:9.1.1"
+    "@babel-internal/repo-utils": "link:./scripts/repo-utils"
     "@babel/cli": "npm:^8.1.0"
     "@babel/core": "npm:^8.1.0"
     "@babel/eslint-parser": "workspace:^"
