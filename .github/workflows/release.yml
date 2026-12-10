@@ -37,12 +37,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      # Installs the pnpm version in the packageManager field of package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+      - name: Use Node.js latest
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          check-latest: true
+          cache: "pnpm"
+      - name: Install
+        run: pnpm install
       - name: This release will publish the following packages
         env:
           VERSION: ${{ inputs.version }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            yarn release-tool version --dry ${{ inputs.force-release-all && '--all' || '' }} "$VERSION"
+            pnpm release-tool version --dry ${{ inputs.force-release-all && '--all' || '' }} "$VERSION"
           else
             git diff --name-only HEAD^..HEAD
           fi
@@ -87,6 +98,20 @@ jobs:
           # Otherwise the persisted GITHUB_TOKEN is used instead of the token in the push URL
           persist-credentials: false
 
+      # Installs the pnpm version in the packageManager field of package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Use Node.js latest
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          check-latest: true
+          package-manager-cache: false # Never use the cache in release builds to avoid cache poisoning.
+
+      - name: Install
+        run: pnpm install
+
       - name: Set @babel-bot as committer
         run: |
           git config user.name "Babel Bot"
@@ -97,7 +122,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           make new-version-checklist
-          yarn release-tool version ${{ inputs.force-release-all && '--all' || '-f @babel/standalone' }} --yes "$VERSION"
+          pnpm release-tool version ${{ inputs.force-release-all && '--all' || '-f @babel/standalone' }} --yes "$VERSION"
 
       - name: Get the new tag name
         id: tag-name
@@ -188,7 +213,7 @@ jobs:
       # approve them on npm (`npm stage approve <stage-id>`, with 2FA) before
       # they are released.
       - name: Stage on npm
-        run: yarn release-tool publish --yes --provenance --stage
+        run: pnpm release-tool publish --yes --provenance --stage
 
       - name: Generate babel-types docs
         continue-on-error: true

@@ -13,12 +13,12 @@
     "lint": "make lint",
     "test": "make test",
     "test-only": "make test-only",
-    "version": "yarn --immutable-cache && git add yarn.lock",
     "test:esm": "node test/esm/index.ts",
     "test:runtime:generate-absolute-runtime": "node test/runtime-integration/generate-absolute-runtime.cjs",
     "test:runtime:bundlers": "node test/runtime-integration/bundlers.cjs",
     "test:runtime:node": "node test/runtime-integration/node.cjs",
-    "constraints": "node scripts/constraints/index.ts"
+    "constraints": "node scripts/constraints/index.ts",
+    "release-tool": "node scripts/release-tool/index.ts"
   },
   "packageManager": "pnpm@12.28.0",
   "devDependencies": {
@@ -50,6 +50,7 @@
     "@types/estree": "catalog:dev",
     "@types/jest": "^29.5.11",
     "@types/node": "^25.0.3",
+    "@types/semver": "^7.8.0",
     "babel-plugin-transform-charcodes": "^0.2.1",
     "c8": "^12.0.0",
     "charcodes": "catalog:dev",
@@ -74,6 +75,7 @@
     "json5": "catalog:",
     "knip": "^6.35.1",
     "lint-staged": "^17.0.0",
+    "minimatch": "^10.2.5",
     "p-limit": "^7.2.0",
     "pkg-pr-new": "^0.0.95",
     "prettier": "^3.9.5",
@@ -81,6 +83,7 @@
     "rollup": "^4.68.8",
     "rollup-plugin-dts": "6.1.0",
     "rollup-plugin-polyfill-node": "^0.13.0",
+    "semver": "^7.7.4",
     "terser": "catalog:dev",
     "tstyche": "^7.1.0",
     "typescript": "catalog:dev",
@@ -97,6 +100,24 @@
     "*": [
       "prettier --write --ignore-unknown"
     ]
+  },
+  "releaseTool": {
+    "ignoreChanges": [
+      "*.md",
+      "*.txt",
+      "test/**",
+      "**/test/**",
+      "codemods/**",
+      "@(!(native-modules|built-ins|plugins|package|corejs3-shipped-proposals|plugins-bugfixes)).json"
+    ],
+    "implicitDependencies": {
+      "@babel/runtime": [
+        "@babel/helpers"
+      ],
+      "@babel/runtime-corejs3": [
+        "@babel/helpers"
+      ]
+    }
   },
   "changelog": {
     "repo": "babel/babel",

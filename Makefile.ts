@@ -690,7 +690,7 @@ target["new-version"] = function () {
   target["new-version-checklist"]();
 
   exec("git", ["pull", "--rebase"]);
-  exec("yarn", ["release-tool", "version", "-f", "@babel/standalone"]);
+  pnpm(["release-tool", "version", "-f", "@babel/standalone"]);
 };
 
 // `node Makefile.ts <target>... [-- <args>]` runs the targets in order, passing

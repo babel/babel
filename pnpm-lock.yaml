@@ -391,6 +391,9 @@ importers:
       '@types/node':
         specifier: ^25.0.3
         version: 25.6.0
+      '@types/semver':
+        specifier: ^7.8.0
+        version: 7.8.0
       babel-plugin-transform-charcodes:
         specifier: ^0.2.1
         version: 0.2.1(charcodes@0.2.1)(supports-color@11.0.0)
@@ -463,6 +466,9 @@ importers:
       lint-staged:
         specifier: ^17.0.0
         version: 17.0.2
+      minimatch:
+        specifier: ^10.2.5
+        version: 10.2.5
       p-limit:
         specifier: ^7.2.0
         version: 7.3.3
@@ -484,6 +490,9 @@ importers:
       rollup-plugin-polyfill-node:
         specifier: ^0.13.0
         version: 0.13.0(rollup@4.68.8)
+      semver:
+        specifier: ^7.7.4
+        version: 7.7.4
       terser:
         specifier: catalog:dev
         version: 5.51.4
@@ -5692,6 +5701,9 @@ packages:
   '@types/resolve@1.20.6':
     resolution: {integrity: sha512-A4STmOXPhMUtHH+S6ymgE2GiBSMqf4oTvcQZMcHzokuTLVYzXTB8ttjcgxOVaAp2lGwEdzZ0J+cRbbeevQj1UQ==}
 
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
+
   '@types/stack-utils@2.0.3':
     resolution: {integrity: sha512-9aEbYZ3TbYMznPdcdr3SmIrLXwC/AKZXQeCf9Pgao5CKb8CyHuEX5jzWPTkvregvhRJHcpRO6BFoGW9ycaOkYw==}
 
@@ -10715,6 +10727,8 @@ snapshots:
   '@types/resolve@1.20.2': {}
 
   '@types/resolve@1.20.6': {}
+
+  '@types/semver@7.8.0': {}
 
   '@types/stack-utils@2.0.3': {}
 
