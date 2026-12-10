@@ -50,3 +50,36 @@ function* throwingTemplate() {
 const throwing = throwingTemplate();
 expect(() => throwing.next()).toThrow("boom");
 expect(throwOrder).toEqual(["coerce"]);
+
+function* templateWithoutYieldNextToYield() {
+  let x = "before";
+  return [`${x}`, (x = "after", yield 1)];
+}
+
+const nextToYield = templateWithoutYieldNextToYield();
+expect(nextToYield.next()).toEqual({ value: 1, done: false });
+expect(nextToYield.next("resumed")).toEqual({
+  value: ["before", "resumed"],
+  done: true,
+});
+
+const surroundingOrder = [];
+
+function observable(name, value) {
+  return {
+    [Symbol.toPrimitive]() {
+      surroundingOrder.push(name);
+      return value;
+    },
+  };
+}
+
+function* templateWithExpressionsAroundYield() {
+  return `a${observable("x", "X")}b${yield 1}c${observable("d", "D")}d`;
+}
+
+const surrounding = templateWithExpressionsAroundYield();
+expect(surrounding.next()).toEqual({ value: 1, done: false });
+expect(surroundingOrder).toEqual(["x"]);
+expect(surrounding.next("Y")).toEqual({ value: "aXbYcDd", done: true });
+expect(surroundingOrder).toEqual(["x", "d"]);

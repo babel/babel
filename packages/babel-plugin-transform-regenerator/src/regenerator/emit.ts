@@ -943,9 +943,17 @@ export class Emitter {
 
     let result = this.explodeExpression(childPath, ignoreChildResult);
 
+    // A `TemplateLiteral` is considered a `Literal`, but one with
+    // substitutions can still change between evaluations (e.g. it can read a
+    // variable that is reassigned after a `yield`), so it must be cached like
+    // any other non-constant expression.
+    const isConstant =
+      t.isLiteral(result) &&
+      (!t.isTemplateLiteral(result) || result.expressions.length === 0);
+
     if (ignoreChildResult) {
       // Side effects already emitted above.
-    } else if (tempVar || (hasLeapingChildren && !t.isLiteral(result))) {
+    } else if (tempVar || (hasLeapingChildren && !isConstant)) {
       // If tempVar was provided, then the result will always be assigned
       // to it, even if the result does not otherwise need to be assigned
       // to a temporary variable.  When no tempVar is provided, we have
@@ -1487,28 +1495,41 @@ export class Emitter {
       case "TemplateLiteral": {
         const expressions = path.get("expressions") as NodePath<t.Expression>[];
 
-        // Each substitution must be coerced to a string before the next
-        // substitution is evaluated. Using a single-substitution template
-        // literal performs exactly ToString, without relying on the global
-        // String function or on the ToPrimitive hint of the + operator.
-        const coerced = expressions.map(exprPath => {
-          const expr = self.explodeExpression(exprPath);
-          return self.emitAssign(
-            self.makeTempVar(),
-            t.templateLiteral(
-              [
-                t.templateElement({ raw: "", cooked: "" }),
-                t.templateElement({ raw: "", cooked: "" }),
-              ],
-              [t.cloneNode(expr)],
-            ),
-          );
+        // Only the substitutions that are evaluated before the last `yield`
+        // need to be exploded. Everything at or after it is evaluated once the
+        // generator resumes, so it can stay in the resulting template.
+        let lastLeapingIndex = expressions.length - 1;
+        while (
+          lastLeapingIndex >= 0 &&
+          !meta.containsLeap(expressions[lastLeapingIndex].node)
+        ) {
+          lastLeapingIndex--;
+        }
+
+        const newExpressions = expressions.map((exprPath, index) => {
+          if (index < lastLeapingIndex) {
+            // Each substitution must be coerced to a string before the next
+            // substitution is evaluated. Using a single-substitution template
+            // literal performs exactly ToString, without relying on the global
+            // String function or on the ToPrimitive hint of the + operator.
+            return self.emitAssign(
+              self.makeTempVar(),
+              t.templateLiteral(
+                [
+                  t.templateElement({ raw: "", cooked: "" }),
+                  t.templateElement({ raw: "", cooked: "" }, true),
+                ],
+                [self.explodeExpression(exprPath)],
+              ),
+            );
+          }
+          return self.explodeExpression(exprPath);
         });
 
         return finish(
           t.templateLiteral(
             path.node.quasis.map(quasi => t.cloneNode(quasi)),
-            coerced.map(expr => t.cloneNode(expr)),
+            newExpressions.map(expr => t.cloneNode(expr)),
           ),
         );
       }
@@ -1523,11 +1544,10 @@ export class Emitter {
           // The object and computed property of a member tag are evaluated
           // before the substitutions, and the resulting function must still
           // be called with the object as its `this` value.
-          const newObject = self.emitAssign(
+          const newObject = self.explodeViaTempVar(
             self.makeTempVar(),
-            self.explodeExpression(
-              tagPath.get("object") as NodePath<t.Expression>,
-            ),
+            tagPath.get("object") as NodePath<t.Expression>,
+            hasLeapingChildren,
           );
 
           const newProperty = tagPath.node.computed
@@ -1538,7 +1558,11 @@ export class Emitter {
               )
             : tagPath.node.property;
 
-          newTag = self.emitAssign(
+          // Read the tag before the substitutions, but call it through `call`
+          // so that it still receives the object as its `this` value. The
+          // template object is the first argument passed to the tag, so it is
+          // forwarded along with the substitutions.
+          const newTagFn = self.emitAssign(
             self.makeTempVar(),
             t.memberExpression(
               t.cloneNode(newObject),
@@ -1546,25 +1570,51 @@ export class Emitter {
               tagPath.node.computed,
             ),
           );
-          newTag = t.callExpression(
-            t.memberExpression(t.cloneNode(newTag), t.identifier("bind")),
-            [t.cloneNode(newObject)],
+
+          const params = [];
+          for (let i = 0; i <= quasi.expressions.length; i++) {
+            params.push(t.identifier("_arg" + i));
+          }
+
+          newTag = t.functionExpression(
+            null,
+            params,
+            t.blockStatement([
+              t.returnStatement(
+                t.callExpression(
+                  t.memberExpression(
+                    t.cloneNode(newTagFn),
+                    t.identifier("call"),
+                  ),
+                  [
+                    t.cloneNode(newObject),
+                    ...params.map(param => t.cloneNode(param)),
+                  ],
+                ),
+              ),
+            ]),
           );
         } else {
           // Reading the tag (including getters) happens before substitutions.
-          newTag = self.emitAssign(
-            self.makeTempVar(),
-            self.explodeExpression(tagPath),
-          );
+          newTag = self.explodeViaTempVar(null, tagPath, hasLeapingChildren);
         }
 
-        const newExpressions = (
-          path.get("quasi.expressions") as NodePath<t.Expression>[]
-        ).map(exprPath =>
-          self.emitAssign(
-            self.makeTempVar(),
-            t.cloneNode(self.explodeExpression(exprPath)),
-          ),
+        const expressions = path.get(
+          "quasi.expressions",
+        ) as NodePath<t.Expression>[];
+
+        let lastLeapingIndex = expressions.length - 1;
+        while (
+          lastLeapingIndex >= 0 &&
+          !meta.containsLeap(expressions[lastLeapingIndex].node)
+        ) {
+          lastLeapingIndex--;
+        }
+
+        const newExpressions = expressions.map((exprPath, index) =>
+          index >= lastLeapingIndex
+            ? self.explodeExpression(exprPath) // Don't explode leaping children.
+            : self.explodeViaTempVar(null, exprPath, hasLeapingChildren),
         );
 
         return finish(

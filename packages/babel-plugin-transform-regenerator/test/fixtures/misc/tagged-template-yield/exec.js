@@ -55,3 +55,23 @@ expect(plain.next("X")).toEqual({
   value: { strings: ["a", "b"], values: ["X"] },
   done: true,
 });
+
+const aroundOrder = [];
+
+function aroundTag(strings, ...values) {
+  aroundOrder.push("tag");
+  return { strings: [...strings], values };
+}
+
+function* taggedWithExpressionsAroundYield() {
+  return aroundTag`a${(aroundOrder.push("x"), "X")}b${yield 1}c${(aroundOrder.push("d"), "D")}d`;
+}
+
+const around = taggedWithExpressionsAroundYield();
+expect(around.next()).toEqual({ value: 1, done: false });
+expect(aroundOrder).toEqual(["x"]);
+expect(around.next("Y")).toEqual({
+  value: { strings: ["a", "b", "c", "d"], values: ["X", "Y", "D"] },
+  done: true,
+});
+expect(aroundOrder).toEqual(["x", "d", "tag"]);
