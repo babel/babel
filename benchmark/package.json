@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@babel-internal/repo-utils": "link:../scripts/repo-utils",
     "@babel-baseline/cli": "npm:@babel/cli@8.0.6",
     "@babel-baseline/core": "npm:@babel/core@8.0.7",
     "@babel-baseline/generator": "npm:@babel/generator@8.0.6",
@@ -14,7 +15,6 @@
     "@babel-baseline/preset-typescript": "npm:@babel/preset-typescript@8.0.7",
     "@babel-baseline/traverse": "npm:@babel/traverse@8.0.7",
     "@babel-baseline/types": "npm:@babel/types@8.0.6",
-    "@babel-internal/repo-utils": "link:../scripts/repo-utils",
     "@babel/cli": "workspace:^",
     "@babel/core": "workspace:^",
     "@babel/generator": "workspace:^",

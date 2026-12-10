@@ -37,7 +37,7 @@ writeHelpers("@babel/runtime-corejs3", {
       // We could use a Yaml parser, but we fully control the file so ¯\_(ツ)_/¯
       version: /core-js-pure:\s*(\S+)/.exec(
         fs.readFileSync(
-          new URL(`../../../.yarnrc.yml`, import.meta.url),
+          new URL(`../../../pnpm-workspace.yaml`, import.meta.url),
           "utf-8"
         )
       )![1],

@@ -57,22 +57,26 @@ node -e "
     'traverse': ['code-frame', 'generator', 'helper-globals', 'parser', 'template', 'types'],
     'types': ['helper-string-parser', 'helper-validator-identifier'],
   };
+  var overrides = '';
   for (var parent in deps) {
     for (var dep of deps[parent]) {
-      pkg.resolutions['@babel/' + parent + '@npm:8.0.0/@babel/' + dep] = '8.0.0';
+      overrides += '  ' + JSON.stringify('@babel/' + parent + '@8.0.0>@babel/' + dep) + ': 8.0.0\\n';
     }
   }
   fs.writeFileSync('./package.json', JSON.stringify(pkg, null, 2));
+  var workspace = fs.readFileSync('./pnpm-workspace.yaml', 'utf8');
+  if (!workspace.includes('\\noverrides:\\n')) throw new Error('No overrides in pnpm-workspace.yaml');
+  fs.writeFileSync('./pnpm-workspace.yaml', workspace.replace('\\noverrides:\\n', '\\noverrides:\\n' + overrides));
 "
 
 # build and test
-YARN_ENABLE_IMMUTABLE_INSTALLS=false make -j test-ci
+PNPM_CONFIG_FROZEN_LOCKFILE=false make -j test-ci
 
 # babel.config.ts runs preset-env with `modules: false`, so neither the build
 # nor the tests load @babel/helper-module-transforms. Also compile the sources
 # to CommonJS, to check the module transforms with @babel/core 8.0.0.
 cjs_out_dir=$(mktemp -d)
-BABEL_ENV=production yarn babel packages/*/src \
+BABEL_ENV=production pnpm exec babel packages/*/src \
   --extensions .ts,.js,.cjs,.mjs \
   --plugins @babel/plugin-transform-export-namespace-from,@babel/plugin-transform-modules-commonjs \
   --out-dir "$cjs_out_dir"

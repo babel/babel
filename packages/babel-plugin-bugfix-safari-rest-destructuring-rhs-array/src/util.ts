@@ -4,7 +4,7 @@ import { skipTransparentExprWrappers } from "@babel/helper-skip-transparent-expr
 /**
  * Check whether a path is an ArrayExpression with exactly N non-spread & non-hole elements and no trailing comma
  *
- * NOTE: When running `yarn knip`, this export is marked as unused. It's actually used
+ * NOTE: When running `pnpm knip`, this export is marked as unused. It's actually used
  * in ../../test/util.skip-bundled.js.
  */
 export function isPathSimpleArrayWithLength(

@@ -19,13 +19,16 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # Installs the pnpm version in the packageManager field of package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: "yarn"
+          cache: "pnpm"
       - name: Build
         # Linting and testing are done by the CI workflow
         run: make prepublish-no-test
       - name: Publish
-        run: yarn pkg-pr-new publish --only-templates --yarn './codemods/*' './eslint/*' './packages/*'
+        run: pnpm pkg-pr-new publish --only-templates --pnpm './codemods/*' './eslint/*' './packages/*'

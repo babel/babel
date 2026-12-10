@@ -30,7 +30,7 @@ const pkgDirs = paths
   .map(dirname);
 
 const results = await pLimit(availableParallelism()).map(pkgDirs, pkgDir =>
-  publint({ pkgDir, pack: "yarn" })
+  publint({ pkgDir, pack: "pnpm" })
 );
 
 for (const [i, result] of results.entries()) {

@@ -9,8 +9,8 @@ EMPTY :=
 SPACE := $(EMPTY) $(EMPTY)
 COMMA_SEPARATED_SOURCES = $(subst $(SPACE),$(COMMA),$(SOURCES))
 
-YARN := yarn
-NODE := $(YARN) node
+PNPM := pnpm
+NODE := node
 MAKEJS := node Makefile.ts
 
 # `make gulp <task>...` runs the build tasks defined in Gulpfile.ts: the goals
@@ -144,30 +144,30 @@ build-no-bundle-ci: bootstrap-only
 	node Gulpfile.ts build-dev
 	$(MAKE) build-flow-typings
 
-# Does not work on Windows; use "$(YARN) jest" instead
+# Does not work on Windows; use "$(PNPM) jest" instead
 test-only:
 	BABEL_ENV=test ./scripts/test.sh
 	$(MAKE) test-clean
 
 check-compat-data:
-	cd packages/babel-compat-data; CHECK_COMPAT_DATA=true $(YARN) run build-data
+	cd packages/babel-compat-data; CHECK_COMPAT_DATA=true $(PNPM) run build-data
 
 build-compat-data:
-	cd packages/babel-compat-data; $(YARN) run build-data
+	cd packages/babel-compat-data; $(PNPM) run build-data
 
 update-env-corejs-fixture:
 	rm -rf packages/babel-preset-env/node_modules/core-js-compat
-	$(YARN)
+	$(PNPM) install
 	$(MAKE) build-bundle
-	OVERWRITE=true $(YARN) jest packages/babel-preset-env
+	OVERWRITE=true $(PNPM) jest packages/babel-preset-env
 
 test-ci: build-standalone-ci
-	BABEL_ENV=test $(YARN) jest --maxWorkers=100% --ci
+	BABEL_ENV=test $(PNPM) jest --maxWorkers=100% --ci
 	$(MAKE) test-clean
 
 test-ci-coverage:
 	BABEL_ENV=test $(MAKE) bootstrap
-	BABEL_ENV=test BABEL_COVERAGE=true $(YARN) c8 jest --maxWorkers=100% --ci
+	BABEL_ENV=test BABEL_COVERAGE=true $(PNPM) c8 jest --maxWorkers=100% --ci
 	rm -rf coverage/tmp
 
 bootstrap-flow:

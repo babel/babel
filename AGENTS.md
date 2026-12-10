@@ -1,6 +1,6 @@
 # AGENTS instructions
 
-Babel is a JavaScript compiler, developed as a Yarn monorepo of ~150 packages under `packages/`. Human contributors: see [CONTRIBUTING.md](CONTRIBUTING.md) and [AI_POLICY.md](AI_POLICY.md).
+Babel is a JavaScript compiler, developed as a pnpm monorepo of ~150 packages under `packages/`. Human contributors: see [CONTRIBUTING.md](CONTRIBUTING.md) and [AI_POLICY.md](AI_POLICY.md).
 
 ## AI usage
 
@@ -36,27 +36,27 @@ Contributions that break any rule under AI usage will be rejected: the pull requ
 
 ## Commands
 
-Requires Node `>=22.18.0` and Yarn 4.
+Requires Node `>=22.18.0` and pnpm (the version in `packageManager`).
 
 ```sh
 make bootstrap                      # install + build everything (after clone or dependency changes)
 make watch                          # rebuild lib/ on every src/ change; keep it running while you work
 make build-no-bundle                # one-off rebuild of lib/, without bundling
-yarn jest babel-parser              # tests for one package (matches substrings of the package name)
-yarn jest babel-parser -t "es2015"  # tests whose name matches a regex; fixture paths become space-separated names
-OVERWRITE=true yarn jest <package>  # regenerate expected fixture outputs
+pnpm jest babel-parser              # tests for one package (matches substrings of the package name)
+pnpm jest babel-parser -t "es2015"  # tests whose name matches a regex; fixture paths become space-separated names
+OVERWRITE=true pnpm jest <package>  # regenerate expected fixture outputs
 make tscheck                        # typecheck
 make lint                           # typecheck + eslint + type tests + prettier check
-yarn prettier --write .             # format files
+pnpm prettier --write .             # format files
 ```
 
-Tests import each package's built `lib/`, not `src/`. Run `make watch` (or rebuild) before `yarn jest`, or the tests check stale code.
+Tests import each package's built `lib/`, not `src/`. Run `make watch` (or rebuild) before `pnpm jest`, or the tests check stale code.
 
 More options (debugging, `TEST_ONLY`, `TEST_GREP`, coverage) are in [CONTRIBUTING.md](CONTRIBUTING.md#running-lintingtests).
 
 ## Codebase map
 
-Yarn workspaces live in `packages/`, `eslint/`, `codemods/`, `test/esm`, and `benchmark/`. The `test/runtime-integration/*` packages are not workspaces: each has its own npm `package-lock.json` and links `@babel/runtime` from `packages/`.
+pnpm workspaces live in `packages/`, `eslint/`, `codemods/`, `test/esm`, and `benchmark/`. The `test/runtime-integration/*` packages are not workspaces: each has its own npm `package-lock.json` and links `@babel/runtime` from `packages/`.
 
 ### `packages/`: the compiler and its plugins
 
@@ -84,7 +84,7 @@ Generated files are rebuilt by `make build` / `make watch`. Edit the source they
 - `eslint/babel-eslint-plugin`: `@babel/eslint-plugin`, rules that understand syntax core ESLint rules can't handle.
 - `eslint/babel-eslint-plugin-development`: rules for authors of Babel plugins.
 - `eslint/babel-eslint-plugin-development-internal`: rules this repo lints itself with; not semver-stable.
-- `eslint/babel-eslint-tests`, `eslint/babel-eslint-shared-fixtures`: integration tests that run the parser inside real ESLint (`yarn jest babel-eslint`).
+- `eslint/babel-eslint-tests`, `eslint/babel-eslint-shared-fixtures`: integration tests that run the parser inside real ESLint (`pnpm jest babel-eslint`).
 
 ### `codemods/`
 

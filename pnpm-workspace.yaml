@@ -1,0 +1,82 @@
+packages:
+  - codemods/*
+  - eslint/*
+  - packages/*
+  - test/esm
+  - benchmark
+
+catalog:
+  "@cspotcode/source-map-support": ^0.8.1
+  "@jridgewell/gen-mapping": 0.4.0-beta.0 # pinned
+  "@jridgewell/trace-mapping": ^0.3.31
+  "@types/convert-source-map": ^2.0.0
+  babel-plugin-polyfill-corejs3: ^1.0.0
+  chokidar: ^6.0.1
+  convert-source-map: ^2.0.0
+  commander: ^15.1.0
+  core-js: ^3.48.0
+  core-js-compat: ^3.48.0
+  core-js-pure: ^3.48.0
+  empathic: ^2.0.1
+  eslint-scope: ^9.1.0
+  flru: 1.0.2 # pinned
+  json5: ^2.2.3
+  obug: ^3.0.0
+  verkit: ^0.5.0
+
+catalogs:
+  dev:
+    "@eslint/js": ^10.0.1
+    "@jridgewell/sourcemap-codec": 1.6.0-beta.0
+    "@types/charcodes": ^0.2.0
+    "@types/estree": ^1.0.5
+    "@types/resolve": ^1.3.2
+    charcodes: ^0.2.0
+    dedent: ^1.5.3
+    eslint: ^10.0.0
+    eslint-plugin-import: ^2.32.0
+    globals: ^17.15.0
+    jest: ^30.4.2
+    regenerator-runtime: ^0.14.0
+    terser: ^5.46.2
+    typescript: 6.0.2
+    typescript-eslint: 8.75.0
+
+  babel-eslint:
+    "@eslint/js": ^10.0.1
+    eslint: ^10.0.0
+    eslint-plugin-import: ^2.32.0
+
+  # Used in the eslint-version-test workflow
+  babel-eslint--9:
+    "@eslint/js": ^9.0.0
+    eslint: 9.0.0
+    eslint-plugin-import: ^2.32.0
+
+overrides:
+  browserslist: 4.28.7
+  caniuse-lite: 1.0.30001828
+  core-js-compat: 3.49.0
+  electron-to-chromium: 1.5.385
+  # Remove these type packages, which conflict with the workspace types
+  "@types/babel__core": "-"
+  "@types/babel__traverse": "-"
+  "@types/eslint-scope": "-"
+
+patchedDependencies:
+  "@codspeed/core@6.1.1": patches/@codspeed__core@6.1.1.patch
+  "@rollup/plugin-commonjs@29.0.2": patches/@rollup__plugin-commonjs@29.0.2.patch
+  "@typescript-eslint/eslint-plugin@8.75.0": patches/@typescript-eslint__eslint-plugin@8.75.0.patch
+  rollup-plugin-dts@6.1.0: patches/rollup-plugin-dts@6.1.0.patch
+
+# Don't run the install scripts of dependencies.
+allowBuilds:
+  "@parcel/watcher": false
+  core-js: false
+  core-js-pure: false
+  esbuild: false
+
+minimumReleaseAge: 0
+
+# Don't install dependencies before `pnpm run` and `pnpm exec`.
+verifyDepsBeforeRun: false
