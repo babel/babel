@@ -279,7 +279,7 @@ export default defineConfig([
     rules: {
       "@babel/development-internal/no-extraneous-dependencies": [
         "error",
-        { allowlist: ["$repo-utils", "tstyche"] },
+        { allowlist: ["@babel-internal/repo-utils", "tstyche"] },
       ],
     },
   },
@@ -288,7 +288,7 @@ export default defineConfig([
     rules: {
       "@babel/development-internal/no-extraneous-dependencies": [
         "error",
-        { allowlist: ["$repo-utils"] },
+        { allowlist: ["@babel-internal/repo-utils"] },
       ],
     },
   },
@@ -333,7 +333,7 @@ export default defineConfig([
       "@babel/development-internal/no-extraneous-dependencies": [
         "error",
         {
-          allowlist: ["$repo-utils"],
+          allowlist: ["@babel-internal/repo-utils"],
         },
       ],
       "import/no-unresolved": "error",

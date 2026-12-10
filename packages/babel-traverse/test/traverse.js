@@ -1,6 +1,6 @@
 import { parse } from "@babel/parser";
 import * as t from "@babel/types";
-import { describeNoCITGM } from "$repo-utils";
+import { describeNoCITGM } from "@babel-internal/repo-utils";
 
 import traverse from "../lib/index.js";
 

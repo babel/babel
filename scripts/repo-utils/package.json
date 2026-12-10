@@ -1,7 +1,7 @@
 {
   "type": "module",
   "main": "index.cjs",
-  "name": "$repo-utils",
+  "name": "@babel-internal/repo-utils",
   "private": true,
   "exports": {
     ".": "./index.cjs",

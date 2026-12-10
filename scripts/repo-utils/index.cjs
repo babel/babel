@@ -72,7 +72,7 @@ if (typeof jest !== "undefined") {
     const enabled = Object.fromEntries(assumptions.map(name => [name, true]));
 
     function transform(pluginOptions, assumptions) {
-      // $repo-utils resolves @babel/core to the published one, not the
+      // @babel-internal/repo-utils resolves @babel/core to the published one, not the
       // workspace one, so load it by path.
       const { transformSync } = require(
         path.join(exports.repoRoot, "packages/babel-core")

@@ -8,7 +8,7 @@ import presetEnv from "@babel/preset-env";
 import pluginSyntaxFlow from "@babel/plugin-syntax-flow";
 import pluginSyntaxJSX from "@babel/plugin-syntax-jsx";
 import pluginFlowStripTypes from "@babel/plugin-transform-flow-strip-types";
-import { itBabel9 } from "$repo-utils";
+import { itBabel9 } from "@babel-internal/repo-utils";
 
 const require = createRequire(import.meta.url);
 const cwd = import.meta.dirname;

@@ -9,7 +9,7 @@ import {
   createConfigItemSync,
 } from "../lib/index.js";
 import path from "node:path";
-import { itNoWin32 } from "$repo-utils";
+import { itNoWin32 } from "@babel-internal/repo-utils";
 import preset3 from "./fixtures/config-loading/preset3.js";
 import plugin6 from "./fixtures/config-loading/plugin6.js";
 

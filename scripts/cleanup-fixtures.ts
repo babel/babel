@@ -1,4 +1,4 @@
-import { repoRoot } from "$repo-utils";
+import { repoRoot } from "@babel-internal/repo-utils";
 import {
   existsSync,
   globSync,

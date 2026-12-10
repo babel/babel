@@ -2,8 +2,10 @@ import fs from "node:fs";
 import { join } from "node:path";
 import { URL, fileURLToPath } from "node:url";
 import { minify } from "terser";
-// @ts-expect-error No types for $repo-utils/babel-top-level
-import { babel, presetTypescript } from "$repo-utils/babel-top-level";
+import {
+  babel,
+  presetTypescript,
+} from "@babel-internal/repo-utils/babel-top-level";
 import { gzipSync } from "node:zlib";
 import type { Visitor } from "@babel/traverse";
 

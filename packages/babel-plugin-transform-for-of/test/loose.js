@@ -1,5 +1,5 @@
 import { transformSync } from "@babel/core";
-import { testLooseAssumptions } from "$repo-utils";
+import { testLooseAssumptions } from "@babel-internal/repo-utils";
 import plugin from "../lib/index.js";
 
 const code = "for (var a of b) break;";
