@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+// This module is loaded by .pnpmfile.mjs, before the dependencies are
+// installed: it must only import Node.js modules.
+
 export const repoRoot = path.resolve(import.meta.dirname, "../..");
 
 /**

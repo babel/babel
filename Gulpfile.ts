@@ -135,6 +135,7 @@ function getToolchainDigest() {
       // The versions of all the dependencies, and those that are installed
       "pnpm-lock.yaml",
       "pnpm-workspace.yaml",
+      ".pnpmfile.mjs",
       "node_modules/.modules.yaml",
       "package.json",
       "babel.config.ts",
