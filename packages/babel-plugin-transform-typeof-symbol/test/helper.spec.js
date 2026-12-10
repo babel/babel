@@ -1,6 +1,5 @@
 import * as babel from "@babel/core";
 import fs from "node:fs";
-import { fileURLToPath } from "node:url";
 
 import transformTypeofSymbol from "../lib/index.js";
 
@@ -22,11 +21,14 @@ describe("@babel/plugin-transform-typeof-symbol", () => {
   `(
     "shouldn't transpile the $type $runtime helper",
     async ({ type, runtime }) => {
-      let path = fileURLToPath(
-        import.meta.resolve(`${runtime}/helpers/typeof`),
+      // The "node" export condition comes before "import", so resolving
+      // `${runtime}/helpers/typeof` would always give the CJS helper.
+      const src = await readFile(
+        new URL(
+          type === "esm" ? "helpers/esm/typeof.js" : "helpers/typeof.js",
+          import.meta.resolve(`${runtime}/package.json`),
+        ),
       );
-      if (runtime === "esm") path = path.replace(".js", ".mjs");
-      const src = await readFile(path);
 
       const ast = babel.parseSync(src, {
         configFile: false,
