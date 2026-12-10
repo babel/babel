@@ -1,8 +1,11 @@
 // @ts-check
 /// <reference lib="es2015" types="node" />
 
+// Rules checked by `pnpm constraints`, and applied by `pnpm constraints --fix`.
+// See scripts/constraints/types.d.ts for the API.
+
 /**
- * @typedef {import('@yarnpkg/types').Yarn.Constraints.Context} Context
+ * @typedef {import("./scripts/constraints/types.d.ts").Context} Context
  * */
 
 const babel7plugins_babel8core = new Set(
@@ -13,8 +16,8 @@ const babel7plugins_babel8core = new Set(
  * Enforces that all workspaces depend on other workspaces using `workspace:^`
  * @param {Context} context
  */
-function enforceWorkspaceDependencies({ Yarn }) {
-  for (const dependency of Yarn.dependencies()) {
+function enforceWorkspaceDependencies({ Repo }) {
+  for (const dependency of Repo.dependencies()) {
     if (
       dependency.type === "dependencies" ||
       dependency.type === "devDependencies"
@@ -29,8 +32,8 @@ function enforceWorkspaceDependencies({ Yarn }) {
 /**
  * @param {Context} context
  */
-function enforcePackageInfo({ Yarn }) {
-  for (const workspace of Yarn.workspaces()) {
+function enforcePackageInfo({ Repo }) {
+  for (const workspace of Repo.workspaces()) {
     const info = {
       license: "MIT",
       repository: {
@@ -58,8 +61,8 @@ function enforcePackageInfo({ Yarn }) {
  * Enforces the engines.node field for all workspaces
  * @param {Context} context
  */
-function enforceEnginesNodeForPublicUnsetForPrivate({ Yarn }) {
-  for (const workspace of Yarn.workspaces()) {
+function enforceEnginesNodeForPublicUnsetForPrivate({ Repo }) {
+  for (const workspace of Repo.workspaces()) {
     if (
       workspace.manifest.private ||
       workspace.ident?.startsWith("@babel/runtime")
@@ -75,8 +78,8 @@ function enforceEnginesNodeForPublicUnsetForPrivate({ Yarn }) {
  * Enforces the main and types field to start with ./
  * @param {Context} context
  */
-function enforceMainAndTypes({ Yarn }) {
-  for (const workspace of Yarn.workspaces()) {
+function enforceMainAndTypes({ Repo }) {
+  for (const workspace of Repo.workspaces()) {
     const { main: currentMain, types: currentTypes } = workspace.manifest;
     if (currentMain && !currentMain.startsWith("./")) {
       workspace.set("main", "./" + currentMain);
@@ -91,8 +94,8 @@ function enforceMainAndTypes({ Yarn }) {
  * Enforces the type field to be set
  * @param {Context} context
  */
-function enforceType({ Yarn }) {
-  for (const workspace of Yarn.workspaces()) {
+function enforceType({ Repo }) {
+  for (const workspace of Repo.workspaces()) {
     if (!workspace.manifest.private && workspace.manifest.type !== "commonjs") {
       workspace.set("type", "module");
     }
@@ -107,8 +110,8 @@ function enforceType({ Yarn }) {
  * generated `dts/` folder use, which must match the versions of the workspaces.
  * @param {Context} context
  */
-function enforceDependenciesCatalog({ Yarn }) {
-  const packageDependencies = Yarn.dependencies().filter(
+function enforceDependenciesCatalog({ Repo }) {
+  const packageDependencies = Repo.dependencies().filter(
     dependency =>
       // Ignore peerDependencies, since changing them is a breaking change
       dependency.type !== "peerDependencies" &&
@@ -149,7 +152,7 @@ function enforceDependenciesCatalog({ Yarn }) {
 
     dependency.error(
       `"${dependency.ident}" is used by multiple packages (${[...workspaces].join(", ")}).` +
-        ` Dependencies used by multiple packages must use a Yarn catalog: add it to .yarnrc.yml.`
+        ` Dependencies used by multiple packages must use a catalog: add it to pnpm-workspace.yaml.`
     );
   }
 }
@@ -158,9 +161,9 @@ function enforceDependenciesCatalog({ Yarn }) {
  * Enforces that a dependency doesn't appear in both `dependencies` and `devDependencies`
  * @param {Context} context
  */
-function enforceNoDualTypeDependencies({ Yarn }) {
-  for (const dependency of Yarn.dependencies({ type: "devDependencies" })) {
-    const otherDependency = Yarn.dependency({
+function enforceNoDualTypeDependencies({ Repo }) {
+  for (const dependency of Repo.dependencies({ type: "devDependencies" })) {
+    const otherDependency = Repo.dependency({
       workspace: dependency.workspace,
       ident: dependency.ident,
       type: "dependencies",
@@ -178,8 +181,8 @@ function enforceNoDualTypeDependencies({ Yarn }) {
  * Enforces that @babel/helper-* must not depend on @babel/traverse, @babel/template, @babel/types if they peer-depend on @babel/core
  * @param {Context} context
  */
-function enforceBabelHelperBabelDeps({ Yarn }) {
-  for (const workspace of Yarn.workspaces()) {
+function enforceBabelHelperBabelDeps({ Repo }) {
+  for (const workspace of Repo.workspaces()) {
     if (workspace.ident?.startsWith("@babel/helper-")) {
       if (workspace.pkg.peerDependencies.has("@babel/core")) {
         workspace.unset("dependencies['@babel/template']");
@@ -195,8 +198,8 @@ function enforceBabelHelperBabelDeps({ Yarn }) {
  * Enforces that @babel/core must not be in dependency for most packages
  * @param {Context} context
  */
-function enforceBabelCoreNotInDeps({ Yarn }) {
-  for (const workspace of Yarn.workspaces()) {
+function enforceBabelCoreNotInDeps({ Repo }) {
+  for (const workspace of Repo.workspaces()) {
     if (
       workspace.pkg.peerDependencies.has("@babel/core") &&
       !workspace.manifest.dependencies?.["@babel/core"]
@@ -224,8 +227,8 @@ function enforceBabelCoreNotInDeps({ Yarn }) {
  * Also enforces `types` is unset in favor of the `exports` field for type exports.
  * @param {Context} context
  */
-function enforceExportsAndTypes({ Yarn }) {
-  for (const workspace of Yarn.workspaces()) {
+function enforceExportsAndTypes({ Repo }) {
+  for (const workspace of Repo.workspaces()) {
     if (workspace.manifest.private) continue;
     // Exclude packages with more complex `exports`
     const packageName = workspace.pkg.ident;
@@ -272,8 +275,8 @@ function enforceExportsAndTypes({ Yarn }) {
  * @param {Context} context
  * @param {string} version
  */
-function enforceBabelCoreVersionFor78Compat({ Yarn }, version) {
-  for (const workspace of Yarn.workspaces()) {
+function enforceBabelCoreVersionFor78Compat({ Repo }, version) {
+  for (const workspace of Repo.workspaces()) {
     if (workspace.cwd === ".") {
       workspace.set("devDependencies['@babel/core']", version);
     } else if (
@@ -289,8 +292,8 @@ function enforceBabelCoreVersionFor78Compat({ Yarn }, version) {
   }
 }
 
-function enforceBabelPeerDependencyVersion({ Yarn }) {
-  for (const workspace of Yarn.workspaces()) {
+function enforceBabelPeerDependencyVersion({ Repo }) {
+  for (const workspace of Repo.workspaces()) {
     if (workspace.pkg.peerDependencies.has("@babel/core")) {
       workspace.set("peerDependencies['@babel/core']", "^8.0.0");
     }
@@ -301,7 +304,7 @@ function enforceBabelPeerDependencyVersion({ Yarn }) {
 }
 
 /**
- * @type {import('@yarnpkg/types').Yarn.Config}
+ * @type {import("./scripts/constraints/types.d.ts").Config}
  */
 module.exports = {
   constraints: async ctx => {

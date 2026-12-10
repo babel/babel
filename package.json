@@ -17,7 +17,8 @@
     "test:esm": "node test/esm/index.ts",
     "test:runtime:generate-absolute-runtime": "node test/runtime-integration/generate-absolute-runtime.cjs",
     "test:runtime:bundlers": "node test/runtime-integration/bundlers.cjs",
-    "test:runtime:node": "node test/runtime-integration/node.cjs"
+    "test:runtime:node": "node test/runtime-integration/node.cjs",
+    "constraints": "node scripts/constraints/index.ts"
   },
   "packageManager": "pnpm@12.28.0",
   "devDependencies": {
@@ -49,7 +50,6 @@
     "@types/estree": "catalog:dev",
     "@types/jest": "^29.5.11",
     "@types/node": "^25.0.3",
-    "@yarnpkg/types": "^4.0.0",
     "babel-plugin-transform-charcodes": "^0.2.1",
     "c8": "^12.0.0",
     "charcodes": "catalog:dev",
