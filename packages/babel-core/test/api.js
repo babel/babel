@@ -352,6 +352,16 @@ describe("api", function () {
     );
   });
 
+  it("should not mutate parserOpts.plugins", function () {
+    const opts = {
+      parserOpts: { plugins: ["decorators-legacy"] },
+      plugins: [pluginSyntaxJSX],
+    };
+    transformSync("<a />", opts);
+    transformSync("<a />", opts);
+    expect(opts.parserOpts.plugins).toEqual(["decorators-legacy"]);
+  });
+
   it("options throw on falsy true", function () {
     return expect(function () {
       transformSync("", {
