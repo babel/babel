@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@babel/core": "workspace:^",
+    "@babel/eslint-parser": "workspace:^",
     "eslint": "catalog:babel-eslint"
   }
 }
