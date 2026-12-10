@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # "yarn release-tool version" looks for the latest tags in the
+          # "pnpm release-tool version" looks for the latest tags in the
           # commit history, but it doesn't need the old trees and blobs.
           fetch-depth: 0
           filter: tree:0
