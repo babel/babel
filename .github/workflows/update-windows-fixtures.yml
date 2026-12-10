@@ -72,6 +72,9 @@ jobs:
           ref: ${{ needs.pr-meta.outputs.sha }}
           persist-credentials: false
 
+      # Installs the pnpm version in the packageManager field of package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
@@ -86,7 +89,7 @@ jobs:
 
       - name: Regenerate fixtures
         run: |
-          yarn jest -u --ci || true
+          pnpm jest -u --ci || true
         env:
           BABEL_ENV: test
           OVERWRITE: true

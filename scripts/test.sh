@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-node="yarn node"
+node="node"
 jestArgs=()
 
 if [ "$TEST_DEBUG" ]; then
@@ -23,4 +23,4 @@ if [ -n "$TEST_ONLY" ]; then
   jestArgs+=("(packages|codemods|eslint)/.*$TEST_ONLY.*/test")
 fi
 
-$node "$(yarn bin jest)" "${jestArgs[@]}"
+$node node_modules/jest/bin/jest.js "${jestArgs[@]}"

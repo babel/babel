@@ -1,6 +1,4 @@
 name: Update Test262 parser tests
-env:
-  YARN_ENABLE_SCRIPTS: false # disable post-install scripts
 on:
   workflow_dispatch:
     inputs: {}
@@ -30,18 +28,21 @@ jobs:
           persist-credentials: false
           repository: tc39/test262
           path: build/test262
+      # Installs the pnpm version in the packageManager field of package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: "yarn"
+          cache: "pnpm"
       - name: Update test262 commit
         env:
           COMMIT: ${{ steps.test262.outputs.commit }}
         run: echo "$COMMIT" | ./scripts/parser-tests/bump-test262-version.sh
       - name: Build babel parser
         run: |
-          yarn install --immutable --mode=skip-build
+          pnpm install --frozen-lockfile
           make gulp build-rollup
       - name: Update test262 allow list
         run: |

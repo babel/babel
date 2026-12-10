@@ -1,11 +1,11 @@
 /**
  * Usage:
  * # Update AST/output.js for Babel 8
- * OVERWRITE=1 BABEL_8_BREAKING=1 yarn jest
+ * OVERWRITE=1 BABEL_8_BREAKING=1 pnpm jest
  * # Run this script to create all Babel 7 tests required for the Babel 8 AST changes
  * node ./scripts/generate-babel-7-tests.ts
  * # Update AST/output.js for Babel 7
- * OVERWRITE=1 yarn jest
+ * OVERWRITE=1 pnpm jest
  */
 
 import { execSync } from "node:child_process";

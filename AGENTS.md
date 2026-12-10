@@ -1,6 +1,6 @@
 # AGENTS instructions
 
-Babel is a JavaScript compiler, developed as a Yarn monorepo of ~150 packages under `packages/`. Human contributors: see [CONTRIBUTING.md](CONTRIBUTING.md) and [AI_POLICY.md](AI_POLICY.md).
+Babel is a JavaScript compiler, developed as a pnpm monorepo of ~150 packages under `packages/`. Human contributors: see [CONTRIBUTING.md](CONTRIBUTING.md) and [AI_POLICY.md](AI_POLICY.md).
 
 ## AI usage
 
@@ -26,20 +26,20 @@ Contributions that break any rule under AI usage are closed without review, and 
 
 ## Commands
 
-Requires Node `>=22.18.0` and Yarn 4.
+Requires Node `>=22.18.0` and pnpm (the version in `packageManager`).
 
 ```sh
 make bootstrap                      # install + build everything (after clone or dependency changes)
 make watch                          # rebuild lib/ on every src/ change; keep it running while you work
 make build-no-bundle                # one-off rebuild of lib/, without bundling
-yarn jest babel-parser              # tests for one package (matches substrings of the package name)
-yarn jest babel-parser -t "es2015"  # tests whose name matches a regex; fixture paths become space-separated names
-OVERWRITE=true yarn jest <package>  # regenerate expected fixture outputs
+pnpm jest babel-parser              # tests for one package (matches substrings of the package name)
+pnpm jest babel-parser -t "es2015"  # tests whose name matches a regex; fixture paths become space-separated names
+OVERWRITE=true pnpm jest <package>  # regenerate expected fixture outputs
 make lint                           # typecheck + eslint + type tests + prettier check
-yarn prettier --write .             # format files
+pnpm prettier --write .             # format files
 ```
 
-Tests import each package's built `lib/`, not `src/`: rebuild (or keep `make watch` running) before `yarn jest`, or the tests check stale code. More options: [CONTRIBUTING.md](CONTRIBUTING.md#running-lintingtests).
+Tests import each package's built `lib/`, not `src/`: rebuild (or keep `make watch` running) before `pnpm jest`, or the tests check stale code. More options: [CONTRIBUTING.md](CONTRIBUTING.md#running-lintingtests).
 
 ## Codebase map
 

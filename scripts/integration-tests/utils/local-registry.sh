@@ -21,8 +21,9 @@ function waitForLocalRegistry {
   # Wait for Verdaccio to boot
   grep -q "http address" <(tail -n +1 -f $tmp_registry_log)
 
-  # Set registry to local registry
+  # Set registry to local registry. pnpm doesn't read the NPM_CONFIG_* variables
   export NPM_CONFIG_REGISTRY="$custom_registry_url"
+  export PNPM_CONFIG_REGISTRY="$custom_registry_url"
   export YARN_NPM_PUBLISH_REGISTRY="$custom_registry_url"
   export YARN_NPM_REGISTRY_SERVER="$custom_registry_url"
   export YARN_NPM_AUTH_IDENT="username:password"
@@ -31,12 +32,18 @@ function waitForLocalRegistry {
 
 function loginLocalRegistry {
   export YARN_NPM_AUTH_IDENT="username:password"
+  # pnpm reads auth settings only from .npmrc files
+  local_registry_npmrc=`mktemp`
+  echo "//localhost:4873/:_auth=$(printf username:password | base64)" > "$local_registry_npmrc"
+  export PNPM_CONFIG_USERCONFIG="$local_registry_npmrc"
 }
 
 function stopLocalRegistry {
-  # Restore the original NPM and Yarn registry URLs and stop Verdaccio
+  # Restore the original npm, pnpm and Yarn registry URLs and stop Verdaccio
   fuser -k 4873/tcp
   unset NPM_CONFIG_REGISTRY
+  unset PNPM_CONFIG_REGISTRY
+  unset PNPM_CONFIG_USERCONFIG
   unset YARN_NPM_PUBLISH_REGISTRY
   unset YARN_NPM_REGISTRY_SERVER
 }

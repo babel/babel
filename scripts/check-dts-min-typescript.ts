@@ -24,13 +24,11 @@ if (typeof range !== "string") {
   throw new Error(`"engines.typescript" is missing in package.json`);
 }
 
-// This script uses npm rather than Yarn:
-// - `yarn npm info` resolves a range to its highest version only, while
-//   `npm view` lists every matching version.
-// - Installing the old TypeScript with Yarn inside the repo would modify the
-//   root package.json and yarn.lock. Outside the repo, `yarn` is no longer the
-//   version pinned in "packageManager" but whatever is installed globally
-//   (often Yarn 1). npm ships with Node.js and behaves the same everywhere.
+// This script uses npm rather than pnpm: installing the old TypeScript with
+// pnpm inside the repo would modify the root package.json and pnpm-lock.yaml.
+// Outside the repo, `pnpm` is no longer the version pinned in "packageManager"
+// but whatever is installed globally, if any. npm ships with Node.js and
+// behaves the same everywhere.
 
 // The lowest stable TypeScript release in the range. E.g. ">=5.0" gives
 // 5.0.2, since TypeScript 5.0.0 and 5.0.1 were only published as pre-releases.

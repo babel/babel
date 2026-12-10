@@ -26,7 +26,8 @@ startLocalRegistry "$PWD"/scripts/integration-tests/verdaccio-config.yml
 # already use the workspace: protocol so will get the version in the monorepo
 # and not from npm.
 node "$PWD"/scripts/integration-tests/utils/bump-babel-dependencies.js
-export YARN_ENABLE_IMMUTABLE_INSTALLS=false
+# pnpm-lock.yaml is outdated after the bump
+export PNPM_CONFIG_FROZEN_LOCKFILE=false
 
 # Build and test
 make -j test-ci

@@ -24,7 +24,7 @@ initializeE2Egit
 #==============================================================================#
 
 # Only the last step needs the registry: let it boot in the meanwhile. Until
-# then, yarn must not be pointed to it or it would store all our dependencies.
+# then, pnpm must not be pointed to it or it would store all our dependencies.
 bootLocalRegistry "$PWD"/scripts/integration-tests/verdaccio-config.yml
 
 # This script gets the last root package.json version,

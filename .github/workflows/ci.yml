@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  prepare-yarn-cache:
+  prepare-pnpm-cache:
     name: Prepare Cache
     runs-on: ubuntu-latest
     steps:
@@ -23,34 +23,36 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # Installs the pnpm version in the packageManager field of package.json
+      - &setup-pnpm
+        name: Setup pnpm
+        uses: pnpm/action-setup@v6
       - &setup-node
         name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
           check-latest: true
-          cache: "yarn"
-      - name: 'Check or update Yarn cache (fix w/ "yarn install")'
-        env:
-          YARN_ENABLE_HARDENED_MODE: true # enable hardened mode as CI may run on untrusted repos
-          YARN_ENABLE_SCRIPTS: false # disable post-install scripts
-          YARN_NODE_LINKER: pnp # use pnp linker for better linking performance: it's meant to update yarn cache only
+          cache: "pnpm"
+      # Only downloads the packages to the store, which is what the cache saves
+      - name: 'Check or update pnpm store (fix w/ "pnpm install")'
         run: |
-          yarn install --mode=skip-build
+          pnpm fetch --frozen-lockfile
 
-  yarn-validate:
-    name: Validate Yarn dependencies and constraints
-    needs: prepare-yarn-cache
+  pnpm-validate:
+    name: Validate pnpm dependencies and constraints
+    needs: prepare-pnpm-cache
     runs-on: ubuntu-latest
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: 'Check for unmet constraints (fix w/ "yarn constraints --fix")'
         run: |
           yarn constraints
-      - name: 'Check for duplicate dependencies (fix w/ "yarn dedupe")'
+      - name: 'Check for duplicate dependencies (fix w/ "pnpm dedupe")'
         run: |
-          yarn dedupe --check
+          pnpm dedupe --check
       - name: Check for dependency cycles
         # todo: investigate why we need to install dependencies here to not get
         # the following error:
@@ -63,13 +65,11 @@ jobs:
 
   build:
     name: Build Babel Artifacts
-    needs: prepare-yarn-cache
+    needs: prepare-pnpm-cache
     runs-on: ubuntu-latest
-    # Yarn PnP does not support native ESM yet (https://github.com/yarnpkg/berry/issues/638)
-    # env:
-    #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Build babel artifacts
         run: |
@@ -109,11 +109,9 @@ jobs:
     name: Build Babel Artifacts on Windows
     runs-on: windows-latest
     timeout-minutes: 30
-    # Yarn PnP does not support native ESM yet (https://github.com/yarnpkg/berry/issues/638)
-    # env:
-    #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Build babel artifacts
         shell: bash
@@ -135,9 +133,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
-        run: yarn install
+        run: pnpm install
       - name: Prepublish
         # Linting is done by the "Lint" job
         # cmd runs make.cmd, which Windows contributors without GNU make use
@@ -151,9 +150,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
-        run: yarn install
+        run: pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel-artifact
@@ -189,17 +189,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
         run: |
-          yarn install
+          pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel-artifact
       - name: Run tests
         run: |
-          yarn c8 jest --ci
-          yarn test:esm
+          pnpm c8 jest --ci
+          pnpm test:esm
         env:
           BABEL_ENV: test
           BABEL_COVERAGE: true
@@ -221,10 +222,11 @@ jobs:
         node-version: [24, 22, ">=27.0.0-alpha <27.0.0"]
     steps:
       - *checkout
-      - *setup-node # Run yarn on latest node
+      - *setup-pnpm
+      - *setup-node # Run pnpm on latest node
       - name: Install
         run: |
-          yarn install
+          pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel-artifact
@@ -238,7 +240,7 @@ jobs:
           node ./packages/babel-node/scripts/list-node-flags.js
       - name: Test on node.js ${{ matrix.node-version }}
         run: |
-          node ./node_modules/.bin/jest --ci
+          node ./node_modules/jest/bin/jest.js --ci
         env:
           BABEL_ENV: test
           TEST_FUZZ: true
@@ -254,26 +256,25 @@ jobs:
     timeout-minutes: 30
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
-        run: yarn install
+        run: pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel-artifact
       - name: Test
-        run: yarn jest --ci
+        run: pnpm jest --ci
         env:
           BABEL_ENV: test
 
   build-babel9:
     name: Build Babel 9 Artifacts
-    needs: prepare-yarn-cache
+    needs: prepare-pnpm-cache
     runs-on: ubuntu-latest
-    # Yarn PnP does not support native ESM yet (https://github.com/yarnpkg/berry/issues/638)
-    # env:
-    #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Build babel artifacts
         run: |
@@ -303,9 +304,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
-        run: yarn install
+        run: pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel9-artifact
@@ -321,16 +323,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
         run: |
-          yarn install
+          pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel9-artifact
       - name: Run tests
         run: |
-          yarn c8 jest --ci
+          pnpm c8 jest --ci
         env:
           BABEL_ENV: test
           BABEL_COVERAGE: true
@@ -352,14 +355,15 @@ jobs:
     timeout-minutes: 30
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
-        run: yarn install
+        run: pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel9-artifact
       - name: Test
-        run: yarn jest --ci
+        run: pnpm jest --ci
         env:
           BABEL_ENV: test
           BABEL_9_BREAKING: true
@@ -370,9 +374,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
-        run: yarn install
+        run: pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel-artifact
@@ -425,20 +430,21 @@ jobs:
         eslint-version: [9]
     steps:
       - *checkout
+      - *setup-pnpm
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: "yarn"
+          cache: "pnpm"
       - name: Install
-        run: yarn install
+        run: pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel-artifact
       - name: Downgrade ESLint to ${{ matrix.eslint-version }}
-        run: yarn up eslint@catalog:babel-eslint--${{ matrix.eslint-version }} eslint-plugin-import@catalog:babel-eslint--${{ matrix.eslint-version }} @eslint/js@catalog:babel-eslint--${{ matrix.eslint-version }}
+        run: pnpm up --recursive eslint@catalog:babel-eslint--${{ matrix.eslint-version }} eslint-plugin-import@catalog:babel-eslint--${{ matrix.eslint-version }} @eslint/js@catalog:babel-eslint--${{ matrix.eslint-version }}
       - name: Run babel/eslint tests
-        run: node ./node_modules/.bin/jest eslint
+        run: node ./node_modules/jest/bin/jest.js eslint
 
   test262-prepare:
     name: test262 - Prepare for running in parallel
@@ -492,13 +498,14 @@ jobs:
     needs: [build, test262-prepare]
     steps:
       - *checkout
+      - *setup-pnpm
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
           check-latest: true
       - name: Install
-        run: yarn install
+        run: pnpm install
       - uses: actions/download-artifact@v8
         with:
           name: babel-artifact
@@ -624,13 +631,14 @@ jobs:
 
   ensure-npm-packages-exist:
     name: Ensure npm packages exist
-    needs: yarn-validate
+    needs: pnpm-validate
     runs-on: ubuntu-latest
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
-        run: yarn install
+        run: pnpm install
       - name: Ensure npm packages exist
         run: |
           node ./scripts/ensure-packages-exist.ts --check-only
@@ -639,11 +647,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - *checkout
+      - *setup-pnpm
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: "yarn"
+          cache: "pnpm"
       - name: Build
         # Linting is done by the "Lint" job, and the tests by "Prepublish on Windows"
         run: make prepublish-no-test
@@ -656,7 +665,7 @@ jobs:
     permissions:
       contents: read # required for actions/checkout
       id-token: write # required for OIDC authentication with CodSpeed
-    needs: prepare-yarn-cache
+    needs: prepare-pnpm-cache
     # CodSpeed does not support the merge_group event
     if: github.event_name != 'merge_group'
     strategy:
@@ -682,9 +691,10 @@ jobs:
             args: "--iterations=40"
     steps:
       - *checkout
+      - *setup-pnpm
       - *setup-node
       - name: Install
-        run: yarn install
+        run: pnpm install
       - name: Build
         run: make gulp build
         env:
@@ -702,20 +712,23 @@ jobs:
         uses: CodSpeedHQ/action@v5
         with:
           mode: ${{ matrix.mode }}
+          # --import resolves the plugin from the cwd, and only the benchmark
+          # workspace depends on it
+          working-directory: benchmark
           # CodSpeed's node wrapper first runs each process only to read the
           # V8 flags the plugin needs. --import loads the plugin first, so that
           # run ends before the Babel packages are loaded.
           run: >-
             xargs -P "${{ matrix.parallel }}" -L 1 sh -c
-            'exec node --import @codspeed/tinybench-plugin --expose-gc --no-allocation-site-pretenuring "./benchmark/$0" --only-current --fixture="$1" ${{ matrix.args }}'
-            < benchmark-cases.txt
+            'exec node --import @codspeed/tinybench-plugin --expose-gc --no-allocation-site-pretenuring "./$0" --only-current --fixture="$1" ${{ matrix.args }}'
+            < ../benchmark-cases.txt
 
   required-checks:
     name: Required Checks
     runs-on: ubuntu-latest
     if: always()
     needs:
-      - yarn-validate
+      - pnpm-validate
       - prepublish-windows
       - publint
       - lint

@@ -27,7 +27,8 @@
     "bin",
     "lib",
     "typings/babel-parser.d.ts",
-    "index.cjs"
+    "index.cjs",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": "^22.18.0 || >=24.11.0"

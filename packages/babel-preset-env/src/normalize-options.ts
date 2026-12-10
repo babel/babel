@@ -31,7 +31,7 @@ const getValidIncludesAndExcludes = (type: "include" | "exclude") => {
 };
 
 /*
- * NOTE: When running `yarn knip`, this export is marked as unused. It's actually used
+ * NOTE: When running `pnpm knip`, this export is marked as unused. It's actually used
  * in ../../test/normalize-options.skip-bundled.js.
  */
 export const normalizePluginName = (plugin: string) =>
@@ -77,7 +77,7 @@ const expandIncludesAndExcludes = (
 };
 
 /*
- * NOTE: When running `yarn knip`, this export is marked as unused. It's actually used
+ * NOTE: When running `pnpm knip`, this export is marked as unused. It's actually used
  * in ../../test/normalize-options.skip-bundled.js.
  */
 export const checkDuplicateIncludeExcludes = (
@@ -106,7 +106,7 @@ const normalizeTargets = (
 };
 
 /*
- * NOTE: When running `yarn knip`, this export is marked as unused. It's actually used
+ * NOTE: When running `pnpm knip`, this export is marked as unused. It's actually used
  * in ../../test/normalize-options.skip-bundled.js.
  */
 export const validateModulesOption = (

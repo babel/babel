@@ -40,20 +40,26 @@ const target: Record<string, Target> = new Proxy(targets, {
 
 const SOURCES = ["packages", "codemods", "eslint"];
 
-// Run the Yarn release checked into the repository directly, as the global
-// `yarn` command would do: it avoids its startup cost and, on Windows,
-// spawning a .cmd shim.
-const YARN_PATH = path.resolve(
-  import.meta.dirname,
-  /^yarnPath: *(\S+)/m.exec(
-    readFileSync(path.join(import.meta.dirname, ".yarnrc.yml"), "utf8")
-  )![1]
-);
-
 const COMMANDS: Record<string, string[]> = {
   node: [process.execPath],
-  yarn: [process.execPath, YARN_PATH],
 };
+
+// Run the bins of the root dependencies with Node.js directly, rather than
+// through `pnpm exec`: it avoids the package manager's startup cost and, on
+// Windows, spawning a .cmd shim.
+const BIN_PACKAGES: Record<string, string> = { tsc: "typescript" };
+
+function resolveBin(name: string): string {
+  const pkgDir = path.join(
+    import.meta.dirname,
+    "node_modules",
+    BIN_PACKAGES[name] ?? name
+  );
+  const { bin } = JSON.parse(
+    readFileSync(path.join(pkgDir, "package.json"), "utf8")
+  );
+  return path.join(pkgDir, typeof bin === "string" ? bin : bin[name]);
+}
 
 function exec(
   executable: string,
@@ -66,6 +72,8 @@ function exec(
 
   const [file, ...fileArgs] = COMMANDS[executable] ?? [executable];
   const result = spawnSync(file, [...fileArgs, ...args], {
+    // pnpm is a .cmd shim on Windows, which can only run in a shell
+    shell: process.platform === "win32" && executable === "pnpm",
     stdio: inheritStdio ? "inherit" : ["inherit", "pipe", "pipe"],
     cwd: cwd && path.resolve(cwd),
     // `env()` replaces `process.env`, which Node.js >= 26.11 no longer passes
@@ -96,13 +104,19 @@ function exec(
   return inheritStdio ? "" : result.stdout.replace(/\r?\n$/, "");
 }
 
-function yarn(
-  args: string[],
+function pnpm(args: string[], cwd?: string) {
+  return exec("pnpm", args, cwd);
+}
+
+// Runs the bin `name` of a root dependency.
+function bin(
+  [name, ...args]: string[],
   cwd?: string,
   inheritStdio?: boolean,
   noExit?: boolean
 ) {
-  return exec("yarn", args, cwd, inheritStdio, noExit);
+  COMMANDS[name] ??= [process.execPath, resolveBin(name)];
+  return exec(name, args, cwd, inheritStdio, noExit);
 }
 
 function node(args: string[], cwd?: string, inheritStdio?: boolean) {
@@ -209,7 +223,7 @@ target["clean-runtime-helpers"] = function () {
 target["bootstrap-only"] = function () {
   target["clean-all"]();
 
-  yarn(["install"]);
+  pnpm(["install"]);
 };
 
 target["bootstrap"] = function () {
@@ -324,7 +338,7 @@ target["prepublish-build"] = function () {
       gulp(["build-publish"]);
       if (!process.env.TSCHECK_EMIT_ONLY) {
         target["tscheck-helpers"]();
-        yarn(["tsc", "-p", "tsconfig.dts-bundles.json"]);
+        bin(["tsc", "-p", "tsconfig.dts-bundles.json"]);
       }
       target["clone-license"]();
       target["build-flow-typings"]();
@@ -364,7 +378,7 @@ target["bundle-babel-parser-dts"] = function () {
 target["prepublish-prepare-dts-no-clean"] = function () {
   gulp(["bundle-dts"]);
   if (!process.env.TSCHECK_EMIT_ONLY) {
-    yarn(["tsc", "-p", "tsconfig.dts-bundles.json"]);
+    bin(["tsc", "-p", "tsconfig.dts-bundles.json"]);
   }
 };
 
@@ -395,7 +409,7 @@ target["tscheck-babel-parser"] = function () {
 };
 
 target["tscheck-helpers"] = function () {
-  yarn(["tsc", "-p", "./packages/babel-helpers/src/helpers/tsconfig.json"]);
+  bin(["tsc", "-p", "./packages/babel-helpers/src/helpers/tsconfig.json"]);
 };
 
 target["clean-ts"] = function () {
@@ -443,7 +457,7 @@ function eslintCheck() {
   // the memory usage grows with it.
   env(
     () =>
-      yarn([
+      bin([
         "eslint",
         "packages",
         ...ESLINT_NON_PACKAGES_SOURCES,
@@ -487,7 +501,7 @@ function eslintFix() {
     // Run in a single process with workers. Needs a lot of memory (23GiB).
     env(
       () =>
-        yarn([
+        bin([
           "eslint",
           "packages",
           ...ESLINT_NON_PACKAGES_SOURCES,
@@ -504,7 +518,7 @@ function eslintFix() {
       try {
         env(
           () =>
-            yarn(
+            bin(
               ["eslint", ...chunk, ...eslintArgs],
               undefined,
               undefined,
@@ -524,20 +538,20 @@ function eslintFix() {
 target["lint"] = function () {
   env(() => target["tscheck"](), { TSCHECK_SILENT: "true" });
   eslintCheck();
-  yarn(["tstyche"]);
+  bin(["tstyche"]);
   target["lint-prettier"]();
 };
 
 target["lint-ci"] = function () {
   target["tscheck"]();
   eslintCheck();
-  yarn(["tstyche"]);
+  bin(["tstyche"]);
   target["lint-prettier"]();
   target["prepublish-prepare-dts-no-clean"]();
 };
 
 target["lint-prettier"] = function () {
-  yarn(["prettier", ".", "--check"]);
+  bin(["prettier", ".", "--check"]);
 };
 
 target["fix"] = function () {
@@ -551,7 +565,7 @@ target["fix-js"] = function () {
 };
 
 target["fix-prettier"] = function () {
-  yarn(["prettier", ".", "--write"]);
+  bin(["prettier", ".", "--write"]);
 };
 
 target["watch"] = function () {
@@ -574,7 +588,7 @@ target["test"] = function () {
 };
 
 target["test-only"] = function (args = []) {
-  yarn(["jest", ...args]);
+  bin(["jest", ...args]);
 };
 
 target["test-cov"] = function () {
@@ -582,7 +596,7 @@ target["test-cov"] = function () {
 
   env(
     () => {
-      yarn(["c8", "jest"]);
+      bin(["c8", "jest"]);
     },
     {
       BABEL_ENV: "test",
@@ -676,7 +690,7 @@ target["new-version"] = function () {
   target["new-version-checklist"]();
 
   exec("git", ["pull", "--rebase"]);
-  yarn(["release-tool", "version", "-f", "@babel/standalone"]);
+  exec("yarn", ["release-tool", "version", "-f", "@babel/standalone"]);
 };
 
 // `node Makefile.ts <target>... [-- <args>]` runs the targets in order, passing

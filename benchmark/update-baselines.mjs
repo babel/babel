@@ -33,5 +33,5 @@ for (const name of Object.keys(packageFileObj.devDependencies)) {
 const newFile = JSON.stringify(packageFileObj, null, 2) + "\n";
 if (packageFile !== newFile) {
   writeFileSync(packageFilePath, newFile, "utf8");
-  console.log("Please run `yarn` to apply changes.");
+  console.log("Please run `pnpm install` to apply changes.");
 }

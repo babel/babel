@@ -39,6 +39,6 @@ export default {
   ],
   // We don't need module name mappers here as dependencies of workspace
   // package should be declared explicitly in the package.json
-  // Yarn will generate correct file links so that Jest can resolve correctly
+  // pnpm will generate correct file links so that Jest can resolve correctly
   moduleNameMapper: {},
 } satisfies Config;

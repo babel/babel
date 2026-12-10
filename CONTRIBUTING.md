@@ -39,7 +39,7 @@ Feel free to check out the `#discussion`/`#development` channels on our [Slack](
 
 _Node_: Check that Node is [installed](https://nodejs.org/en/download/) with version `>=22.18.0`. You can check this with `node -v`.
 
-_Yarn_: Make sure that Yarn is [installed](https://yarnpkg.com/getting-started/install) with version `>=4.0.0`.
+_pnpm_: Make sure that pnpm is [installed](https://pnpm.io/installation). The version pinned in the `packageManager` field of `package.json` is used automatically, for example through [Corepack](https://pnpm.io/installation#using-corepack).
 
 _Make_: If you are running Windows 10, you'll need to do one of the following:
 
@@ -106,13 +106,13 @@ $ make test
 
 ```sh
 # ~13 sec on a MacBook Pro (Late 2021)
-$ yarn jest
+$ pnpm jest
 ```
 
 #### Run tests for Babel 8
 
 ```sh
-$ BABEL_8_BREAKING=true yarn jest
+$ BABEL_8_BREAKING=true pnpm jest
 ```
 
 #### Run tests for a specific package
@@ -120,7 +120,7 @@ $ BABEL_8_BREAKING=true yarn jest
 When working on an issue, you will most likely want to focus on a particular [packages](https://github.com/babel/babel/tree/main/packages). For example, to run tests on `babel-cli`:
 
 ```sh
-$ yarn jest babel-cli
+$ pnpm jest babel-cli
 ```
 
 <details>
@@ -129,7 +129,7 @@ $ yarn jest babel-cli
 
 ```sh
 # Run tests for the @babel/plugin-transform-classes package.
-$ yarn jest classes
+$ pnpm jest classes
 ```
 
 Or you can use the `TEST_ONLY` environment variable:
@@ -146,7 +146,7 @@ $ TEST_ONLY=babel-cli make test-only
 Use the [Jest CLI `-t` option](https://jestjs.io/docs/cli#--testnamepatternregex) to run a subset of tests with a name that matches the regex:
 
 ```sh
-$ yarn jest -t transformation
+$ pnpm jest -t transformation
 ```
 
 Substitute spaces for hyphens and forward slashes when targeting specific test names:
@@ -160,7 +160,7 @@ packages/babel-plugin-transform-arrow-functions/test/fixtures/arrow-functions/de
 You can use:
 
 ```sh
-$ yarn jest -t "arrow functions destructuring parameters"
+$ pnpm jest -t "arrow functions destructuring parameters"
 ```
 
 Or you can use the `TEST_GREP` environment variable:
@@ -174,7 +174,7 @@ $ TEST_GREP="arrow functions destructuring parameters" make test-only
 To enable the Node.js debugger, run node with `--inspect-brk` option and include the [Jest CLI `-i` option](https://jestjs.io/docs/cli#--runinband) or you [may not hit breakpoints with the chrome debugger](https://github.com/nodejs/node/issues/26609).
 
 ```sh
-yarn run --inspect-brk jest -i packages/package-to-test
+node --inspect-brk node_modules/jest/bin/jest.js -i packages/package-to-test
 ```
 
 <details>
@@ -192,25 +192,25 @@ $ TEST_DEBUG=true make test-only
 You can combine `-i` with `-t` to debug a subset of tests. For example,
 
 ```sh
-yarn run --inspect-brk jest -i babel-plugin-arrow-functions -t "destructuring parameters"
+node --inspect-brk node_modules/jest/bin/jest.js -i babel-plugin-arrow-functions -t "destructuring parameters"
 ```
 
 If you plan to stay long in the debugger (which you'll likely do!), you may increase the test timeout by the [Jest CLI `--testTimeout` option](https://jestjs.io/docs/cli#--testtimeoutnumber). For example to increase test timeout to 500 seconds
 
 ```sh
-yarn run --inspect-brk jest -i babel-parser -t "my new test" --testTimeout=500000
+node --inspect-brk node_modules/jest/bin/jest.js -i babel-parser -t "my new test" --testTimeout=500000
 ```
 
 To overwrite any test fixtures when fixing a bug or anything, add the env variable `OVERWRITE=true`
 
 ```sh
-$ OVERWRITE=true yarn jest babel-plugin-transform-classes
+$ OVERWRITE=true pnpm jest babel-plugin-transform-classes
 ```
 
 Sometimes you may have to update Babel 8 test fixtures as well, run `OVERWRITE=true` with `BABEL_8_BREAKING=true`:
 
 ```sh
-$ BABEL_8_BREAKING=true OVERWRITE=true yarn jest babel-parser
+$ BABEL_8_BREAKING=true OVERWRITE=true pnpm jest babel-parser
 ```
 
 #### Test coverage

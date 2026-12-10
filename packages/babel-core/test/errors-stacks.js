@@ -26,6 +26,11 @@ function expectError(run) {
       /\n\s*at (?:process\.)?processTicksAndRejections \((?:node:)?internal\/process\/task_queues[^\n]+/g,
       "",
     );
+    // Remove the virtual store directory that pnpm adds to package paths
+    stack = stack.replace(
+      /node_modules\/\.pnpm\/[^/]+\/node_modules\//g,
+      "node_modules/",
+    );
     // Remove jest-related stack frames.
     // The `at async Promise.all` frame comes from inside jest-light-runner and is only
     // visible when using --run-in-band, comes from inside jest but doesn't have an
