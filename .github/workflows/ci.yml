@@ -47,9 +47,9 @@ jobs:
       - *checkout
       - *setup-pnpm
       - *setup-node
-      - name: 'Check for unmet constraints (fix w/ "yarn constraints --fix")'
+      - name: 'Check for unmet constraints (fix w/ "pnpm constraints --fix")'
         run: |
-          yarn constraints
+          pnpm constraints
       - name: 'Check for duplicate dependencies (fix w/ "pnpm dedupe")'
         run: |
           pnpm dedupe --check

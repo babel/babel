@@ -31,7 +31,7 @@ cd ../..
 export PNPM_CONFIG_FROZEN_LOCKFILE=false
 
 make clean-node-modules
-yarn constraints --fix
+pnpm constraints --fix
 pnpm install
 
 packagesToTest=$(node -e '
@@ -57,5 +57,5 @@ bash -c "rm -r $foldersToRemove" # Call `bash` to perform glob expansion
 TEST_babel7plugins_babel8core=true pnpm jest $packagesToTest
 
 # Reset package.json changes
-BABEL_CORE_DEV_DEP_VERSION= yarn constraints --fix
+BABEL_CORE_DEV_DEP_VERSION= pnpm constraints --fix
 BABEL_CORE_DEV_DEP_VERSION= pnpm install
