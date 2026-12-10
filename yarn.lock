@@ -328,7 +328,7 @@ __metadata:
     "@babel/core": "workspace:^"
     "@babel/helper-transform-fixture-test-runner": "workspace:^"
     "@jridgewell/trace-mapping": "catalog:"
-    chokidar: "npm:^5.0.0"
+    chokidar: "catalog:"
     commander: "catalog:"
     convert-source-map: "catalog:"
     glob: "npm:^15.0.3"
@@ -6986,7 +6986,7 @@ __metadata:
     babel-plugin-transform-charcodes: "npm:^0.2.1"
     c8: "npm:^12.0.0"
     charcodes: "catalog:dev"
-    chokidar: "npm:^6.0.0"
+    chokidar: "catalog:"
     core-js: "catalog:"
     eslint: "catalog:dev"
     eslint-config-prettier: "npm:^10.1.8"
@@ -7315,12 +7315,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chokidar@npm:^6.0.0":
-  version: 6.0.0
-  resolution: "chokidar@npm:6.0.0"
+"chokidar@npm:^6.0.1":
+  version: 6.0.1
+  resolution: "chokidar@npm:6.0.1"
   dependencies:
     readdirp: "npm:^5.1.1"
-  checksum: 10/ad213ded0ed673072ea3d7a48e9b2133aeb74a1ecde59c4fed7a3793078c5beb4763842d836979ba24ff34e5bd8a1b6bbdf73be45aef39ed559478299d87dd92
+  checksum: 10/5a787e75db4e0ed07aa0939cb7bd99eb3ab762ee28ce632cf432bb78081ba8e76b062b1342d0a725678c0ad50501235abc7469ca082752de1316e18e3119b24c
   languageName: node
   linkType: hard
 
