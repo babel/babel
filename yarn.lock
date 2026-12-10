@@ -328,6 +328,7 @@ __metadata:
     "@babel/core": "workspace:^"
     "@babel/helper-transform-fixture-test-runner": "workspace:^"
     "@jridgewell/trace-mapping": "catalog:"
+    "@types/convert-source-map": "catalog:"
     chokidar: "catalog:"
     commander: "catalog:"
     convert-source-map: "catalog:"
@@ -375,6 +376,7 @@ __metadata:
   resolution: "@babel/code-frame@workspace:packages/babel-code-frame"
   dependencies:
     "@babel/helper-validator-identifier": "workspace:^"
+    "@types/charcodes": "catalog:dev"
     charcodes: "catalog:dev"
     js-tokens: "npm:^10.0.0"
   languageName: unknown
@@ -496,9 +498,9 @@ __metadata:
     "@babel/types": "workspace:^"
     "@cspotcode/source-map-support": "catalog:"
     "@jridgewell/trace-mapping": "catalog:"
-    "@types/convert-source-map": "npm:^2.0.0"
+    "@types/convert-source-map": "catalog:"
     "@types/gensync": "npm:^1.0.5"
-    "@types/resolve": "npm:^1.3.2"
+    "@types/resolve": "catalog:dev"
     convert-source-map: "catalog:"
     empathic: "catalog:"
     gensync: "npm:^1.0.0-beta.2"
@@ -517,7 +519,7 @@ __metadata:
   dependencies:
     "@babel/core": "workspace:^"
     "@babel/helper-fixtures": "workspace:^"
-    "@types/estree": "npm:^1.0.5"
+    "@types/estree": "catalog:dev"
     dedent: "catalog:dev"
     eslint: "catalog:babel-eslint"
     eslint-scope: "npm:^9.1.0"
@@ -534,6 +536,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/eslint-plugin-development-internal@workspace:eslint/babel-eslint-plugin-development-internal"
   dependencies:
+    "@types/estree": "catalog:dev"
     eslint: "catalog:babel-eslint"
     eslint-plugin-import: "catalog:babel-eslint"
   peerDependencies:
@@ -546,6 +549,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/eslint-plugin-development@workspace:eslint/babel-eslint-plugin-development"
   dependencies:
+    "@types/estree": "catalog:dev"
     eslint: "catalog:babel-eslint"
   peerDependencies:
     eslint: ^9.0.0 || ^10.0.0
@@ -642,6 +646,7 @@ __metadata:
     "@jridgewell/gen-mapping": "catalog:"
     "@jridgewell/sourcemap-codec": "catalog:dev"
     "@jridgewell/trace-mapping": "catalog:"
+    "@types/charcodes": "catalog:dev"
     "@types/jsesc": "npm:^3.0.3"
     charcodes: "catalog:dev"
     jsesc: "npm:^3.0.2"
@@ -743,7 +748,7 @@ __metadata:
     "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
     "@babel/preset-env": "workspace:^"
     "@babel/traverse": "workspace:^"
-    "@types/charcodes": "npm:^0.2.0"
+    "@types/charcodes": "catalog:dev"
     charcodes: "catalog:dev"
     verkit: "catalog:"
   peerDependencies:
@@ -1081,6 +1086,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/helper-string-parser@workspace:packages/babel-helper-string-parser"
   dependencies:
+    "@types/charcodes": "catalog:dev"
     charcodes: "catalog:dev"
   languageName: unknown
   linkType: soft
@@ -1095,6 +1101,7 @@ __metadata:
     "@babel/helper-fixtures": "workspace:^"
     "@jridgewell/sourcemap-codec": "catalog:dev"
     "@jridgewell/trace-mapping": "catalog:"
+    "@types/resolve": "catalog:dev"
     jest-diff: "npm:^30.0.0"
     resolve: "npm:2.0.0-next.5"
   languageName: unknown
@@ -1111,6 +1118,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/helper-validator-identifier@workspace:packages/babel-helper-validator-identifier"
   dependencies:
+    "@types/charcodes": "catalog:dev"
     "@types/regenerate": "npm:^1.4.0"
     "@unicode/unicode-16.0.0": "npm:^2.0.7"
     "@unicode/unicode-18.0.0": "npm:^2.0.7"
@@ -1261,6 +1269,7 @@ __metadata:
     "@babel/helper-string-parser": "workspace:^"
     "@babel/helper-validator-identifier": "workspace:^"
     "@babel/types": "workspace:^"
+    "@types/charcodes": "catalog:dev"
     charcodes: "catalog:dev"
     typescript: "catalog:dev"
   bin:
@@ -3273,6 +3282,7 @@ __metadata:
     "@babel/helper-check-duplicate-nodes": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
+    "@babel/parser": "workspace:^"
     "@babel/plugin-proposal-function-sent": "workspace:^"
     "@babel/plugin-transform-arrow-functions": "workspace:^"
     "@babel/plugin-transform-block-scoping": "workspace:^"
@@ -7018,6 +7028,7 @@ __metadata:
     tstyche: "npm:^7.1.0"
     typescript: "catalog:dev"
     typescript-eslint: "npm:8.75.0"
+    verkit: "catalog:"
   languageName: unknown
   linkType: soft
 

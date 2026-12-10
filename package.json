@@ -82,7 +82,8 @@
     "terser": "catalog:dev",
     "tstyche": "^7.1.0",
     "typescript": "catalog:dev",
-    "typescript-eslint": "8.75.0"
+    "typescript-eslint": "8.75.0",
+    "verkit": "catalog:"
   },
   "workspaces": [
     "codemods/*",
