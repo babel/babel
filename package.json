@@ -67,7 +67,7 @@
     "husky": "^9.0.11",
     "is-ci": "^4.1.0",
     "jest": "^30.4.2",
-    "jest-light-runner": "^0.8.2",
+    "jest-light-runner": "^0.8.3",
     "jest-worker": "^30.4.1",
     "json5": "^2.2.3",
     "knip": "^6.35.1",
