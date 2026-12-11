@@ -74,3 +74,56 @@ describe("path.isReferencedIdentifier", () => {
     },
   );
 });
+
+describe("virtual types of wrapped assignment targets", () => {
+  function getFirst(code, type, options) {
+    let result;
+    traverse(parse(code, options), {
+      [type](path) {
+        result ??= path;
+      },
+    });
+    return result;
+  }
+
+  describe.each([
+    ["no option", {}],
+    [
+      "createParenthesizedExpressions",
+      { createParenthesizedExpressions: true },
+    ],
+    ["typescript", { plugins: ["typescript"] }],
+  ])("%s", (_, options) => {
+    const input = options.plugins ? "(x as any) = 10;" : "(x) = 10;";
+    const memberInput = options.plugins ? "(o.x as any) = 10;" : "(o.x) = 10;";
+
+    it("isReferencedIdentifier", () => {
+      const path = getFirst(input, "Identifier", options);
+      expect(path.isReferencedIdentifier()).toBe(false);
+    });
+
+    it("isReferenced", () => {
+      const path = getFirst(input, "Identifier", options);
+      expect(path.isReferenced()).toBe(false);
+    });
+
+    it("isBindingIdentifier", () => {
+      const path = getFirst(input, "Identifier", options);
+      expect(path.isBindingIdentifier()).toBe(true);
+    });
+
+    it("isReferencedMemberExpression", () => {
+      const path = getFirst(memberInput, "MemberExpression", options);
+      expect(path.isReferencedMemberExpression()).toBe(false);
+    });
+  });
+
+  it("an object wrapped in parentheses is referenced", () => {
+    const path = getFirst("(x).y = 10;", "Identifier", {
+      createParenthesizedExpressions: true,
+    });
+    expect(path.isReferencedIdentifier()).toBe(true);
+    expect(path.isReferenced()).toBe(true);
+    expect(path.isBindingIdentifier()).toBe(false);
+  });
+});

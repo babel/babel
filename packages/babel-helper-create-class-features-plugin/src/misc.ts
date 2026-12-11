@@ -1,6 +1,7 @@
 import { template, types as t } from "@babel/core";
 import type { File, NodePath, Scope, Visitor } from "@babel/core";
 import { visitors } from "@babel/traverse";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 
 const findBareSupers = visitors.environmentVisitor<
   NodePath<t.CallExpression>[]
@@ -151,7 +152,8 @@ export function injectInitialization(
       } else {
         nodes = nodes.map(n => t.cloneNode(n));
       }
-      if (!bareSuper.parentPath.isExpressionStatement()) {
+      const outerPath = walkUpTransparentExprWrappers(bareSuper);
+      if (!outerPath.parentPath.isExpressionStatement()) {
         const allNodes: t.Expression[] = [
           bareSuper.node,
           ...nodes.map(n => t.toExpression(n)),
@@ -159,7 +161,7 @@ export function injectInitialization(
         if (!lastReturnsThis) allNodes.push(t.thisExpression());
         bareSuper.replaceWith(t.sequenceExpression(allNodes));
       } else {
-        bareSuper.insertAfter(nodes);
+        outerPath.insertAfter(nodes);
       }
     }
   } else {

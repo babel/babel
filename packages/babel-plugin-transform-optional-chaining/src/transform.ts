@@ -1,12 +1,10 @@
 import { types as t, template, type NodePath, type Scope } from "@babel/core";
 import {
+  walkUpTransparentExprWrappers,
   skipTransparentExprWrapperNodes,
   skipTransparentExprWrappers,
 } from "@babel/helper-skip-transparent-expression-wrappers";
-import {
-  willPathCastToBoolean,
-  findOutermostTransparentParent,
-} from "./util.ts";
+import { willPathCastToBoolean } from "./util.ts";
 
 // TODO(Babel 9): Use .at(-1)
 const last = <T>(arr: T[]) => arr[arr.length - 1];
@@ -236,11 +234,12 @@ export function transformOptionalChain(
   const ifNullishVoid =
     !ifNullishBoolean && t.isUnaryExpression(ifNullish, { operator: "void" });
 
+  const outerPath = walkUpTransparentExprWrappers(replacementPath);
   const isEvaluationValueIgnored =
-    (t.isExpressionStatement(replacementPath.parent) &&
-      !replacementPath.isCompletionRecord()) ||
-    (t.isSequenceExpression(replacementPath.parent) &&
-      last(replacementPath.parent.expressions) !== replacementPath.node);
+    (t.isExpressionStatement(outerPath.parent) &&
+      !outerPath.isCompletionRecord()) ||
+    (t.isSequenceExpression(outerPath.parent) &&
+      last(outerPath.parent.expressions) !== outerPath.node);
 
   // prettier-ignore
   const tpl = ifNullishFalse
@@ -267,7 +266,7 @@ export function transform(
 
   // maybeWrapped points to the outermost transparent expression wrapper
   // or the path itself
-  const maybeWrapped = findOutermostTransparentParent(path);
+  const maybeWrapped = walkUpTransparentExprWrappers(path);
   const { parentPath } = maybeWrapped;
 
   if (parentPath.isUnaryExpression({ operator: "delete" })) {

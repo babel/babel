@@ -16,6 +16,7 @@
   "main": "./lib/index.js",
   "dependencies": {
     "@babel/helper-module-imports": "workspace:^",
+    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^",
     "@babel/helper-validator-identifier": "workspace:^",
     "@babel/traverse": "workspace:^"
   },

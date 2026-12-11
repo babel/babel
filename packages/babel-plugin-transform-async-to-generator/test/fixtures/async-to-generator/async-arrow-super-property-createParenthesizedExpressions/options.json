@@ -1,0 +1,6 @@
+{
+  "parserOpts": {
+    "allowReturnOutsideFunction": true,
+    "createParenthesizedExpressions": true
+  }
+}

@@ -314,5 +314,26 @@ describe("path/introspection", function () {
       expect(a._guessExecutionStatusRelativeTo(b)).toBe("before");
       expect(c._guessExecutionStatusRelativeTo(b)).toBe("unknown");
     });
+
+    it.each([
+      ["no option", {}],
+      [
+        "createParenthesizedExpressions",
+        { createParenthesizedExpressions: true },
+      ],
+    ])("works with parenthesized calls of functions (%s)", (_, options) => {
+      const program = getPath(
+        `
+        let x;
+        (f)();
+        function f() { x; }
+      `,
+        options,
+      );
+      const binding = program.scope.getBinding("x");
+      const ref = program.get("body.2.body.body.0.expression");
+
+      expect(binding.path._guessExecutionStatusRelativeTo(ref)).toBe("before");
+    });
   });
 });

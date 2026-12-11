@@ -3,6 +3,7 @@ import ReplaceSupers from "@babel/helper-replace-supers";
 import { template, types as t } from "@babel/core";
 import { visitors } from "@babel/traverse";
 import annotateAsPure from "@babel/helper-annotate-as-pure";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 
 type ClassAssumptions = {
   setClassMethods: boolean;
@@ -369,10 +370,11 @@ export default function transformClass(
       call = t.callExpression(file.addHelper("callSuper"), args);
     }
 
+    const statementPath = walkUpTransparentExprWrappers(bareSuper).parentPath;
     if (
-      bareSuper.parentPath.isExpressionStatement() &&
-      bareSuper.parentPath.container === body.node.body &&
-      body.node.body.length - 1 === bareSuper.parentPath.key
+      statementPath.isExpressionStatement() &&
+      statementPath.container === body.node.body &&
+      body.node.body.length - 1 === statementPath.key
     ) {
       // this super call is the last statement in the body so we can just straight up
       // turn it into a return
@@ -381,7 +383,7 @@ export default function transformClass(
         call = t.assignmentExpression("=", thisRef(), call);
       }
 
-      bareSuper.parentPath.replaceWith(t.returnStatement(call));
+      statementPath.replaceWith(t.returnStatement(call));
     } else {
       bareSuper.replaceWith(t.assignmentExpression("=", thisRef(), call));
     }

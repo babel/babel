@@ -1,5 +1,5 @@
 import type { NodePath } from "@babel/core";
-import { isTransparentExprWrapper } from "@babel/helper-skip-transparent-expression-wrappers";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 /**
  * Test if a NodePath will be cast to boolean when evaluated.
  * It respects transparent expression wrappers defined in
@@ -16,7 +16,7 @@ import { isTransparentExprWrapper } from "@babel/helper-skip-transparent-express
  * @returns {boolean}
  */
 export function willPathCastToBoolean(path: NodePath): boolean {
-  const maybeWrapped = findOutermostTransparentParent(path);
+  const maybeWrapped = walkUpTransparentExprWrappers(path);
   const { node, parentPath } = maybeWrapped;
   if (parentPath.isLogicalExpression()) {
     const { operator, right } = parentPath.node;
@@ -46,24 +46,4 @@ export function willPathCastToBoolean(path: NodePath): boolean {
     parentPath.isForStatement({ test: node }) ||
     parentPath.isWhile({ test: node })
   );
-}
-
-/**
- * Return the outermost transparent expression wrapper of a given path,
- * otherwise returns path itself.
- * @example
- * const nodePathADotB = NodePath("(a.b as any)").get("expression"); // a.b
- * // returns NodePath("(a.b as any)")
- * findOutermostTransparentParent(nodePathADotB);
- * @param {NodePath} path
- * @returns {NodePath}
- */
-export function findOutermostTransparentParent(path: NodePath): NodePath {
-  let maybeWrapped = path;
-  path.findParent(p => {
-    if (!isTransparentExprWrapper(p.node)) return true;
-    maybeWrapped = p;
-    return false;
-  });
-  return maybeWrapped;
 }
