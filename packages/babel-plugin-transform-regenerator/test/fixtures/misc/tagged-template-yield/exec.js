@@ -75,3 +75,67 @@ expect(around.next("Y")).toEqual({
   done: true,
 });
 expect(aroundOrder).toEqual(["x", "d", "tag"]);
+
+const memberOrder = [];
+
+const memberReceiver = {
+  get m() {
+    memberOrder.push("get m");
+    return function (strings, ...values) {
+      memberOrder.push("call m");
+      return {
+        sameThis: this === memberReceiver,
+        strings: [...strings],
+        values,
+      };
+    };
+  },
+};
+
+function* memberTagWithYieldInObject() {
+  memberOrder.push("start");
+  return (yield memberReceiver).m`a`;
+}
+
+const member = memberTagWithYieldInObject();
+expect(member.next()).toEqual({ value: memberReceiver, done: false });
+expect(memberOrder).toEqual(["start"]);
+expect(member.next(memberReceiver)).toEqual({
+  value: { sameThis: true, strings: ["a"], values: [] },
+  done: true,
+});
+expect(memberOrder).toEqual(["start", "get m", "call m"]);
+
+const memberSubOrder = [];
+
+const memberSubReceiver = {
+  get m() {
+    memberSubOrder.push("get m");
+    return function (strings, ...values) {
+      memberSubOrder.push("call m");
+      return {
+        sameThis: this === memberSubReceiver,
+        strings: [...strings],
+        values,
+      };
+    };
+  },
+};
+
+function* memberTagWithYieldInSubstitution() {
+  memberSubOrder.push("start");
+  return (yield memberSubReceiver).m`a${yield "paused"}b`;
+}
+
+const memberSub = memberTagWithYieldInSubstitution();
+expect(memberSub.next()).toEqual({ value: memberSubReceiver, done: false });
+expect(memberSub.next(memberSubReceiver)).toEqual({
+  value: "paused",
+  done: false,
+});
+expect(memberSubOrder).toEqual(["start", "get m"]);
+expect(memberSub.next("resumed")).toEqual({
+  value: { sameThis: true, strings: ["a", "b"], values: ["resumed"] },
+  done: true,
+});
+expect(memberSubOrder).toEqual(["start", "get m", "call m"]);

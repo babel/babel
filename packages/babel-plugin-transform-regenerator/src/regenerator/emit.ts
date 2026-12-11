@@ -1538,67 +1538,6 @@ export class Emitter {
         const tagPath = path.get("tag") as NodePath<t.Expression>;
         const quasi = path.node.quasi;
 
-        let newTag: t.Expression;
-
-        if (t.isMemberExpression(tagPath.node)) {
-          // The object and computed property of a member tag are evaluated
-          // before the substitutions, and the resulting function must still
-          // be called with the object as its `this` value.
-          const newObject = self.explodeViaTempVar(
-            self.makeTempVar(),
-            tagPath.get("object") as NodePath<t.Expression>,
-            hasLeapingChildren,
-          );
-
-          const newProperty = tagPath.node.computed
-            ? self.explodeViaTempVar(
-                null,
-                tagPath.get("property") as NodePath<t.Expression>,
-                hasLeapingChildren,
-              )
-            : tagPath.node.property;
-
-          // Read the tag before the substitutions, but call it through `call`
-          // so that it still receives the object as its `this` value. The
-          // template object is the first argument passed to the tag, so it is
-          // forwarded along with the substitutions.
-          const newTagFn = self.emitAssign(
-            self.makeTempVar(),
-            t.memberExpression(
-              t.cloneNode(newObject),
-              newProperty,
-              tagPath.node.computed,
-            ),
-          );
-
-          const params = [];
-          for (let i = 0; i <= quasi.expressions.length; i++) {
-            params.push(t.identifier("_arg" + i));
-          }
-
-          newTag = t.functionExpression(
-            null,
-            params,
-            t.blockStatement([
-              t.returnStatement(
-                t.callExpression(
-                  t.memberExpression(
-                    t.cloneNode(newTagFn),
-                    t.identifier("call"),
-                  ),
-                  [
-                    t.cloneNode(newObject),
-                    ...params.map(param => t.cloneNode(param)),
-                  ],
-                ),
-              ),
-            ]),
-          );
-        } else {
-          // Reading the tag (including getters) happens before substitutions.
-          newTag = self.explodeViaTempVar(null, tagPath, hasLeapingChildren);
-        }
-
         const expressions = path.get(
           "quasi.expressions",
         ) as NodePath<t.Expression>[];
@@ -1609,6 +1548,73 @@ export class Emitter {
           !meta.containsLeap(expressions[lastLeapingIndex].node)
         ) {
           lastLeapingIndex--;
+        }
+
+        let newTag: t.Expression;
+
+        if (t.isMemberExpression(tagPath.node)) {
+          if (lastLeapingIndex !== -1) {
+            // The object and computed property of a member tag are evaluated
+            // before the substitutions, and the resulting function must still
+            // be called with the object as its `this` value.
+            const newObject = self.explodeViaTempVar(
+              self.makeTempVar(),
+              tagPath.get("object") as NodePath<t.Expression>,
+              hasLeapingChildren,
+            );
+
+            const newProperty = tagPath.node.computed
+              ? self.explodeViaTempVar(
+                  null,
+                  tagPath.get("property") as NodePath<t.Expression>,
+                  hasLeapingChildren,
+                )
+              : tagPath.node.property;
+
+            // Read the tag before the substitutions, but call it through `call`
+            // so that it still receives the object as its `this` value. The
+            // template object is the first argument passed to the tag, so it is
+            // forwarded along with the substitutions.
+            const newTagFn = self.emitAssign(
+              self.makeTempVar(),
+              t.memberExpression(
+                t.cloneNode(newObject),
+                newProperty,
+                tagPath.node.computed,
+              ),
+            );
+
+            const params = [];
+            for (let i = 0; i <= quasi.expressions.length; i++) {
+              params.push(t.identifier("_arg" + i));
+            }
+
+            newTag = t.functionExpression(
+              null,
+              params,
+              t.blockStatement([
+                t.returnStatement(
+                  t.callExpression(
+                    t.memberExpression(
+                      t.cloneNode(newTagFn),
+                      t.identifier("call"),
+                    ),
+                    [
+                      t.cloneNode(newObject),
+                      ...params.map(param => t.cloneNode(param)),
+                    ],
+                  ),
+                ),
+              ]),
+            );
+          } else {
+            // Without a leaping substitution the tag can be evaluated in place,
+            // so no wrapper function is needed to preserve `this`.
+            newTag = self.explodeExpression(tagPath);
+          }
+        } else {
+          // Reading the tag (including getters) happens before substitutions.
+          newTag = self.explodeViaTempVar(null, tagPath, hasLeapingChildren);
         }
 
         const newExpressions = expressions.map((exprPath, index) =>
