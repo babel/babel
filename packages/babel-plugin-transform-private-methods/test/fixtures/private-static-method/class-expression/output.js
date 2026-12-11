@@ -4,4 +4,6 @@ console.log(_A = class A {
     babelHelpers.assertClassBrand(_A, this, _foo).call(this);
   }
 });
-function _foo() {}
+function _foo() {
+  "use strict";
+}

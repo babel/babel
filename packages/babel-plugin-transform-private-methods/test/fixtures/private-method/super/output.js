@@ -19,5 +19,7 @@ class Sub extends Base {
 }
 _Sub = Sub;
 function _privateMethod() {
+  "use strict";
+
   return babelHelpers.superPropGet(_Sub.prototype, "superMethod", this, 2)([]);
 }

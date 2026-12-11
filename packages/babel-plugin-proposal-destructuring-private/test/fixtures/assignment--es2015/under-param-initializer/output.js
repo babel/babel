@@ -13,6 +13,8 @@ var _x = {
   }
 };
 (() => {
+  "use strict";
+
   var _m;
   let b;
   (function f(r = (_m = _C, {

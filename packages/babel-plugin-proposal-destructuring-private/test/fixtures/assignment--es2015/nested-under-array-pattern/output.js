@@ -2,6 +2,8 @@ var _C;
 class C {}
 _C = C;
 function _self() {
+  "use strict";
+
   return _C;
 }
 var _x = {

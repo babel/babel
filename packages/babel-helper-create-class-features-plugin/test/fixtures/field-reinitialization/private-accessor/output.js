@@ -14,8 +14,12 @@ class Derived extends Base {
   }
 }
 function _get_foo(_this) {
+  "use strict";
+
   return 'bar';
 }
 function _set_foo(_this2, value) {
+  "use strict";
+
   babelHelpers.classPrivateSetter(_Derived_brand, _set_foo, _this2, value);
 }

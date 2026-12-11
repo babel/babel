@@ -5,6 +5,8 @@ class C {
   }
 }
 function _g() {
+  "use strict";
+
   var _this = this;
   return babelHelpers.wrapAsyncGenerator(function* () {
     _this;

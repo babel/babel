@@ -14,9 +14,13 @@ class B extends A {
 }
 _B = B;
 function _getA() {
+  "use strict";
+
   return babelHelpers.superPropGet(_B, "a", this);
 }
 function _getB() {
+  "use strict";
+
   return this.b;
 }
 var [getA, getB] = B.extract();

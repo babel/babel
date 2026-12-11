@@ -5,6 +5,8 @@ class Foo {
   }
 }
 function _tag() {
+  "use strict";
+
   (this === null || this === void 0 ? void 0 : babelHelpers.assertClassBrand(_Foo_brand, this, _tag).bind(this))``;
 }
 new Foo();

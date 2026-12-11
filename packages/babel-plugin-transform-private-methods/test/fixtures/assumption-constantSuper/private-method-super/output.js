@@ -17,5 +17,7 @@ class Sub extends Base {
   }
 }
 function _privateMethod() {
+  "use strict";
+
   return Base.prototype.superMethod.call(this);
 }

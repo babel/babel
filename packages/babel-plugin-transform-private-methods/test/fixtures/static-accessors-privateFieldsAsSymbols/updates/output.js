@@ -29,9 +29,13 @@ class Cl {
 }
 _Cl = Cl;
 function _get_privateFieldValue() {
+  "use strict";
+
   return babelHelpers.classPrivateFieldLooseBase(_Cl, _privateField)[_privateField];
 }
 function _set_privateFieldValue(newValue) {
+  "use strict";
+
   babelHelpers.classPrivateFieldLooseBase(_Cl, _privateField)[_privateField] = newValue;
 }
 Object.defineProperty(Cl, _privateFieldValue, {

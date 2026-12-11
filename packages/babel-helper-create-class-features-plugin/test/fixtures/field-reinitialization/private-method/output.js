@@ -14,5 +14,7 @@ class Derived extends Base {
   }
 }
 function _foo() {
+  "use strict";
+
   return 'bar';
 }

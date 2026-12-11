@@ -8,6 +8,8 @@ class A extends B {
 }
 _A = A;
 function _foo() {
+  "use strict";
+
   let _A2;
   babelHelpers.superPropGet(_A.prototype, "x", this);
 }

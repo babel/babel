@@ -26,9 +26,13 @@ class Cl {
   }
 }
 function _get_privateFieldValue(_this) {
+  "use strict";
+
   return _privateField._;
 }
 function _set_privateFieldValue(_this2, newValue) {
+  "use strict";
+
   _privateField._ = newValue;
 }
 var _privateField = {

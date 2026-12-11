@@ -11,8 +11,12 @@ class X {
   }
 }
 function _privateMethod2() {
+  "use strict";
+
   return 42;
 }
 function _privateMethod4() {
+  "use strict";
+
   return 42;
 }

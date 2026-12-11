@@ -8,6 +8,8 @@ class C {
 }
 _C = C;
 function _set_p(v) {
+  "use strict";
+
   babelHelpers.classPrivateFieldLooseBase(_C, _q)[_q] = v;
 }
 Object.defineProperty(C, _p, {

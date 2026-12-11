@@ -7,8 +7,12 @@ class Cl {
   }
 }
 function _set_getSet(_this, newValue) {
+  "use strict";
+
   babelHelpers.classPrivateFieldSet2(_privateField, _this, newValue);
 }
 function _get_getSet(_this2) {
+  "use strict";
+
   return babelHelpers.classPrivateFieldGet2(_privateField, _this2);
 }

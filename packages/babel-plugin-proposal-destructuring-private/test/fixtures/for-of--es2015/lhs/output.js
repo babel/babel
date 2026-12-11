@@ -7,6 +7,8 @@ class C {
 }
 _C = C;
 (() => {
+  "use strict";
+
   for (const _ref of [_C]) {
     x = babelHelpers.classPrivateFieldGet2(_x, _ref);
     ;

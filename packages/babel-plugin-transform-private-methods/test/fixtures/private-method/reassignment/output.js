@@ -11,5 +11,7 @@ class Foo {
   }
 }
 function _privateFieldValue() {
+  "use strict";
+
   return 42;
 }

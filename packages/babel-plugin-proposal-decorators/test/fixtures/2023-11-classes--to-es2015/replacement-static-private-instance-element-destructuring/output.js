@@ -10,6 +10,8 @@ new (_Foo2 = (_x = /*#__PURE__*/new WeakMap(), _A = /*#__PURE__*/new WeakMap(), 
     babelHelpers.classPrivateFieldInitSpec(this, _A, "#a");
   }
 }, (() => {
+  "use strict";
+
   [_Foo, _initClass] = babelHelpers.applyDecs2311(_Foo3, [dec], []).c;
   _staticBlock = function () {
     staticThis = this;
@@ -32,11 +34,17 @@ new (_Foo2 = (_x = /*#__PURE__*/new WeakMap(), _A = /*#__PURE__*/new WeakMap(), 
   }
 }, babelHelpers.defineProperty(_Class, _Foo2, void 0), _Class)();
 function _get_a(_this) {
+  "use strict";
+
   return babelHelpers.classPrivateFieldGet2(_A, _this);
 }
 function _set_a(_this2, v) {
+  "use strict";
+
   babelHelpers.classPrivateFieldSet2(_A, _this2, v);
 }
 function _m() {
+  "use strict";
+
   return "#m";
 }

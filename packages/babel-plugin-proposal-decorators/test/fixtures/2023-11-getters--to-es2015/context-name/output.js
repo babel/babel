@@ -23,6 +23,8 @@ class Foo {
 }
 _Foo = Foo;
 (() => {
+  "use strict";
+
   [_call_a, _initStatic] = babelHelpers.applyDecs2311(_Foo, [], [[dec, 11, "a"], [dec, 11, "a", function () {}], [dec, 11, "b"], [dec, 11, "c"], [dec, 11, 0], [dec, 11, 1], [dec, 11, 2n], [dec, 11, 3n], [dec, 11, _computedKey]]).e;
   _initStatic(_Foo);
 })();

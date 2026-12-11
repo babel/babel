@@ -1,0 +1,6 @@
+{
+  "sourceType": "script",
+  "assumptions": {
+    "ignoreFunctionLength": true
+  }
+}

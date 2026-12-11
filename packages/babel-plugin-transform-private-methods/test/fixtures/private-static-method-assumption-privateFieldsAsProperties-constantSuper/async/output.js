@@ -4,6 +4,8 @@ class Cl {
   }
 }
 async function _privateStaticMethod() {
+  "use strict";
+
   return 2;
 }
 return new Cl().test().then(val => {

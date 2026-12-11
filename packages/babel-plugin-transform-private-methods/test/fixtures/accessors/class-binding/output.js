@@ -7,5 +7,7 @@ class A {
 }
 _A = A;
 function _get_getA(_this) {
+  "use strict";
+
   return _A;
 }

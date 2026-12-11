@@ -16,6 +16,8 @@ var _self = {
   _: _C
 };
 (() => {
+  "use strict";
+
   let cloned;
   var _m = _x._,
     _m2 = _m === void 0 ? _self._ : _m,

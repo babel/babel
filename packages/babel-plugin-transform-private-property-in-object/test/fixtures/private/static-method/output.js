@@ -11,4 +11,6 @@ let Foo = /*#__PURE__*/function () {
     }
   }]);
 }();
-function _foo() {}
+function _foo() {
+  "use strict";
+}

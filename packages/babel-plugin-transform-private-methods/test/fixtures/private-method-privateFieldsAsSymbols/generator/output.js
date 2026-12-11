@@ -10,6 +10,8 @@ class Cl {
   }
 }
 function* _foo2() {
+  "use strict";
+
   yield 2;
   return 3;
 }

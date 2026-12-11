@@ -13,6 +13,8 @@ class Sub extends Base {
   }
 }
 function _subStaticPrivateMethod2() {
+  "use strict";
+
   return Base.basePublicStaticMethod.call(this);
 }
 Object.defineProperty(Sub, _subStaticPrivateMethod, {

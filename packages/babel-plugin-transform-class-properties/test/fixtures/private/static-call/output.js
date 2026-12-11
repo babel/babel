@@ -13,6 +13,8 @@ let Foo = /*#__PURE__*/function () {
 }();
 var _foo = {
   _: function (x) {
+    "use strict";
+
     return x;
   }
 };

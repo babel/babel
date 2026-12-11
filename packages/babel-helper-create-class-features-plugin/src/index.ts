@@ -71,6 +71,7 @@ export function createClassFeaturePlugin({
   const noUninitializedPrivateFieldAccess =
     api.assumption("noUninitializedPrivateFieldAccess") ?? false;
   const constantSuper = api.assumption("constantSuper");
+  const ignoreFunctionLength = api.assumption("ignoreFunctionLength") ?? false;
   const noDocumentAll = api.assumption("noDocumentAll") ?? false;
 
   if (privateFieldsAsProperties && privateFieldsAsSymbols) {
@@ -280,6 +281,7 @@ export function createClassFeaturePlugin({
           privateFieldsAsSymbolsOrProperties ?? loose,
           noUninitializedPrivateFieldAccess,
           constantSuper ?? loose,
+          ignoreFunctionLength,
           innerBinding,
           loopScope,
         );

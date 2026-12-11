@@ -4,7 +4,9 @@ class Cl {
     return babelHelpers.classPrivateFieldLooseBase(checked, _privateStaticMethod)[_privateStaticMethod]();
   }
 }
-function _privateStaticMethod2() {}
+function _privateStaticMethod2() {
+  "use strict";
+}
 Object.defineProperty(Cl, _privateStaticMethod, {
   value: _privateStaticMethod2
 });

@@ -2,6 +2,8 @@ import { template, types as t } from "@babel/core";
 import type { File, NodePath, Scope, Visitor } from "@babel/core";
 import { visitors } from "@babel/traverse";
 
+import { ensureStrictMode } from "./strict-mode.ts";
+
 const findBareSupers = visitors.environmentVisitor<
   NodePath<t.CallExpression>[]
 >({
@@ -219,6 +221,7 @@ export function extractComputedKeys(
 ) {
   const { scope } = path;
   const declarations: t.ExpressionStatement[] = [];
+  const isSloppy = !path.isInStrictMode();
   const state = {
     classBinding: path.node.id && scope.getBinding(path.node.id.name),
     file,
@@ -241,6 +244,9 @@ export function extractComputedKeys(
         scope.generateUidBasedOnNode(computedKey.node),
       );
       if (assignment) {
+        if (isSloppy) {
+          assignment.right = ensureStrictMode(assignment.right, scope);
+        }
         declarations.push(t.expressionStatement(assignment));
         computedNode.key = t.cloneNode(assignment.left);
       }

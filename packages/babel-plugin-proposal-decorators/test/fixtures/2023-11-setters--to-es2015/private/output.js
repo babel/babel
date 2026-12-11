@@ -12,6 +12,10 @@ class Foo {
   }
 }
 _Foo = Foo;
-[_call_a, _initProto] = babelHelpers.applyDecs2311(_Foo, [], [[dec, 4, "a", function (v) {
-  return this.value = v;
-}]], 0, _ => _Foo_brand.has(babelHelpers.checkInRHS(_))).e;
+(() => {
+  "use strict";
+
+  [_call_a, _initProto] = babelHelpers.applyDecs2311(_Foo, [], [[dec, 4, "a", function (v) {
+    return this.value = v;
+  }]], 0, _ => _Foo_brand.has(babelHelpers.checkInRHS(_))).e;
+})();

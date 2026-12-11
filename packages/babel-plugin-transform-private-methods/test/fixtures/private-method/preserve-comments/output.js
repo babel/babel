@@ -5,4 +5,6 @@ class C {
     babelHelpers.classPrivateMethodInitSpec(this, _C_brand);
   }
 } /* after a */
-function _a() {}
+function _a() {
+  "use strict";
+}

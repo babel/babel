@@ -12,5 +12,9 @@ class A {
     inExpr(babelHelpers.classPrivateFieldGet2(_field, this));
   }
 }
-function _get_getter(_this) {}
-function _method() {}
+function _get_getter(_this) {
+  "use strict";
+}
+function _method() {
+  "use strict";
+}

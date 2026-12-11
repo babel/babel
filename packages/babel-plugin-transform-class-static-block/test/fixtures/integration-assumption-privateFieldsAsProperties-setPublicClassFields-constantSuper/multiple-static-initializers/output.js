@@ -7,8 +7,14 @@ Object.defineProperty(Foo, _bar, {
   value: 21
 });
 (() => {
+  "use strict";
+
   _Foo.foo = babelHelpers.classPrivateFieldLooseBase(_Foo, _bar)[_bar];
   _Foo.qux1 = _Foo.qux;
 })();
 Foo.qux = 21;
-_Foo.qux2 = _Foo.qux;
+(() => {
+  "use strict";
+
+  _Foo.qux2 = _Foo.qux;
+})();

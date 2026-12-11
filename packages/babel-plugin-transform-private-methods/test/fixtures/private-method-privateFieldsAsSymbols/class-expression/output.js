@@ -9,4 +9,6 @@ console.log((_foo = Symbol("foo"), class A {
     babelHelpers.classPrivateFieldLooseBase(this, _foo)[_foo]();
   }
 }));
-function _foo2() {}
+function _foo2() {
+  "use strict";
+}
