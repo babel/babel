@@ -88,7 +88,8 @@ defineType("TSQualifiedName", {
   visitor: ["left", "right"],
   fields: {
     left: validateType("TSEntityName"),
-    right: validateType("Identifier"),
+    // `PrivateName` is only allowed in a `TSTypeQuery`: `typeof this.#priv`
+    right: validateType("Identifier", "PrivateName"),
   },
 });
 

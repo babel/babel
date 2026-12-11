@@ -45,18 +45,16 @@
 - [umdNamespaceMergedWithGlobalAugmentationIsNotCircular.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/umdNamespaceMergedWithGlobalAugmentationIsNotCircular.ts) <!-- TS checks duplicate identifiers across related files, but babel-parser handles them separately -->
 - [uniqueSymbolJs.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/uniqueSymbolJs.ts) <!-- JSDoc syntax error. babel-parser does not parse JSDoc comments -->
 
-## 41 valid programs produced a parsing error
+## 39 valid programs produced a parsing error
 
 - [anyDeclare.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/anyDeclare.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [augmentedTypesClass2a.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/augmentedTypesClass2a.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [augmentedTypesClass4.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/augmentedTypesClass4.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
-- [checkOrderParameterInTypeQuery.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/checkOrderParameterInTypeQuery.ts) <!-- todo: private names in type queries, e.g. `typeof this.#a` -->
 - [classCannotExtendVar.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/classCannotExtendVar.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [classOverloadForFunction.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/classOverloadForFunction.ts) <!-- TS reports the redeclaration as TS2813, which is not listed in error-codes.js because it is also reported across files -->
 - [conflictingDeclarationsImportFromNamespace1.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/conflictingDeclarationsImportFromNamespace1.ts) <!-- TS reports the redeclaration as TS2440, which is not listed in error-codes.js because it is also reported across files; todo: `export as namespace _` should not conflict with `declare const _` -->
 - [conflictingDeclarationsImportFromNamespace2.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/conflictingDeclarationsImportFromNamespace2.ts) <!-- TS reports the redeclaration as TS2440, which is not listed in error-codes.js because it is also reported across files; todo: `export as namespace _` should not conflict with `declare const _` -->
 - [declarationEmitDestructuring2.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/declarationEmitDestructuring2.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
-- [declarationEmitPrivateNameInTypeQuery.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/declarationEmitPrivateNameInTypeQuery.ts) <!-- todo: private names in type queries, e.g. `typeof this.#a` -->
 - [decoratorsOnComputedProperties.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/decoratorsOnComputedProperties.ts) <!-- todo: `@x ["property"]: any` is a decorated computed property in TS, the decorators-legacy plugin parses `x["property"]` as the decorator -->
 - [duplicateErrorNameNotFound.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/duplicateErrorNameNotFound.ts) <!-- TS reports the undefined export as TS2552, which is a type checking error -->
 - [duplicateIdentifierBindingElementInParameterDeclaration1.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/duplicateIdentifierBindingElementInParameterDeclaration1.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
