@@ -1,6 +1,6 @@
 import { declare } from "@babel/helper-plugin-utils";
 import wrapFunction from "@babel/helper-wrap-function";
-import { types as t, type Visitor } from "@babel/core";
+import { traverse, types as t } from "@babel/core";
 
 export default declare(api => {
   api.assertVersion(REQUIRED_VERSION(7));
@@ -16,8 +16,10 @@ export default declare(api => {
     t.isAssignmentExpression(node) &&
     t.isIdentifier(node.left, { name: sentId });
 
-  const yieldVisitor: Visitor<{ sentId: string }> = {
-    Function(path) {
+  const yieldVisitor = traverse.visitors.environmentVisitor<{
+    sentId: string;
+  }>({
+    ArrowFunctionExpression(path) {
       path.skip();
     },
 
@@ -34,7 +36,7 @@ export default declare(api => {
         path.replaceWith(t.identifier(this.sentId));
       }
     },
-  };
+  });
 
   return {
     name: "proposal-function-sent",
@@ -46,13 +48,13 @@ export default declare(api => {
 
         const fnPath = path.getFunctionParent();
 
-        if (!fnPath.node.generator) {
+        if (!fnPath?.node.generator) {
           throw new Error("Parent generator function not found");
         }
 
         const sentId = path.scope.generateUid("function.sent");
 
-        fnPath.traverse(yieldVisitor, { sentId });
+        fnPath.get("body").traverse(yieldVisitor, { sentId });
         // @ts-expect-error A generator must not be an arrow function
         fnPath.node.body.body.unshift(
           t.variableDeclaration("let", [
