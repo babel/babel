@@ -1,4 +1,4 @@
-import { template, types as t } from "@babel/core";
+import { template, traverse, types as t } from "@babel/core";
 import type { NodePath, Visitor } from "@babel/core";
 
 import {
@@ -75,6 +75,29 @@ type State = {
   noOptimise?: boolean;
 };
 
+function deoptNestedScope(
+  path: NodePath<
+    | t.Function
+    | t.StaticBlock
+    | t.ClassProperty
+    | t.ClassPrivateProperty
+    | t.ClassAccessorProperty
+  >,
+  state: State,
+) {
+  // Detect whether any reference to rest is contained in nested functions,
+  // static blocks or class fields to determine if deopt is necessary.
+  const oldNoOptimise = state.noOptimise;
+  state.noOptimise = true;
+  // eslint-disable-next-line @typescript-eslint/no-use-before-define
+  path.traverse(memberExpressionOptimisationVisitor, state);
+  state.noOptimise = oldNoOptimise;
+
+  // Skip because optimizing references to rest would refer to the `arguments`
+  // of the nested function.
+  path.skip();
+}
+
 const memberExpressionOptimisationVisitor: Visitor<State> = {
   Scope(path, state) {
     // check if this scope has a local binding that will shadow the rest parameter
@@ -90,21 +113,9 @@ const memberExpressionOptimisationVisitor: Visitor<State> = {
     path.skip();
   },
 
-  "Function|StaticBlock|ClassProperty|ClassPrivateProperty|ClassAccessorProperty"(
-    path,
-    state,
-  ) {
-    // Detect whether any reference to rest is contained in nested functions,
-    // static blocks or class fields to determine if deopt is necessary.
-    const oldNoOptimise = state.noOptimise;
-    state.noOptimise = true;
-    path.traverse(memberExpressionOptimisationVisitor, state);
-    state.noOptimise = oldNoOptimise;
-
-    // Skip because optimizing references to rest would refer to the `arguments`
-    // of the nested function.
-    path.skip();
-  },
+  "Function|ClassProperty|ClassPrivateProperty": deoptNestedScope,
+  StaticBlock: deoptNestedScope,
+  ClassAccessorProperty: deoptNestedScope,
 
   ReferencedIdentifier(path, state) {
     const { node } = path;
@@ -208,6 +219,17 @@ const memberExpressionOptimisationVisitor: Visitor<State> = {
     }
   },
 };
+
+if (!process.env.BABEL_8_BREAKING) {
+  // Old versions of Babel 7 throw on visitors for node types they don't know.
+  if (!t.staticBlock) delete memberExpressionOptimisationVisitor.StaticBlock;
+  if (!t.classAccessorProperty) {
+    delete memberExpressionOptimisationVisitor.ClassAccessorProperty;
+  }
+  // The `@babel/core` running the plugin may be older than the one we import
+  // (Next.js 10 bundles its own), but it doesn't verify an exploded visitor.
+  traverse.visitors.explode(memberExpressionOptimisationVisitor);
+}
 
 function getParamsCount(node: t.Function) {
   let count = node.params.length;
