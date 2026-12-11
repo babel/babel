@@ -1480,13 +1480,18 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 300, gzip size: 217
+  // size: 467, gzip size: 284
   toPrimitive: helper(
     "7.1.5",
-    'function toPrimitive(t,e){if("object"!=typeof t||!t)return t;var r;if("undefined"!=typeof Symbol&&void 0!==(r=t[Symbol.toPrimitive])){var i=r.call(t,e||"default");if("object"!=typeof i)return i;throw new TypeError("@@toPrimitive must return a primitive value.")}return("string"===e?String:Number)(t)}',
+    'function toPrimitive(t,e){if("object"!=typeof t&&"function"!=typeof t||!t)return t;for(var i,o,r=toPrimitive.call,n="undefined"!=typeof Symbol&&null!=(i=t[Symbol.toPrimitive]),f=n?1:2;f--;)if((n||"function"==typeof(i="string"===e==!f?t.valueOf:t.toString))&&("object"!=typeof(o=n?r.call(i,t,e||"default"):r.call(i,t))&&"function"!=typeof o||!o))return o;throw new TypeError(n?"@@toPrimitive must return a primitive value.":"Cannot convert object to primitive value")}',
     {
-      globals: ["Symbol", "TypeError", "String", "Number"],
-      locals: { toPrimitive: ["body.0.id"] },
+      globals: ["Symbol", "TypeError"],
+      locals: {
+        toPrimitive: [
+          "body.0.id",
+          "body.0.body.body.1.init.declarations.2.init.object",
+        ],
+      },
       exportBindingAssignments: [],
       exportName: "toPrimitive",
       dependencies: {},
