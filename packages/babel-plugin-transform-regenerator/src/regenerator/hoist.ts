@@ -1,5 +1,6 @@
-import type { NodePath } from "@babel/core";
+import type { NodePath, Visitor } from "@babel/core";
 import { types as t } from "@babel/core";
+import { visitors } from "@babel/traverse";
 
 // The hoist function takes a FunctionExpression or FunctionDeclaration
 // and replaces any Declaration nodes in its body with assignments, then
@@ -55,7 +56,7 @@ export function hoist(
     return t.sequenceExpression(exprs);
   }
 
-  funPath.get("body").traverse({
+  const visitor: Visitor = {
     VariableDeclaration: {
       exit: function (path) {
         const expr = varDeclToExpr(path, false);
@@ -140,8 +141,9 @@ export function hoist(
       path.skip();
     },
 
-    FunctionExpression: function (path) {
-      // Don't descend into nested function expressions.
+    "FunctionExpression|Method|StaticBlock": function (path) {
+      // Don't descend into nested functions or static blocks, which have their
+      // own var scope.
       path.skip();
     },
 
@@ -149,7 +151,11 @@ export function hoist(
       // Don't descend into nested function expressions.
       path.skip();
     },
-  });
+  };
+  // Explode the visitor with our own `@babel/traverse`, which knows all the
+  // node types listed here: older versions of `@babel/core` throw on
+  // `StaticBlock`, but don't verify an already exploded visitor.
+  funPath.get("body").traverse(visitors.explode(visitor));
 
   const paramNames: Record<string, t.Identifier> = { __proto__: null };
   funPath.get("params").forEach(function (paramPath) {
