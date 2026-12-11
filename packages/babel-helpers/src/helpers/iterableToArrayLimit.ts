@@ -4,21 +4,20 @@ export default function _iterableToArrayLimit<T>(arr: Iterable<T>, i: number) {
   // this is an expanded form of \`for...of\` that properly supports abrupt completions of
   // iterators etc.
 
+  if (arr == null) return;
   var hasSymbol = typeof Symbol !== "undefined";
+  var key = "@@iterator";
+  var step: any = hasSymbol && Symbol.iterator;
+  var iteratorError, next, _return;
   var iterator: Iterator<T> =
-    arr == null
-      ? null
-      : (hasSymbol && arr[Symbol.iterator]) || (arr as any)["@@iterator"];
+    (hasSymbol && arr[Symbol.iterator]) || (arr as any)[key];
   // fast path, but not for arrays (or proxies) with a custom iterator
   if (
     Array.isArray(arr) &&
     (iterator == null
-      ? !hasSymbol ||
-        Object(Symbol.iterator) === Symbol.iterator ||
-        !""[Symbol.iterator]
+      ? !hasSymbol || Object(step) === step || !""[step]
       : (iterator as unknown) ===
-        ((hasSymbol && (([] as any).values || [][Symbol.iterator])) ||
-          ([] as any)["@@iterator"]))
+        ((hasSymbol && (([] as any).values || [][step])) || ([] as any)[key]))
   ) {
     return arr as unknown as T[];
   }
@@ -27,7 +26,6 @@ export default function _iterableToArrayLimit<T>(arr: Iterable<T>, i: number) {
   var _arr: T[] = [];
   var iteratorNormalCompletion = true;
   var didIteratorError = false;
-  var step, iteratorError, next, _return;
   try {
     next = (iterator = (iterator as unknown as Function).call(arr)).next;
     if (i === 0) {

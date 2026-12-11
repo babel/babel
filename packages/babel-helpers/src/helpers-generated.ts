@@ -869,10 +869,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 356, gzip size: 235
+  // size: 312, gzip size: 236
   iterableToArray: helper(
     "7.0.0-beta.0",
-    'function _iterableToArray(r){var t="undefined"!=typeof Symbol,e=t&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==e?!t||Object(Symbol.iterator)===Symbol.iterator||!""[Symbol.iterator]:e===(t&&([].values||[][Symbol.iterator])||[]["@@iterator"])))return r;if(null!=e){for(var o,a=[],l=e.call(r);!(o=l.next()).done;)a.push(o.value);return a}}',
+    'function _iterableToArray(r){var e="undefined"!=typeof Symbol,t="@@iterator",a=e&&Symbol.iterator,l=e&&r[Symbol.iterator]||r[t];if(Array.isArray(r)&&(null==l?!e||Object(a)===a||!""[a]:l===(e&&([].values||[][a])||[][t])))return r;if(null!=l){for(var o=[],n=l.call(r);!(a=n.next()).done;)o.push(a.value);return o}}',
     {
       globals: ["Symbol", "Array", "Object"],
       locals: { _iterableToArray: ["body.0.id"] },
@@ -882,10 +882,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 588, gzip size: 356
+  // size: 544, gzip size: 353
   iterableToArrayLimit: helper(
     "7.0.0-beta.0",
-    'function _iterableToArrayLimit(r,t){var e="undefined"!=typeof Symbol,l=null==r?null:e&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==l?!e||Object(Symbol.iterator)===Symbol.iterator||!""[Symbol.iterator]:l===(e&&([].values||[][Symbol.iterator])||[]["@@iterator"])))return r;if(null!=l){var a,i,n,o,u=[],y=!0,f=!1;try{if(n=(l=l.call(r)).next,0===t){if(Object(l)!==l)return;y=!1}else for(;!(y=(a=n.call(l)).done)&&(u.push(a.value),u.length!==t);y=!0);}catch(r){f=!0,i=r}finally{try{if(!y&&null!=l.return&&(o=l.return(),Object(o)!==o))return}finally{if(f)throw i}}return u}}',
+    'function _iterableToArrayLimit(r,t){if(null!=r){var e,l,n,i="undefined"!=typeof Symbol,a="@@iterator",u=i&&Symbol.iterator,f=i&&r[Symbol.iterator]||r[a];if(Array.isArray(r)&&(null==f?!i||Object(u)===u||!""[u]:f===(i&&([].values||[][u])||[][a])))return r;if(null!=f){var o=[],y=!0,c=!1;try{if(l=(f=f.call(r)).next,0===t){if(Object(f)!==f)return;y=!1}else for(;!(y=(u=l.call(f)).done)&&(o.push(u.value),o.length!==t);y=!0);}catch(r){c=!0,e=r}finally{try{if(!y&&null!=f.return&&(n=f.return(),Object(n)!==n))return}finally{if(c)throw e}}return o}}}',
     {
       globals: ["Symbol", "Array", "Object"],
       locals: { _iterableToArrayLimit: ["body.0.id"] },
