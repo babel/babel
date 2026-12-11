@@ -1,6 +1,7 @@
 import { declare } from "@babel/helper-plugin-utils";
 import wrapFunction from "@babel/helper-wrap-function";
-import { traverse, types as t } from "@babel/core";
+import { types as t, type NodePath } from "@babel/core";
+import { visitors } from "@babel/traverse";
 
 export default declare(api => {
   api.assertVersion(REQUIRED_VERSION(7));
@@ -16,7 +17,18 @@ export default declare(api => {
     t.isAssignmentExpression(node) &&
     t.isIdentifier(node.left, { name: sentId });
 
-  const yieldVisitor = traverse.visitors.environmentVisitor<{
+  // Like `path.getFunctionParent()`, but computed keys and decorators of a
+  // method are evaluated by the function enclosing the method.
+  // `getFunctionParent` only does this since @babel/traverse 7.29.16.
+  const getEvaluatingFunction = (path: NodePath) =>
+    path.find(
+      p =>
+        !!p.parentPath?.isFunction() &&
+        p.key !== "key" &&
+        p.listKey !== "decorators",
+    )?.parentPath as NodePath<t.Function> | undefined;
+
+  const yieldVisitor = visitors.environmentVisitor<{
     sentId: string;
   }>({
     ArrowFunctionExpression(path) {
@@ -46,7 +58,7 @@ export default declare(api => {
       MetaProperty(path, state) {
         if (!isFunctionSent(path.node)) return;
 
-        const fnPath = path.getFunctionParent();
+        const fnPath = getEvaluatingFunction(path);
 
         if (!fnPath?.node.generator) {
           throw new Error("Parent generator function not found");

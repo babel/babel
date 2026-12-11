@@ -18,7 +18,8 @@
   ],
   "dependencies": {
     "@babel/helper-plugin-utils": "workspace:^",
-    "@babel/helper-wrap-function": "workspace:^"
+    "@babel/helper-wrap-function": "workspace:^",
+    "@babel/traverse": "workspace:^"
   },
   "peerDependencies": {
     "@babel/core": "^7.0.0-0"
