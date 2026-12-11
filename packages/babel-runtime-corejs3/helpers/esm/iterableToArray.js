@@ -1,16 +1,17 @@
 import _Symbol from "core-js-pure/features/symbol/index.js";
 import _getIteratorMethod from "core-js-pure/features/get-iterator-method.js";
 import _Array$isArray from "core-js-pure/features/array/is-array.js";
+import _Symbol$iterator from "core-js-pure/features/symbol/iterator.js";
 import _valuesInstanceProperty from "core-js-pure/features/instance/values.js";
 import _pushInstanceProperty from "core-js-pure/features/instance/push.js";
 import _indexOfInstanceProperty from "core-js-pure/features/instance/index-of.js";
-function _iterableToArray(r, e) {
-  var t = "undefined" != typeof _Symbol,
-    a = t && _getIteratorMethod(r) || r["@@iterator"];
-  if (_Array$isArray(r) && a === (t && (_valuesInstanceProperty([]) || _getIteratorMethod([])) || []["@@iterator"])) return r;
-  if (null != a) {
-    for (var o, i = [], l = a.call(r); !(o = l.next()).done;) _pushInstanceProperty(i).call(i, e && -1 !== _indexOfInstanceProperty(e).call(e, i.length) ? void 0 : o.value);
-    return i;
+function _iterableToArray(r, t) {
+  var e = "undefined" != typeof _Symbol,
+    o = e && _getIteratorMethod(r) || r["@@iterator"];
+  if (_Array$isArray(r) && (null == o ? !e || Object(_Symbol$iterator) === _Symbol$iterator || !_getIteratorMethod("") : o === (e && (_valuesInstanceProperty([]) || _getIteratorMethod([])) || []["@@iterator"]))) return r;
+  if (null != o) {
+    for (var a, l = [], i = o.call(r); !(a = i.next()).done;) _pushInstanceProperty(l).call(l, t && -1 !== _indexOfInstanceProperty(t).call(t, l.length) ? void 0 : a.value);
+    return l;
   }
 }
 export { _iterableToArray as default };
