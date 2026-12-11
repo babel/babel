@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
 
 function extractErrorInfo(filename: string) {
-  const program = ts.createProgram([filename], {});
+  // stableTypeOrdering: Ensure union members are ordered consistently
+  const program = ts.createProgram([filename], { stableTypeOrdering: true });
   const checker = program.getTypeChecker();
   const sourceFile = program.getSourceFile(filename)!;
 

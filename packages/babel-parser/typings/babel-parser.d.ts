@@ -237,6 +237,20 @@ type ParseError = SyntaxError & {
 type __PatchMe = Decompress<ErrorInfoCompressed>;
 type ErrorInfo = __PatchMe | never;
 type ErrorInfoCompressed = {
+  PipeTopicRequiresHackPipes: [];
+  PipeTopicUnbound: [];
+  PipeTopicUnconfiguredToken: [{ token: string }];
+  PipeTopicUnused: [];
+  PipeUnparenthesizedBody: [
+    {
+      type:
+        | "ArrowFunctionExpression"
+        | "AssignmentExpression"
+        | "ConditionalExpression"
+        | "YieldExpression";
+    },
+  ];
+  PipelineUnparenthesized: [];
   ImportMetaOutsideModule: [object, "BABEL_PARSER_SOURCETYPE_MODULE_REQUIRED"];
   ImportOutsideModule: [object, "BABEL_PARSER_SOURCETYPE_MODULE_REQUIRED"];
   AccessorIsGenerator: [{ kind: "get" | "set" }];
@@ -405,20 +419,15 @@ type ErrorInfoCompressed = {
   ParseExpressionExpectsEOF: [{ unexpected: number }];
   UnsupportedBind: [];
   UnsupportedBindRHS: [];
-  PipeTopicRequiresHackPipes: [];
-  PipeTopicUnbound: [];
-  PipeTopicUnconfiguredToken: [{ token: string }];
-  PipeTopicUnused: [];
-  PipeUnparenthesizedBody: [
-    {
-      type:
-        | "AssignmentExpression"
-        | "ArrowFunctionExpression"
-        | "ConditionalExpression"
-        | "YieldExpression";
-    },
-  ];
-  PipelineUnparenthesized: [];
+  ClassNameIsRequired: [];
+  UnexpectedSpace: [];
+  AttributeIsEmpty: [];
+  MissingClosingTagElement: [{ openingTagName: string }];
+  MissingClosingTagFragment: [];
+  UnexpectedSequenceExpression: [];
+  UnsupportedJsxValue: [];
+  UnterminatedJsxContent: [];
+  UnwrappedAdjacentJSXElements: [];
   AbstractMethodHasImplementation: [{ methodName: string }];
   AbstractPropertyHasInitializer: [{ propertyName: string }];
   AccessorCannotBeOptional: [];
@@ -434,7 +443,7 @@ type ErrorInfoCompressed = {
   DeclareClassFieldHasInitializer: [];
   DeclareFunctionHasImplementation: [];
   DecoratorAbstractMethod: [
-    { kind: "abstract method" | "abstract field" | "declare field" },
+    { kind: "abstract field" | "abstract method" | "declare field" },
   ];
   DuplicateAccessibilityModifier: [{ modifier: Accessibility }];
   DuplicateModifier: [{ modifier: TsModifier }];
@@ -457,26 +466,26 @@ type ErrorInfoCompressed = {
   InlineModuleDeclarationMustUseString: [];
   InvalidHeritageClauseType: [{ token: "extends" | "implements" }];
   InvalidModifierOnAwaitUsingDeclaration: [
-    | "const"
-    | Accessibility
-    | "readonly"
     | "abstract"
+    | "const"
     | "declare"
-    | "static"
     | "override"
+    | "readonly"
+    | "static"
+    | Accessibility
     | VarianceAnnotations,
   ];
   InvalidModifierOnTypeMember: [{ modifier: TsModifier }];
   InvalidModifierOnTypeParameter: [{ modifier: TsModifier }];
   InvalidModifierOnTypeParameterPositions: [{ modifier: TsModifier }];
   InvalidModifierOnUsingDeclaration: [
-    | "const"
-    | Accessibility
-    | "readonly"
     | "abstract"
+    | "const"
     | "declare"
-    | "static"
     | "override"
+    | "readonly"
+    | "static"
+    | Accessibility
     | VarianceAnnotations,
   ];
   InvalidModifiersOrder: [{ orderedModifiers: [TsModifier, TsModifier] }];
@@ -570,15 +579,6 @@ type ErrorInfoCompressed = {
   ];
   UnsupportedStatementInDeclareModule: [];
   UnterminatedFlowComment: [];
-  AttributeIsEmpty: [];
-  MissingClosingTagElement: [{ openingTagName: string }];
-  MissingClosingTagFragment: [];
-  UnexpectedSequenceExpression: [];
-  UnsupportedJsxValue: [];
-  UnterminatedJsxContent: [];
-  UnwrappedAdjacentJSXElements: [];
-  ClassNameIsRequired: [];
-  UnexpectedSpace: [];
 };
 type Decompress<T extends object> = {
   [K in keyof T]: T[K] extends [infer Param, infer Code]
