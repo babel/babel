@@ -29,8 +29,8 @@ function memberTag() {
         _context2.n = 1;
         return 1;
       case 1:
-        return _context2.a(2, function (_arg0, _arg1, _arg2, _arg3) {
-          return _t4.call(_t3, _arg0, _arg1, _arg2, _arg3);
+        return _context2.a(2, function () {
+          return _t4.apply(_t3, arguments);
         }`a${_t5}b${_context2.v}c${y}d`);
     }
   }, _marked2);
@@ -46,8 +46,8 @@ function computedMemberTag() {
         _context3.n = 1;
         return 1;
       case 1:
-        return _context3.a(2, function (_arg0, _arg1) {
-          return _t8.call(_t6, _arg0, _arg1);
+        return _context3.a(2, function () {
+          return _t8.apply(_t6, arguments);
         }`a${_context3.v}b`);
     }
   }, _marked3);
@@ -86,8 +86,8 @@ function memberTagStatement() {
         _context6.n = 1;
         return 1;
       case 1:
-        (function (_arg0, _arg1) {
-          return _t1.call(_t0, _arg0, _arg1);
+        (function () {
+          return _t1.apply(_t0, arguments);
         })`a${_context6.v}b`;
       case 2:
         return _context6.a(2);

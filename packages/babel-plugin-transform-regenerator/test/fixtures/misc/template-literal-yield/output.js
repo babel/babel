@@ -5,50 +5,48 @@ var _marked = /*#__PURE__*/babelHelpers.regenerator().m(beforeYield),
   _marked5 = /*#__PURE__*/babelHelpers.regenerator().m(statement),
   _marked6 = /*#__PURE__*/babelHelpers.regenerator().m(nonLeapingTemplateNextToYield);
 function beforeYield() {
-  var _t, _t2;
+  var _t;
   return babelHelpers.regenerator().w(function (_context) {
     while (1) switch (_context.n) {
       case 0:
-        _t = `${x}`;
-        _t2 = `${y}`;
+        _t = `a${x}b${y}c`;
         _context.n = 1;
         return 1;
       case 1:
-        return _context.a(2, `a${_t}b${_t2}c${_context.v}d${z}e`);
+        return _context.a(2, `${_t}${_context.v}d${z}e`);
     }
   }, _marked);
 }
 function betweenYields() {
-  var _t3, _t4, _t5;
+  var _t2, _t3;
   return babelHelpers.regenerator().w(function (_context2) {
     while (1) switch (_context2.n) {
       case 0:
-        _t3 = `${x}`;
+        _t2 = `a${x}b`;
         _context2.n = 1;
         return 1;
       case 1:
-        _t4 = `${_context2.v}`;
-        _t5 = `${y}`;
+        _t3 = `${_t2}${_context2.v}c${y}d`;
         _context2.n = 2;
         return 2;
       case 2:
-        return _context2.a(2, `a${_t3}b${_t4}c${_t5}d${_context2.v}e${z}f`);
+        return _context2.a(2, `${_t3}${_context2.v}e${z}f`);
     }
   }, _marked2);
 }
 function onlyYields() {
-  var _t6;
+  var _t4;
   return babelHelpers.regenerator().w(function (_context3) {
     while (1) switch (_context3.n) {
       case 0:
         _context3.n = 1;
         return 1;
       case 1:
-        _t6 = `${_context3.v}`;
+        _t4 = `${_context3.v}`;
         _context3.n = 2;
         return 2;
       case 2:
-        return _context3.a(2, `${_t6}${_context3.v}`);
+        return _context3.a(2, `${_t4}${_context3.v}`);
     }
   }, _marked3);
 }
@@ -64,32 +62,32 @@ function noSubstitutionBeforeYield() {
   }, _marked4);
 }
 function statement() {
-  var _t7;
+  var _t5;
   return babelHelpers.regenerator().w(function (_context5) {
     while (1) switch (_context5.n) {
       case 0:
-        _t7 = `${x}`;
+        _t5 = `${x}`;
         _context5.n = 1;
         return 1;
       case 1:
-        `${_t7}${_context5.v}`;
+        `${_t5}${_context5.v}`;
       case 2:
         return _context5.a(2);
     }
   }, _marked5);
 }
 function nonLeapingTemplateNextToYield() {
-  var _t8, _t9;
+  var _t6, _t7;
   return babelHelpers.regenerator().w(function (_context6) {
     while (1) switch (_context6.n) {
       case 0:
-        _t8 = `${x}`;
+        _t6 = `${x}`;
         x = 1;
         _context6.n = 1;
         return 2;
       case 1:
-        _t9 = _context6.v;
-        return _context6.a(2, [_t8, _t9]);
+        _t7 = _context6.v;
+        return _context6.a(2, [_t6, _t7]);
     }
   }, _marked6);
 }

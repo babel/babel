@@ -1505,39 +1505,42 @@ export class Emitter {
       }
 
       case "TemplateLiteral": {
-        const expressions = path.get("expressions") as NodePath<t.Expression>[];
+        const { quasis } = path.node;
 
-        // Only the substitutions that are evaluated before the last `yield`
-        // need to be exploded. Everything at or after it is evaluated once the
-        // generator resumes, so it can stay in the resulting template.
-        const lastLeapingIndex = getLastLeapingIndex(expressions);
+        // Each substitution must be coerced to a string before the next
+        // substitution is evaluated. The substitutions between two leaps are
+        // kept together, and before the next leap the part of the template
+        // collected so far is evaluated into a temporary variable: a template
+        // literal performs exactly ToString, without relying on the global
+        // String function or on the ToPrimitive hint of the + operator.
+        // Everything after the last leap stays in the resulting template.
+        let newQuasis = [t.cloneNode(quasis[0])];
+        let newExpressions: t.Expression[] = [];
 
-        const newExpressions = expressions.map((exprPath, index) => {
-          if (index < lastLeapingIndex) {
-            // Each substitution must be coerced to a string before the next
-            // substitution is evaluated. Using a single-substitution template
-            // literal performs exactly ToString, without relying on the global
-            // String function or on the ToPrimitive hint of the + operator.
-            return self.emitAssign(
-              self.makeTempVar(),
-              t.templateLiteral(
-                [
-                  t.templateElement({ raw: "", cooked: "" }),
-                  t.templateElement({ raw: "", cooked: "" }, true),
-                ],
-                [self.explodeExpression(exprPath)],
-              ),
+        path.get("expressions").forEach((exprPath, index) => {
+          let newExpr = exprPath.node as t.Expression;
+          if (meta.containsLeap(newExpr)) {
+            if (newExpressions.length > 0) {
+              newQuasis[newQuasis.length - 1].tail = true;
+              const prefix = self.emitAssign(
+                self.makeTempVar(),
+                t.templateLiteral(newQuasis, newExpressions),
+              );
+              newQuasis = [
+                t.templateElement({ raw: "", cooked: "" }),
+                t.templateElement({ raw: "", cooked: "" }),
+              ];
+              newExpressions = [t.cloneNode(prefix)];
+            }
+            newExpr = self.explodeExpression(
+              exprPath as NodePath<t.Expression>,
             );
           }
-          return self.explodeExpression(exprPath);
+          newExpressions.push(t.cloneNode(newExpr));
+          newQuasis.push(t.cloneNode(quasis[index + 1]));
         });
 
-        return finish(
-          t.templateLiteral(
-            path.node.quasis.map(quasi => t.cloneNode(quasi)),
-            newExpressions.map(expr => t.cloneNode(expr)),
-          ),
-        );
+        return finish(t.templateLiteral(newQuasis, newExpressions));
       }
 
       case "TaggedTemplateExpression": {
@@ -1562,31 +1565,22 @@ export class Emitter {
               hasLeapingChildren,
             );
 
-            // Read the tag before the substitutions, but call it through `call`
+            // Read the tag before the substitutions, but call it through `apply`
             // so that it still receives the object as its `this` value. The
-            // template object is the first argument passed to the tag, so it is
-            // forwarded along with the substitutions.
+            // wrapper forwards the template object and the substitutions.
             const newTagFn = self.emitAssign(self.makeTempVar(), callee);
-
-            const params = [];
-            for (let i = 0; i <= quasi.expressions.length; i++) {
-              params.push(t.identifier("_arg" + i));
-            }
 
             newTag = t.functionExpression(
               null,
-              params,
+              [],
               t.blockStatement([
                 t.returnStatement(
                   t.callExpression(
                     t.memberExpression(
                       t.cloneNode(newTagFn),
-                      t.identifier("call"),
+                      t.identifier("apply"),
                     ),
-                    [
-                      t.cloneNode(newObject),
-                      ...params.map(param => t.cloneNode(param)),
-                    ],
+                    [t.cloneNode(newObject), t.identifier("arguments")],
                   ),
                 ),
               ]),
