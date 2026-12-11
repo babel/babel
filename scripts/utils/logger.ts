@@ -1,4 +1,4 @@
-import { styleText } from "node:util";
+import { styleText, stripVTControlCharacters } from "node:util";
 
 function timestamp() {
   const time = new Date().toLocaleTimeString("en-US", { hour12: false });
@@ -37,7 +37,8 @@ export function pipedChildEnv() {
  */
 class StatusLine {
   static #lines: StatusLine[] = [];
-  static #rows = 0;
+  // The widths of the lines on the terminal, without the escape sequences
+  static #drawnWidths: number[] = [];
   static #atLineStart = true;
   static #stdoutWrite = process.stdout.write;
   static #stderrWrite = process.stderr.write;
@@ -59,27 +60,47 @@ class StatusLine {
   }
 
   static #clear() {
-    if (StatusLine.#rows > 0) {
+    if (StatusLine.#drawnWidths.length > 0) {
+      // A terminal that has been narrowed since the lines were drawn wraps
+      // them over more rows
+      const columns = process.stdout.columns || 80;
+      let rows = 0;
+      for (const width of StatusLine.#drawnWidths) {
+        rows += Math.max(1, Math.ceil(width / columns));
+      }
       // Go back to the first row, and clear everything below it
-      const up = StatusLine.#rows > 1 ? `\x1b[${StatusLine.#rows - 1}A` : "";
+      const up = rows > 1 ? `\x1b[${rows - 1}A` : "";
       StatusLine.#stdoutWrite.call(process.stdout, `\r${up}\x1b[J`);
-      StatusLine.#rows = 0;
+      StatusLine.#drawnWidths = [];
     }
   }
 
   static #draw() {
     if (StatusLine.#atLineStart && StatusLine.#lines.length > 0) {
-      StatusLine.#stdoutWrite.call(
-        process.stdout,
-        StatusLine.#lines.map(line => line.#text).join("\n")
+      // "[HH:MM:SS] " is 11 columns wide. Fit the lines to the current width,
+      // leaving the last column empty, so that they don't wrap.
+      const width = Math.max(1, (process.stdout.columns || 80) - 12);
+      const texts = StatusLine.#lines.map(line => {
+        let msg = line.#message;
+        if (msg.length > width) msg = msg.slice(0, width - 1) + "…";
+        return `${line.#time} ${msg}`;
+      });
+      StatusLine.#stdoutWrite.call(process.stdout, texts.join("\n"));
+      StatusLine.#drawnWidths = texts.map(
+        text => stripVTControlCharacters(text).length
       );
-      StatusLine.#rows = StatusLine.#lines.length;
     }
   }
 
-  #text = "";
+  static #redraw() {
+    StatusLine.#clear();
+    StatusLine.#draw();
+  }
 
-  constructor(text: string) {
+  #time = "";
+  #message = "";
+
+  constructor(message: string) {
     if (StatusLine.#lines.length === 0) {
       StatusLine.#stdoutWrite = process.stdout.write;
       StatusLine.#stderrWrite = process.stderr.write;
@@ -91,19 +112,16 @@ class StatusLine {
         process.stderr,
         StatusLine.#stderrWrite
       );
+      process.stdout.on("resize", StatusLine.#redraw);
     }
     StatusLine.#lines.push(this);
-    this.update(text);
+    this.update(message);
   }
 
-  update(text: string) {
-    // "[HH:MM:SS] " is 11 columns wide. The line must not wrap, or clearing
-    // the lines would miss some rows.
-    const width = (process.stdout.columns || 80) - 12;
-    if (text.length > width) text = text.slice(0, width - 1) + "…";
-    this.#text = `${timestamp()} ${text}`;
-    StatusLine.#clear();
-    StatusLine.#draw();
+  update(message: string) {
+    this.#time = timestamp();
+    this.#message = message;
+    StatusLine.#redraw();
   }
 
   end() {
@@ -112,6 +130,7 @@ class StatusLine {
     if (StatusLine.#lines.length > 0) {
       StatusLine.#draw();
     } else {
+      process.stdout.off("resize", StatusLine.#redraw);
       process.stdout.write = StatusLine.#stdoutWrite;
       process.stderr.write = StatusLine.#stderrWrite;
     }
