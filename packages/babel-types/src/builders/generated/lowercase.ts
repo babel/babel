@@ -3566,16 +3566,19 @@ export function tsEnumMember(
 export function tsModuleDeclaration(
   id: t.TSEntityName | t.StringLiteral,
   body: t.TSModuleBlock,
+  attributes: t.ImportAttribute[] | null = null,
 ): t.TSModuleDeclaration {
   const node: t.TSModuleDeclaration = {
     type: "TSModuleDeclaration",
     id,
     body,
+    attributes,
     kind: "namespace",
   };
   const defs = NODE_FIELDS.TSModuleDeclaration;
   validate(defs.id, node, "id", id, 1);
   validate(defs.body, node, "body", body, 1);
+  validate(defs.attributes, node, "attributes", attributes, 1);
   return node;
 }
 export function tsModuleBlock(body: t.Statement[]): t.TSModuleBlock {

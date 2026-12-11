@@ -1,0 +1,117 @@
+{
+  "type": "File",
+  "start":0,"end":111,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":5,"column":19,"index":111}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":111,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":5,"column":19,"index":111}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start":0,"end":54,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":54,"index":54}},
+        "kind": "module",
+        "id": {
+          "type": "StringLiteral",
+          "start":15,"end":22,"loc":{"start":{"line":1,"column":15,"index":15},"end":{"line":1,"column":22,"index":22}},
+          "extra": {
+            "rawValue": "*.css",
+            "raw": "\"*.css\""
+          },
+          "value": "*.css"
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start":38,"end":49,"loc":{"start":{"line":1,"column":38,"index":38},"end":{"line":1,"column":49,"index":49}},
+            "key": {
+              "type": "Identifier",
+              "start":38,"end":42,"loc":{"start":{"line":1,"column":38,"index":38},"end":{"line":1,"column":42,"index":42},"identifierName":"type"},
+              "name": "type"
+            },
+            "value": {
+              "type": "StringLiteral",
+              "start":44,"end":49,"loc":{"start":{"line":1,"column":44,"index":44},"end":{"line":1,"column":49,"index":49}},
+              "extra": {
+                "rawValue": "css",
+                "raw": "\"css\""
+              },
+              "value": "css"
+            }
+          }
+        ],
+        "body": {
+          "type": "TSModuleBlock",
+          "start":52,"end":54,"loc":{"start":{"line":1,"column":52,"index":52},"end":{"line":1,"column":54,"index":54}},
+          "body": []
+        },
+        "innerComments": [
+          {
+            "type": "CommentBlock",
+            "value": " 1 ",
+            "start":28,"end":35,"loc":{"start":{"line":1,"column":28,"index":28},"end":{"line":1,"column":35,"index":35}}
+          }
+        ],
+        "declare": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start":56,"end":111,"loc":{"start":{"line":3,"column":0,"index":56},"end":{"line":5,"column":19,"index":111}},
+        "kind": "module",
+        "id": {
+          "type": "StringLiteral",
+          "start":71,"end":79,"loc":{"start":{"line":3,"column":15,"index":71},"end":{"line":3,"column":23,"index":79}},
+          "extra": {
+            "rawValue": "*.json",
+            "raw": "\"*.json\""
+          },
+          "value": "*.json"
+        },
+        "attributes": [
+          {
+            "type": "ImportAttribute",
+            "start":96,"end":108,"loc":{"start":{"line":5,"column":4,"index":96},"end":{"line":5,"column":16,"index":108}},
+            "key": {
+              "type": "Identifier",
+              "start":96,"end":100,"loc":{"start":{"line":5,"column":4,"index":96},"end":{"line":5,"column":8,"index":100},"identifierName":"type"},
+              "name": "type"
+            },
+            "value": {
+              "type": "StringLiteral",
+              "start":102,"end":108,"loc":{"start":{"line":5,"column":10,"index":102},"end":{"line":5,"column":16,"index":108}},
+              "extra": {
+                "rawValue": "json",
+                "raw": "\"json\""
+              },
+              "value": "json"
+            }
+          }
+        ],
+        "innerComments": [
+          {
+            "type": "CommentLine",
+            "value": " 2",
+            "start":87,"end":91,"loc":{"start":{"line":4,"column":2,"index":87},"end":{"line":4,"column":6,"index":91}}
+          }
+        ],
+        "declare": true
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  },
+  "comments": [
+    {
+      "type": "CommentBlock",
+      "value": " 1 ",
+      "start":28,"end":35,"loc":{"start":{"line":1,"column":28,"index":28},"end":{"line":1,"column":35,"index":35}}
+    },
+    {
+      "type": "CommentLine",
+      "value": " 2",
+      "start":87,"end":91,"loc":{"start":{"line":4,"column":2,"index":87},"end":{"line":4,"column":6,"index":91}}
+    }
+  ]
+}

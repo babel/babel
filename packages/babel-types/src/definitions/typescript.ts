@@ -17,6 +17,7 @@ import {
   functionDeclarationCommon,
   classMethodOrDeclareMethodCommon,
   classMethodOrPropertyUnionShapeCommon,
+  importAttributes,
 } from "./core.ts";
 import is from "../validators/is.ts";
 
@@ -544,7 +545,8 @@ defineType("TSEnumMember", {
 
 defineType("TSModuleDeclaration", {
   aliases: ["Statement", "Declaration"],
-  visitor: ["id", "body"],
+  visitor: ["id", "attributes", "body"],
+  builder: ["id", "body", "attributes"],
   fields: {
     kind: {
       validate: assertOneOf("global", "namespace", "module"),
@@ -570,6 +572,7 @@ defineType("TSModuleDeclaration", {
         ),
       ),
     },
+    ...importAttributes,
     body: validateType("TSModuleBlock"),
   },
 });
