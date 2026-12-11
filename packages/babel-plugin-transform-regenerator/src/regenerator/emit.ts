@@ -1196,11 +1196,7 @@ export class Emitter {
 
             injectFirstArg = object;
 
-            newCallee = t.memberExpression(
-              callee,
-              t.identifier("call"),
-              false,
-            );
+            newCallee = t.memberExpression(callee, t.identifier("call"), false);
           } else {
             newCallee = self.explodeExpression(
               calleePath as NodePath<t.Expression>,
