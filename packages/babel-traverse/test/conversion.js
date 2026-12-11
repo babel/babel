@@ -80,6 +80,19 @@ describe("conversion", function () {
       ]);
     });
 
+    it("moves the paths of a loop body to the scope of the new block", function () {
+      const rootPath = getPath("for (;;) if (a) b, () => c;");
+      const test = rootPath.get("body.test");
+      const arrow = rootPath.get("body.consequent.expression.expressions.1");
+      const arrowScope = arrow.scope;
+      rootPath.ensureBlock();
+      const blockScope = rootPath.get("body").scope;
+      expect(blockScope).not.toBe(rootPath.scope);
+      expect(test.scope).toBe(blockScope);
+      expect(arrow.scope).toBe(arrowScope);
+      expect(arrowScope.parent).toBe(blockScope);
+    });
+
     it("keeps the paths of an arrow function body without registering it again", function () {
       const rootPath = getPath("let a; () => a")
         .getSibling(1)
@@ -217,6 +230,38 @@ describe("conversion", function () {
       const binding = program.scope.getBinding("Foo");
       expect(binding.kind).toBe("var");
       expect(binding.path).toBe(path.get("declarations.0"));
+    });
+
+    it("registers the new specifiers as references of a variable", function () {
+      const program = getProgramPath("export const a = 1, { b } = c;");
+      const exportPath = program.get("body.0");
+      exportPath.splitExportDeclaration();
+      const specifiers = program.get("body.1.specifiers");
+      for (const [i, name] of ["a", "b"].entries()) {
+        expect(program.scope.getBinding(name).referencePaths).toEqual([
+          specifiers[i].get("local"),
+        ]);
+      }
+    });
+
+    it("registers the new specifier as a reference of a class", function () {
+      const program = getProgramPath("export class A {}");
+      program.get("body.0").splitExportDeclaration();
+      expect(program.scope.getBinding("A").referencePaths).toEqual([
+        program.get("body.1.specifiers.0.local"),
+      ]);
+    });
+
+    it("registers the new specifier as a reference of a default export", function () {
+      const program = getProgramPath("export default function () {}");
+      program.get("body.0").splitExportDeclaration();
+      expect(generate(program.node).code).toMatchInlineSnapshot(`
+        "function _default() {}
+        export { _default as default };"
+      `);
+      expect(program.scope.getBinding("_default").referencePaths).toEqual([
+        program.get("body.1.specifiers.0.local"),
+      ]);
     });
   });
 });
