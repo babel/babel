@@ -171,11 +171,20 @@ export default declare((api, options: Options) => {
     },
   };
 
+  // .strictNamespace is for non-mjs files, mjsStrictNamespace is for mjs files.
+  const isEsNamespaceOnly = (filename: string | undefined) =>
+    typeof filename === "string" && filename.endsWith(".mjs")
+      ? mjsStrictNamespace
+      : strictNamespace;
+
   return {
     name: "transform-modules-commonjs",
 
     pre() {
       this.file.set("@babel/plugin-transform-modules-*", "commonjs");
+      // Used by @babel/plugin-proposal-import-sync to detect outdated
+      // modules transforms.
+      this.file.set("@babel/plugin-transform-modules-*/import-sync", true);
 
       if (lazy) defineCommonJSHook(this.file, lazyImportsHook(lazy));
     },
@@ -185,16 +194,16 @@ export default declare((api, options: Options) => {
         this: PluginPass,
         path: NodePath<t.CallExpression | t.ImportExpression>,
       ) {
+        const sync = path.isImportExpression() && !!path.node.sync;
         let wrapNamespace: ((ns: t.Expression) => t.Expression) | null = null;
-        if (
-          path.isImportExpression() &&
-          (path.node.phase != null || path.node.sync)
-        ) {
-          // `import.source()`, `import.defer()` and `import.sync()` can't be
-          // compiled to a regular dynamic import, unless a hook (such as the
-          // one defined by @babel/plugin-proposal-import-defer) handles them.
-          // In that case they are compiled regardless of whether regular
-          // dynamic imports are.
+        if (sync) {
+          if (!this.file.has("@babel/plugin-proposal-import-sync")) return;
+        } else if (path.isImportExpression() && path.node.phase != null) {
+          // `import.source()` and `import.defer()` can't be compiled to a
+          // regular dynamic import, unless a hook (such as the one defined by
+          // @babel/plugin-proposal-import-defer) handles them. In that case
+          // they are compiled regardless of whether regular dynamic imports
+          // are.
           wrapNamespace = makeInvokers(this.file).getDynamicImportWrapper(
             path.node,
           );
@@ -209,7 +218,14 @@ export default declare((api, options: Options) => {
           scope.rename("require");
         } while ((scope = scope.parent!));
 
-        transformDynamicImport(path, importInterop, this.file, wrapNamespace);
+        transformDynamicImport(
+          path,
+          sync,
+          importInterop,
+          isEsNamespaceOnly(this.file.opts.filename),
+          this.file,
+          wrapNamespace,
+        );
       },
 
       Program: {
@@ -268,11 +284,7 @@ export default declare((api, options: Options) => {
                 }
                 return payload;
               },
-              esNamespaceOnly:
-                typeof state.filename === "string" &&
-                state.filename.endsWith(".mjs")
-                  ? mjsStrictNamespace
-                  : strictNamespace,
+              esNamespaceOnly: isEsNamespaceOnly(state.filename),
               noIncompleteNsImportDetection,
               filename: this.file.opts.filename,
             },

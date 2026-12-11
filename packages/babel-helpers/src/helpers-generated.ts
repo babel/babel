@@ -653,6 +653,23 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
+  // size: 353, gzip size: 232
+  filterModuleNamespaceSync: helper(
+    "8.2.0",
+    'function _filterModuleNamespaceSync(t){var e,o=t(function(r){if(Object(r)===r){var{exports:t}=r;if(void 0!==t){if(Object(t)!==t)throw new TypeError("import.sync()\'s `exports` must be an object");for(var o of(e=[],t)){if("string"!=typeof o)throw new TypeError("import.sync()\'s `exports` must be strings");e.push(o)}}}return r});return e?r(e.sort())(o):o}',
+    {
+      globals: ["Object", "TypeError"],
+      locals: { _filterModuleNamespaceSync: ["body.0.id"] },
+      exportBindingAssignments: [],
+      exportName: "_filterModuleNamespaceSync",
+      dependencies: {
+        createModuleNsFilter: [
+          "body.0.body.body.1.argument.consequent.callee.callee",
+        ],
+      },
+      internal: false,
+    },
+  ),
   // size: 251, gzip size: 192
   get: helper(
     "7.0.0-beta.0",

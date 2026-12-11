@@ -1,0 +1,4 @@
+{
+  "plugins": ["transform-dynamic-import", "transform-modules-systemjs"],
+  "parserOpts": { "plugins": ["importSync"] }
+}
