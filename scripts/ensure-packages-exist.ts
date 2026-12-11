@@ -1,18 +1,16 @@
 /* eslint-disable n/no-process-exit */
-
 import { execSync } from "node:child_process";
+
 import { createInterface as createRL } from "node:readline/promises";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
 import pLimit from "p-limit";
+import { listWorkspaces } from "./utils/workspaces.ts";
 
-const packages = execSync("yarn workspaces list --no-private --json", {
-  encoding: "utf-8",
-})
-  .split("\n")
-  .filter(Boolean)
-  .map(line => JSON.parse(line).name);
+const packages = listWorkspaces()
+  .filter(ws => !ws.private)
+  .map(ws => ws.name);
 
 const results = await pLimit(10).map(packages, async name => {
   const response = await fetch(`https://registry.npmjs.org/${name}`);

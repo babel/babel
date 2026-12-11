@@ -1,6 +1,4 @@
 name: Update compat data
-env:
-  YARN_ENABLE_SCRIPTS: false # disable post-install scripts
 on:
   workflow_dispatch:
     inputs: {}
@@ -30,6 +28,9 @@ jobs:
           persist-credentials: false
           repository: compat-table/compat-table
           path: packages/babel-compat-data/build/compat-table
+      # Installs the pnpm version in the packageManager field of package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
@@ -62,7 +63,7 @@ jobs:
         if: steps.updated.outputs.updated == 'true'
         continue-on-error: true
         run: |
-          yarn jest -u
+          pnpm jest -u
           git commit -am "chore: update test fixtures"
         env:
           OVERWRITE: true
@@ -70,7 +71,7 @@ jobs:
         if: steps.updated.outputs.updated == 'true'
         continue-on-error: true
         run: |
-          yarn jest -u
+          pnpm jest -u
           git commit -am "chore: update test fixtures for Babel 8"
         env:
           OVERWRITE: true

@@ -13,7 +13,7 @@ packages/babel-helpers/test/define-helper-fixtures/**
 
 CHANGELOG.md
 .github/*.md
-.yarn/releases/*
+pnpm-lock.yaml
 
 # Generated
 lib/archived-libs.d.ts

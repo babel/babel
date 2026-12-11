@@ -203,7 +203,7 @@ type StackItem = {
  * - ObjectProperty
  * - RestElement
  *
- * NOTE: When running `yarn knip`, this export is marked as unused. It's actually used
+ * NOTE: When running `pnpm knip`, this export is marked as unused. It's actually used
  * in ../../test/normalize-options.skip-bundled.js.
  */
 export function* traversePattern(
@@ -300,7 +300,7 @@ export function hasPrivateClassElement(node: t.ClassBody): boolean {
  * A private key path is analogous to an array of `key` from the pattern NodePath
  * to the private key NodePath. See also test/util.skip-bundled.js for an example output
  *
- * NOTE: When running `yarn knip`, this export is marked as unused. It's actually used
+ * NOTE: When running `pnpm knip`, this export is marked as unused. It's actually used
  * in ../../test/util.skip-bundled.js.
  */
 export function* privateKeyPathIterator(pattern: t.LVal | t.PatternLike) {

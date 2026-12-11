@@ -9,17 +9,19 @@
     "codesandbox:build": "make build-no-bundle",
     "build": "make build",
     "fix": "make fix",
-    "gulp": "echo '`yarn gulp` is deprecated, use `make gulp` instead.' >&2 && make gulp",
+    "gulp": "echo '`pnpm gulp` is deprecated, use `make gulp` instead.' >&2 && make gulp",
     "lint": "make lint",
     "test": "make test",
     "test-only": "make test-only",
-    "version": "yarn --immutable-cache && git add yarn.lock",
     "test:esm": "node test/esm/index.ts",
     "test:runtime:generate-absolute-runtime": "node test/runtime-integration/generate-absolute-runtime.cjs",
     "test:runtime:bundlers": "node test/runtime-integration/bundlers.cjs",
-    "test:runtime:node": "node test/runtime-integration/node.cjs"
+    "test:runtime:node": "node test/runtime-integration/node.cjs",
+    "constraints": "node scripts/constraints/index.ts",
+    "release-tool": "node scripts/release-tool/index.ts",
+    "condition": "node scripts/conditions/materialize.ts"
   },
-  "packageManager": "yarn@4.17.0+sha512.c2957de2f9025ab14d63b24d0d8be1f1655810e22c341042c27f7ecd017b180ec12db73d69ac366d71b304ef9f069349ce462de96f04f8f1da317f4f762c95ae",
+  "packageManager": "pnpm@12.28.0",
   "devDependencies": {
     "@actions/github": "9.1.1",
     "@babel-internal/repo-utils": "link:./scripts/repo-utils",
@@ -41,7 +43,7 @@
     "@cspotcode/source-map-support": "catalog:",
     "@eslint/js": "catalog:dev",
     "@rollup/plugin-babel": "^7.2.0",
-    "@rollup/plugin-commonjs": "patch:@rollup/plugin-commonjs@npm%3A29.0.2#~/.yarn/patches/@rollup-plugin-commonjs-npm-29.0.2-18c3a497d8.patch",
+    "@rollup/plugin-commonjs": "29.0.2",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-replace": "^6.0.3",
@@ -49,7 +51,7 @@
     "@types/estree": "catalog:dev",
     "@types/jest": "^29.5.11",
     "@types/node": "^25.0.3",
-    "@yarnpkg/types": "^4.0.0",
+    "@types/semver": "^7.8.0",
     "babel-plugin-transform-charcodes": "^0.2.1",
     "c8": "^12.0.0",
     "charcodes": "catalog:dev",
@@ -74,40 +76,23 @@
     "json5": "catalog:",
     "knip": "^6.35.1",
     "lint-staged": "^17.0.0",
+    "minimatch": "^10.2.5",
     "p-limit": "^7.2.0",
     "pkg-pr-new": "^0.0.95",
     "prettier": "^3.9.5",
     "publint": "^0.3.17",
     "rollup": "^4.68.8",
-    "rollup-plugin-dts": "patch:rollup-plugin-dts@npm%3A6.1.0#~/.yarn/patches/rollup-plugin-dts-npm-6.1.0-6d41e665a7.patch",
+    "rollup-plugin-dts": "6.1.0",
     "rollup-plugin-polyfill-node": "^0.13.0",
+    "semver": "^7.7.4",
     "terser": "catalog:dev",
     "tstyche": "^7.1.0",
     "typescript": "catalog:dev",
     "typescript-eslint": "catalog:dev",
     "verkit": "catalog:"
   },
-  "workspaces": [
-    "codemods/*",
-    "eslint/*",
-    "packages/*",
-    "test/esm",
-    "benchmark"
-  ],
-  "resolutions": {
-    "browserslist": "4.28.7",
-    "caniuse-lite": "1.0.30001828",
-    "core-js-compat": "3.49.0",
-    "electron-to-chromium": "1.5.385",
-    "@types/babel__core": "link:./nope",
-    "@types/babel__traverse": "link:./nope",
-    "@types/eslint-scope": "link:./nope",
-    "@typescript-eslint/eslint-plugin@npm:8.75.0": "patch:@typescript-eslint/eslint-plugin@npm%3A8.75.0#~/.yarn/patches/@typescript-eslint-eslint-plugin-npm-8.75.0-2bf352c461.patch",
-    "@codspeed/core@npm:^6.1.1": "patch:@codspeed/core@npm%3A6.1.1#~/.yarn/patches/@codspeed-core-npm-6.1.1-b785452183.patch"
-  },
   "engines": {
-    "typescript": ">=5.0",
-    "yarn": ">=1.4.0"
+    "typescript": ">=5.0"
   },
   "lint-staged": {
     "*.{js,cjs,mjs,ts,cts,mts}": [
@@ -116,6 +101,24 @@
     "*": [
       "prettier --write --ignore-unknown"
     ]
+  },
+  "releaseTool": {
+    "ignoreChanges": [
+      "*.md",
+      "*.txt",
+      "test/**",
+      "**/test/**",
+      "codemods/**",
+      "@(!(native-modules|built-ins|plugins|package|corejs3-shipped-proposals|plugins-bugfixes)).json"
+    ],
+    "implicitDependencies": {
+      "@babel/runtime": [
+        "@babel/helpers"
+      ],
+      "@babel/runtime-corejs3": [
+        "@babel/helpers"
+      ]
+    }
   },
   "changelog": {
     "repo": "babel/babel",

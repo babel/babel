@@ -28,11 +28,11 @@ cd ../..
 #                                   TEST                                       #
 #==============================================================================#
 
-export YARN_ENABLE_IMMUTABLE_INSTALLS=false
+export PNPM_CONFIG_FROZEN_LOCKFILE=false
 
 make clean-node-modules
-yarn constraints --fix
-yarn
+pnpm constraints --fix
+pnpm install
 
 packagesToTest=$(node -e '
   const data = require("./test/babel-7-8-compat/data.json")["babel7plugins-babel8core"];
@@ -54,8 +54,8 @@ foldersToRemove=$(node -e '
 bash -c "rm -r $foldersToRemove" # Call `bash` to perform glob expansion
 
 # Test
-TEST_babel7plugins_babel8core=true yarn jest $packagesToTest
+TEST_babel7plugins_babel8core=true pnpm jest $packagesToTest
 
 # Reset package.json changes
-BABEL_CORE_DEV_DEP_VERSION= yarn constraints --fix
-BABEL_CORE_DEV_DEP_VERSION= yarn
+BABEL_CORE_DEV_DEP_VERSION= pnpm constraints --fix
+BABEL_CORE_DEV_DEP_VERSION= pnpm install

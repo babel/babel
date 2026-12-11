@@ -133,11 +133,10 @@ function getToolchainDigest() {
     ...buildEnvVariables.map(name => `${name}=${process.env[name] ?? ""}`),
     digestFiles([
       // The versions of all the dependencies, and those that are installed
-      // (by the node-modules and the pnp linkers)
-      "yarn.lock",
-      "node_modules/.yarn-state.yml",
-      ".pnp.cjs",
-      ".yarnrc.yml",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      ".pnpmfile.mjs",
+      "node_modules/.modules.yaml",
       "package.json",
       "babel.config.ts",
       "babel-worker.ts",
@@ -716,6 +715,52 @@ function resolveChain(baseUrl: string, ...packages: string[]) {
   );
 }
 
+const regenerateUnicodePropertiesDir = resolveChain(
+  import.meta.url,
+  "./packages/babel-helper-create-regexp-features-plugin",
+  "regexpu-core",
+  "regenerate-unicode-properties"
+);
+
+/**
+ * regexpu-core loads its Unicode data with
+ * require(`regenerate-unicode-properties/${path}.js`). At runtime,
+ * @rollup/plugin-commonjs resolves such a dynamic require by walking up the
+ * importer's real path, while dynamicRequireTargets are registered under their
+ * real paths. pnpm installs the two packages in separate node_modules/.pnpm
+ * entries, so that walk never finds the data. Make the
+ * require relative to the real location of regenerate-unicode-properties.
+ */
+function rollupRegexpuCoreDynamicRequire(): Plugin {
+  const regexpuCoreDir = resolveChain(
+    import.meta.url,
+    "./packages/babel-helper-create-regexp-features-plugin",
+    "regexpu-core"
+  );
+  const rewritePattern = path.join(regexpuCoreDir, "rewrite-pattern.js");
+  let relativeDir = path
+    .relative(regexpuCoreDir, regenerateUnicodePropertiesDir)
+    .replace(/\\/g, "/");
+  if (!relativeDir.startsWith(".")) relativeDir = "./" + relativeDir;
+
+  return {
+    name: "babel-regexpu-core-dynamic-require",
+    transform(code, id) {
+      if (id !== rewritePattern) return;
+      const specifier = "require(`regenerate-unicode-properties/";
+      if (!code.includes(specifier)) {
+        throw new Error(
+          `${id} no longer contains ${specifier}, update rollupRegexpuCoreDynamicRequire()`
+        );
+      }
+      return {
+        code: code.replaceAll(specifier, `require(\`${relativeDir}/`),
+        map: null,
+      };
+    },
+  };
+}
+
 // If this build is part of a pull request, include the pull request number in
 // the version number.
 let versionSuffix = "";
@@ -812,7 +857,7 @@ function checkBundleInputs(
       .relative(realMonorepoRoot, realFile)
       .replaceAll("\\", "/");
     if (
-      // The dependencies are covered by yarn.lock
+      // The dependencies are covered by pnpm-lock.yaml
       /(?:^|\/)node_modules\//.test(relative) ||
       sources.some(dir => relative.startsWith(dir)) ||
       folders.some(dir => relative.startsWith(dir)) ||
@@ -1013,8 +1058,6 @@ async function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
         : (id: string) => {
             return external.some(v => id === v || id.startsWith(v + "/"));
           },
-      // all node modules are resolved as if they were placed in the n_m folder of package root
-      preserveSymlinks: true,
       onwarn(warning, warn) {
         switch (warning.code) {
           case "CIRCULAR_DEPENDENCY":
@@ -1066,6 +1109,7 @@ async function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
       },
       plugins: [
         buildStandalone && rollupStandaloneInternals(),
+        buildStandalone && rollupRegexpuCoreDynamicRequire(),
         rollupBabelSource(),
         process.env.STRIP_BABEL_VERSION_FLAG &&
           rollupDependencyCondition(bool(process.env.BABEL_9_BREAKING)),
@@ -1085,7 +1129,9 @@ async function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
         rollupCommonJs({
           include: [
             // Bundle node_modules only when building standalone
-            buildStandalone ? /node_modules/ : "./node_modules/*/*.js",
+            buildStandalone
+              ? /node_modules/
+              : "./node_modules/.pnpm/*/node_modules/*/*.js",
             "packages/babel-runtime/regenerator/**",
             "packages/babel-runtime/helpers/*.js",
             "packages/babel-preset-env/data/*.js",
@@ -1099,15 +1145,7 @@ async function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
             ? [
                 // https://github.com/mathiasbynens/regexpu-core/blob/ffd8fff2e31f4597f6fdfee75d5ac1c5c8111ec3/rewrite-pattern.js#L48
                 path
-                  .relative(
-                    monorepoRoot,
-                    resolveChain(
-                      import.meta.url,
-                      "./packages/babel-helper-create-regexp-features-plugin",
-                      "regexpu-core",
-                      "regenerate-unicode-properties"
-                    )
-                  )
+                  .relative(monorepoRoot, regenerateUnicodePropertiesDir)
                   .replace(/\\/g, "/") + "/**/*.js", // Must be posix path in rollup 3
               ]
             : undefined,

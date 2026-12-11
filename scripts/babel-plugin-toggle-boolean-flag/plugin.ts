@@ -95,7 +95,7 @@ function pluginToggleBooleanFlag(
 
         let test = path.get("test") as NodePath<t.Expression>;
 
-        // yarn-plugin-conditions injects bool(process.env.BABEL_8_BREAKING)
+        // The condition: proxy packages inject bool(process.env.BABEL_8_BREAKING)
         // tests, to properly cast the env variable to a boolean.
         if (
           test.isCallExpression() &&

@@ -22,15 +22,18 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # "yarn release-tool version" looks for the latest tags in the
+          # "pnpm release-tool version" looks for the latest tags in the
           # commit history, but it doesn't need the old trees and blobs.
           fetch-depth: 0
           filter: tree:0
+      # Installs the pnpm version in the packageManager field of package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: "yarn"
+          cache: "pnpm"
       - name: Publish
         run: ./scripts/integration-tests/publish-local.sh
       - name: Pack published packages
@@ -70,6 +73,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
       # Pin node to 22 for create-react-app project.
       # The create-react-app e2e breaking test throws
       # http fetch GET https://localhost:4873/zwitch/-/zwitch-1.0.5.tgz attempt 3 failed with ERR_SSL_WRONG_VERSION_NUMBER
@@ -78,24 +83,34 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.project == 'create-react-app' && '22' || '26' }}
+          # Cache Babel's own dependencies, for the projects that install them
+          cache: ${{ startsWith(matrix.project, 'babel') && 'pnpm' || '' }}
+      # The global cache of the Yarn 2+ versions used by the tested projects.
+      # Don't ask Yarn for it in the checkout: that Yarn 1 refuses to run in a
+      # project whose "packageManager" is pnpm.
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
         run: |
-          dir=$(yarn config get cacheFolder)
-          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "dir=$HOME/.yarn/berry/cache" >> "$GITHUB_OUTPUT"
+      # The tested projects' lockfiles are only known after the tests: refresh
+      # the caches weekly.
+      - name: Get cache week
+        id: cache-week
+        run: |
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - name: Restore yarn1 cache
         uses: actions/cache/restore@v6
         id: yarn1-cache
         with:
           path: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
-          key: ${{ runner.os }}-yarn1-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
+          key: ${{ runner.os }}-yarn1-e2e-${{ matrix.project }}-${{ steps.cache-week.outputs.week }}
           restore-keys: ${{ runner.os }}-yarn1-e2e-${{ matrix.project }}-
       - name: Restore yarn cache
         uses: actions/cache/restore@v6
         id: yarn-cache
         with:
           path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
-          key: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
+          key: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-${{ steps.cache-week.outputs.week }}
           restore-keys: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-
       - name: Clean babel cache
         env:
@@ -111,8 +126,6 @@ jobs:
         run: tar -C /tmp -xf /tmp/verdaccio-workspace.tar
       - name: Test
         run: ./scripts/integration-tests/e2e-${{ matrix.project }}.sh
-      # The tests leave new yarn.lock files in scripts/integration-tests/tmp, so
-      # reuse the key computed by the restore step instead of hashing them again.
       - name: Save yarn1 cache
         if: github.event_name == 'push' && steps.yarn1-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
