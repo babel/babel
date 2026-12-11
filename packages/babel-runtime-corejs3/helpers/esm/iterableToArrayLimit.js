@@ -1,30 +1,32 @@
 import _Symbol from "core-js-pure/features/symbol/index.js";
 import _getIteratorMethod from "core-js-pure/features/get-iterator-method.js";
 import _Array$isArray from "core-js-pure/features/array/is-array.js";
+import _valuesInstanceProperty from "core-js-pure/features/instance/values.js";
 import _pushInstanceProperty from "core-js-pure/features/instance/push.js";
 function _iterableToArrayLimit(r, l) {
-  var t = null == r ? null : "undefined" != typeof _Symbol && _getIteratorMethod(r) || r["@@iterator"];
-  if (_Array$isArray(r) && (null == t || t === ("undefined" != typeof _Symbol && _getIteratorMethod([])) || t === []["@@iterator"])) return r;
-  if (null != t) {
-    var e,
-      n,
+  var t = "undefined" != typeof _Symbol,
+    e = null == r ? null : t && _getIteratorMethod(r) || r["@@iterator"];
+  if (_Array$isArray(r) && e === (t && (_valuesInstanceProperty([]) || _getIteratorMethod([])) || []["@@iterator"])) return r;
+  if (null != e) {
+    var a,
       i,
-      a,
+      n,
+      u,
       o = [],
-      u = !0,
-      f = !1;
+      f = !0,
+      y = !1;
     try {
-      if (i = (t = t.call(r)).next, 0 === l) {
-        if (Object(t) !== t) return;
-        u = !1;
-      } else for (; !(u = (e = i.call(t)).done) && (_pushInstanceProperty(o).call(o, e.value), o.length !== l); u = !0);
+      if (n = (e = e.call(r)).next, 0 === l) {
+        if (Object(e) !== e) return;
+        f = !1;
+      } else for (; !(f = (a = n.call(e)).done) && (_pushInstanceProperty(o).call(o, a.value), o.length !== l); f = !0);
     } catch (r) {
-      f = !0, n = r;
+      y = !0, i = r;
     } finally {
       try {
-        if (!u && null != (a = t["return"]) && (a = a.call(t), Object(a) !== a)) return;
+        if (!f && null != (u = e["return"]) && (u = u.call(e), Object(u) !== u)) return;
       } finally {
-        if (f) throw n;
+        if (y) throw i;
       }
     }
     return o;
