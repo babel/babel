@@ -4,6 +4,8 @@ import { template, types as t } from "@babel/core";
 import { visitors } from "@babel/traverse";
 import annotateAsPure from "@babel/helper-annotate-as-pure";
 
+import { addUseStrict } from "./strict-mode.ts";
+
 type ClassAssumptions = {
   setClassMethods: boolean;
   constantSuper: boolean;
@@ -835,22 +837,10 @@ export default function transformClass(
     }
 
     const isStrict = path.isInStrictMode();
-    // It's illegal to put a use strict directive into the body of a function
-    // with non-simple parameters for some reason. So, we have to use a strict
-    // wrapper function.
-    let constructorOnly = body.length === 0;
-    if (constructorOnly && !isStrict) {
-      constructorOnly = classState.construct.params.every(param =>
-        t.isIdentifier(param),
-      );
-    }
-
-    const directives = constructorOnly
-      ? classState.construct.body.directives
-      : [];
-    if (!isStrict) {
-      directives.push(t.directive(t.directiveLiteral("use strict")));
-    }
+    // A constructor with non-simple parameters cannot have a "use strict"
+    // directive, so it is wrapped in a strict function.
+    const constructorOnly =
+      body.length === 0 && (isStrict || addUseStrict(classState.construct));
 
     if (constructorOnly) {
       // named class with only a constructor
@@ -874,8 +864,9 @@ export default function transformClass(
 
     const container = t.arrowFunctionExpression(
       closureParams,
-      t.blockStatement(body, directives),
+      t.blockStatement(body),
     );
+    if (!isStrict) addUseStrict(container);
     return t.callExpression(container, closureArgs);
   }
 
