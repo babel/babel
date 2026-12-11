@@ -33,6 +33,15 @@ type AbruptCompletion =
 // estimated number of atoms in the observable universe is around 1e+80.
 const PENDING_LOCATION = Number.MAX_VALUE;
 
+// Returns the index of the last path that contains a leap, or -1.
+function getLastLeapingIndex(paths: NodePath[]) {
+  let index = paths.length - 1;
+  while (index >= 0 && !meta.containsLeap(paths[index].node)) {
+    index--;
+  }
+  return index;
+}
+
 function getDeclError(node: t.Node) {
   return new Error(
     "all declarations should have been transformed into " +
@@ -994,6 +1003,34 @@ export class Emitter {
     return t.memberExpression(object, property, path.node.computed);
   }
 
+  // Explodes the object and the computed key of a member callee whose
+  // arguments contain a leap. The object is assigned to a temporary variable,
+  // so that it can be passed again as the `this` value of the call.
+  explodeMemberCallee(
+    calleePath: NodePath<t.MemberExpression>,
+    hasLeapingChildren: boolean,
+  ) {
+    const object = this.explodeViaTempVar(
+      this.makeTempVar(),
+      calleePath.get("object") as NodePath<t.Expression>,
+      hasLeapingChildren,
+    );
+
+    const { computed } = calleePath.node;
+    const property = computed
+      ? this.explodeViaTempVar(
+          null,
+          calleePath.get("property") as NodePath<t.Expression>,
+          hasLeapingChildren,
+        )
+      : calleePath.node.property;
+
+    return {
+      object,
+      callee: t.memberExpression(t.cloneNode(object), property, computed),
+    };
+  }
+
   explodeExpression(
     path: NodePath<t.Expression>,
     ignoreResult?: boolean,
@@ -1067,50 +1104,25 @@ export class Emitter {
         let newCallee;
         let newArgs;
 
-        let lastLeapingArgIndex = argsPath.length - 1;
-        while (
-          lastLeapingArgIndex >= 0 &&
-          !meta.containsLeap(argsPath[lastLeapingArgIndex].node)
-        ) {
-          lastLeapingArgIndex--;
-        }
+        const lastLeapingArgIndex = getLastLeapingIndex(argsPath);
 
         let injectFirstArg = null;
 
-        if (t.isMemberExpression(calleePath.node)) {
+        if (calleePath.isMemberExpression()) {
           if (lastLeapingArgIndex !== -1) {
             // If the arguments of the CallExpression contained any yield
             // expressions, then we need to be sure to evaluate the callee
             // before evaluating the arguments, but if the callee was a member
             // expression, then we must be careful that the object of the
             // member expression still gets bound to `this` for the call.
-
-            const newObject = self.explodeViaTempVar(
-              // Assign the exploded callee.object expression to a temporary
-              // variable so that we can use it twice without reevaluating it.
-              self.makeTempVar(),
-              calleePath.get("object") as NodePath<t.Expression>,
+            const { object, callee } = self.explodeMemberCallee(
+              calleePath,
               hasLeapingChildren,
             );
 
-            const newProperty = calleePath.node.computed
-              ? self.explodeViaTempVar(
-                  null,
-                  calleePath.get("property") as NodePath<t.Expression>,
-                  hasLeapingChildren,
-                )
-              : calleePath.node.property;
+            injectFirstArg = object;
 
-            injectFirstArg = newObject;
-
-            const newMethod = self.emitAssign(
-              self.makeTempVar(),
-              t.memberExpression(
-                t.cloneNode(newObject),
-                newProperty,
-                calleePath.node.computed,
-              ),
-            );
+            const newMethod = self.emitAssign(self.makeTempVar(), callee);
 
             newCallee = t.memberExpression(
               newMethod,
@@ -1498,13 +1510,7 @@ export class Emitter {
         // Only the substitutions that are evaluated before the last `yield`
         // need to be exploded. Everything at or after it is evaluated once the
         // generator resumes, so it can stay in the resulting template.
-        let lastLeapingIndex = expressions.length - 1;
-        while (
-          lastLeapingIndex >= 0 &&
-          !meta.containsLeap(expressions[lastLeapingIndex].node)
-        ) {
-          lastLeapingIndex--;
-        }
+        const lastLeapingIndex = getLastLeapingIndex(expressions);
 
         const newExpressions = expressions.map((exprPath, index) => {
           if (index < lastLeapingIndex) {
@@ -1542,47 +1548,25 @@ export class Emitter {
           "quasi.expressions",
         ) as NodePath<t.Expression>[];
 
-        let lastLeapingIndex = expressions.length - 1;
-        while (
-          lastLeapingIndex >= 0 &&
-          !meta.containsLeap(expressions[lastLeapingIndex].node)
-        ) {
-          lastLeapingIndex--;
-        }
+        const lastLeapingIndex = getLastLeapingIndex(expressions);
 
         let newTag: t.Expression;
 
-        if (t.isMemberExpression(tagPath.node)) {
+        if (tagPath.isMemberExpression()) {
           if (lastLeapingIndex !== -1) {
             // The object and computed property of a member tag are evaluated
             // before the substitutions, and the resulting function must still
             // be called with the object as its `this` value.
-            const newObject = self.explodeViaTempVar(
-              self.makeTempVar(),
-              tagPath.get("object") as NodePath<t.Expression>,
+            const { object: newObject, callee } = self.explodeMemberCallee(
+              tagPath,
               hasLeapingChildren,
             );
-
-            const newProperty = tagPath.node.computed
-              ? self.explodeViaTempVar(
-                  null,
-                  tagPath.get("property") as NodePath<t.Expression>,
-                  hasLeapingChildren,
-                )
-              : tagPath.node.property;
 
             // Read the tag before the substitutions, but call it through `call`
             // so that it still receives the object as its `this` value. The
             // template object is the first argument passed to the tag, so it is
             // forwarded along with the substitutions.
-            const newTagFn = self.emitAssign(
-              self.makeTempVar(),
-              t.memberExpression(
-                t.cloneNode(newObject),
-                newProperty,
-                tagPath.node.computed,
-              ),
-            );
+            const newTagFn = self.emitAssign(self.makeTempVar(), callee);
 
             const params = [];
             for (let i = 0; i <= quasi.expressions.length; i++) {
