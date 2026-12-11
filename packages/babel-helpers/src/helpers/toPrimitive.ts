@@ -14,7 +14,7 @@ export default function toPrimitive(
   var exotic =
     typeof Symbol !== "undefined" &&
     (method = (input as any)[Symbol.toPrimitive]) != null;
-  for (var remaining = exotic ? 1 : 2; remaining--;) {
+  for (var remaining = exotic ? 1 : 2; remaining--; ) {
     if (
       exotic ||
       typeof (method =
