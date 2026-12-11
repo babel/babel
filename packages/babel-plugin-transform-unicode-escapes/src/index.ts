@@ -41,10 +41,10 @@ export default declare(api => {
     manipulateOptions({ generatorOpts }) {
       // Babel 8 will enable jsesc minimal mode by default, which outputs
       // unescaped unicode string
-      if (!generatorOpts.jsescOption) {
-        generatorOpts.jsescOption = {};
-      }
-      generatorOpts.jsescOption.minimal ??= false;
+      generatorOpts.jsescOption = {
+        minimal: false,
+        ...generatorOpts.jsescOption,
+      };
     },
     visitor: api.traverse.explode({
       Identifier(path) {
