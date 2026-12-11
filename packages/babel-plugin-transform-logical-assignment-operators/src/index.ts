@@ -1,6 +1,24 @@
 import { declare } from "@babel/helper-plugin-utils";
-import { types as t } from "@babel/core";
+import { types as t, type Scope } from "@babel/core";
 import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-expression-wrappers";
+
+function isPrimitive(node: t.Expression, scope: Scope): boolean {
+  if (t.isIdentifier(node)) {
+    const binding = scope.getBinding(node.name);
+    if (!binding?.constant || !binding.path.isVariableDeclarator()) {
+      return false;
+    }
+    const { init } = binding.path.node;
+    if (!init || t.isIdentifier(init)) return false;
+    node = init;
+  }
+  return (
+    (t.isLiteral(node) && !t.isRegExpLiteral(node)) ||
+    t.isUpdateExpression(node) ||
+    t.isUnaryExpression(node) ||
+    (t.isBinaryExpression(node) && node.operator !== "|>")
+  );
+}
 
 export default declare(api => {
   api.assertVersion(REQUIRED_VERSION("^7.0.0-0 || ^8.0.0"));
@@ -9,7 +27,7 @@ export default declare(api => {
     name: "transform-logical-assignment-operators",
     manipulateOptions: undefined,
     visitor: {
-      AssignmentExpression(path) {
+      AssignmentExpression(path, state) {
         const { node, scope } = path;
         const { operator, right } = node;
         const operatorTrunc = operator.slice(0, -1);
@@ -36,14 +54,36 @@ export default declare(api => {
           }
 
           if (computed) {
-            const memo = scope.maybeGenerateMemoised(property);
+            let key: t.Expression = property;
+            let memo;
+            if (isPrimitive(property, scope)) {
+              memo = scope.maybeGenerateMemoised(property);
+            } else {
+              memo = scope.generateUidIdentifierBasedOnNode(property);
+              scope.push({ id: t.cloneNode(memo) });
+              key = t.callExpression(state.addHelper("toPropertyKey"), [
+                t.cloneNode(property),
+              ]);
+              // `null[key]` throws before converting `key`: leave the key
+              // unconverted, so that the member access throws first.
+              if (!t.isSuper(left.object)) {
+                key = t.conditionalExpression(
+                  t.binaryExpression(
+                    "==",
+                    t.cloneNode(left.object),
+                    t.nullLiteral(),
+                  ),
+                  property,
+                  key,
+                );
+              }
+            }
             if (memo) {
               left.property = memo;
               (lhs as t.MemberExpression).property = t.assignmentExpression(
                 "=",
                 t.cloneNode(memo),
-
-                property,
+                key,
               );
             }
           }
