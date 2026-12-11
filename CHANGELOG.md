@@ -25,6 +25,23 @@ This file contains the changelog from v7.28.6 onwards. Changes in this file are 
 
 <!-- DO NOT CHANGE THESE COMMENTS - See .github/actions/trigger-github-release/update-changelog.js -->
 <!-- insert-new-changelog-here -->
+## v7.29.19 (2026-12-11)
+
+#### :eyeglasses: Spec Compliance
+* `babel-helpers`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-modules-systemjs`, `babel-plugin-transform-runtime`, `babel-preset-env`, `babel-runtime-corejs3`
+  * [#18924](https://github.com/babel/babel/pull/18924) fix: follow the spec in `toPrimitive` ([@babel-bot](https://github.com/babel-bot))
+
+#### :bug: Bug Fix
+* `babel-core`
+  * [#18916](https://github.com/babel/babel/pull/18916) fix(core): don't mutate the user's `parserOpts.plugins` ([@babel-bot](https://github.com/babel-bot))
+* `babel-generator`
+  * [#18914](https://github.com/babel/babel/pull/18914) fix(generator): keep parens before `!` when a comment ends the expression ([@babel-bot](https://github.com/babel-bot))
+* `babel-parser`
+  * [#18901](https://github.com/babel/babel/pull/18901) fix: Reject `#x as T` and `#x satisfies T` ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-typescript`
+  * [#18892](https://github.com/babel/babel/pull/18892) fix(transform-typescript): resolve merged const enum members ([@babel-bot](https://github.com/babel-bot))
+* `babel-helpers`, `babel-plugin-transform-for-of`, `babel-runtime-corejs3`
+  * [#18886](https://github.com/babel/babel/pull/18886) fix(helpers): throw in for-of when `return()` gives a non-object ([@babel-bot](https://github.com/babel-bot))
 ## v7.29.18 (2026-12-08)
 
 #### :bug: Bug Fix
