@@ -1764,7 +1764,8 @@ task("materialize-babel-8-tests", () =>
 
                 for (const decl of path.get("body")) {
                   if (!decl.isImportDeclaration()) continue;
-                  if (decl.node.source.value !== "$repo-utils") continue;
+                  if (decl.node.source.value !== "@babel-internal/repo-utils")
+                    continue;
 
                   for (const spec of decl.get("specifiers")) {
                     if (

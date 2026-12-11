@@ -5,18 +5,6 @@ __metadata:
   version: 10
   cacheKey: 10
 
-"$repo-utils@link:../scripts/repo-utils::locator=%40babel%2Fbenchmark%40workspace%3Abenchmark":
-  version: 0.0.0-use.local
-  resolution: "$repo-utils@link:../scripts/repo-utils::locator=%40babel%2Fbenchmark%40workspace%3Abenchmark"
-  languageName: node
-  linkType: soft
-
-"$repo-utils@link:./scripts/repo-utils::locator=babel%40workspace%3A.":
-  version: 0.0.0-use.local
-  resolution: "$repo-utils@link:./scripts/repo-utils::locator=babel%40workspace%3A."
-  languageName: node
-  linkType: soft
-
 "@actions/github@npm:9.1.1":
   version: 9.1.1
   resolution: "@actions/github@npm:9.1.1"
@@ -255,11 +243,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@babel-internal/repo-utils@link:../scripts/repo-utils::locator=%40babel%2Fbenchmark%40workspace%3Abenchmark":
+  version: 0.0.0-use.local
+  resolution: "@babel-internal/repo-utils@link:../scripts/repo-utils::locator=%40babel%2Fbenchmark%40workspace%3Abenchmark"
+  languageName: node
+  linkType: soft
+
+"@babel-internal/repo-utils@link:./scripts/repo-utils::locator=babel%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@babel-internal/repo-utils@link:./scripts/repo-utils::locator=babel%40workspace%3A."
+  languageName: node
+  linkType: soft
+
 "@babel/benchmark@workspace:benchmark":
   version: 0.0.0-use.local
   resolution: "@babel/benchmark@workspace:benchmark"
   dependencies:
-    $repo-utils: "link:../scripts/repo-utils"
     "@babel-baseline/cli": "npm:@babel/cli@8.0.6"
     "@babel-baseline/core": "npm:@babel/core@8.0.7"
     "@babel-baseline/generator": "npm:@babel/generator@8.0.6"
@@ -271,6 +270,7 @@ __metadata:
     "@babel-baseline/preset-typescript": "npm:@babel/preset-typescript@8.0.7"
     "@babel-baseline/traverse": "npm:@babel/traverse@8.0.7"
     "@babel-baseline/types": "npm:@babel/types@8.0.6"
+    "@babel-internal/repo-utils": "link:../scripts/repo-utils"
     "@babel/cli": "workspace:^"
     "@babel/core": "workspace:^"
     "@babel/generator": "workspace:^"
@@ -328,6 +328,7 @@ __metadata:
     "@babel/core": "workspace:^"
     "@babel/helper-transform-fixture-test-runner": "workspace:^"
     "@jridgewell/trace-mapping": "catalog:"
+    "@types/convert-source-map": "catalog:"
     chokidar: "catalog:"
     commander: "catalog:"
     convert-source-map: "catalog:"
@@ -375,6 +376,7 @@ __metadata:
   resolution: "@babel/code-frame@workspace:packages/babel-code-frame"
   dependencies:
     "@babel/helper-validator-identifier": "workspace:^"
+    "@types/charcodes": "catalog:dev"
     charcodes: "catalog:dev"
     js-tokens: "npm:^10.0.0"
   languageName: unknown
@@ -496,14 +498,14 @@ __metadata:
     "@babel/types": "workspace:^"
     "@cspotcode/source-map-support": "catalog:"
     "@jridgewell/trace-mapping": "catalog:"
-    "@types/convert-source-map": "npm:^2.0.0"
+    "@types/convert-source-map": "catalog:"
     "@types/gensync": "npm:^1.0.5"
-    "@types/resolve": "npm:^1.3.2"
+    "@types/resolve": "catalog:dev"
     convert-source-map: "catalog:"
     empathic: "catalog:"
     gensync: "npm:^1.0.0-beta.2"
     import-meta-resolve: "npm:^4.2.0"
-    json5: "npm:^2.2.3"
+    json5: "catalog:"
     obug: "catalog:"
     ts-node: "npm:^11.0.0-beta.1"
     tsx: "npm:^4.20.3"
@@ -517,12 +519,12 @@ __metadata:
   dependencies:
     "@babel/core": "workspace:^"
     "@babel/helper-fixtures": "workspace:^"
-    "@types/estree": "npm:^1.0.5"
+    "@types/estree": "catalog:dev"
     dedent: "catalog:dev"
     eslint: "catalog:babel-eslint"
-    eslint-scope: "npm:^9.1.0"
+    eslint-scope: "catalog:"
     eslint-visitor-keys: "npm:^5.0.0"
-    typescript-eslint: "npm:8.75.0"
+    typescript-eslint: "catalog:dev"
     verkit: "catalog:"
   peerDependencies:
     "@babel/core": ^8.0.0
@@ -534,6 +536,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/eslint-plugin-development-internal@workspace:eslint/babel-eslint-plugin-development-internal"
   dependencies:
+    "@types/estree": "catalog:dev"
     eslint: "catalog:babel-eslint"
     eslint-plugin-import: "catalog:babel-eslint"
   peerDependencies:
@@ -546,6 +549,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/eslint-plugin-development@workspace:eslint/babel-eslint-plugin-development"
   dependencies:
+    "@types/estree": "catalog:dev"
     eslint: "catalog:babel-eslint"
   peerDependencies:
     eslint: ^9.0.0 || ^10.0.0
@@ -557,6 +561,7 @@ __metadata:
   resolution: "@babel/eslint-plugin@workspace:eslint/babel-eslint-plugin"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/eslint-parser": "workspace:^"
     eslint: "catalog:babel-eslint"
   peerDependencies:
     "@babel/core": ^8.0.0
@@ -642,6 +647,7 @@ __metadata:
     "@jridgewell/gen-mapping": "catalog:"
     "@jridgewell/sourcemap-codec": "catalog:dev"
     "@jridgewell/trace-mapping": "catalog:"
+    "@types/charcodes": "catalog:dev"
     "@types/jsesc": "npm:^3.0.3"
     charcodes: "catalog:dev"
     jsesc: "npm:^3.0.2"
@@ -743,7 +749,7 @@ __metadata:
     "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
     "@babel/preset-env": "workspace:^"
     "@babel/traverse": "workspace:^"
-    "@types/charcodes": "npm:^0.2.0"
+    "@types/charcodes": "catalog:dev"
     charcodes: "catalog:dev"
     verkit: "catalog:"
   peerDependencies:
@@ -1081,6 +1087,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/helper-string-parser@workspace:packages/babel-helper-string-parser"
   dependencies:
+    "@types/charcodes": "catalog:dev"
     charcodes: "catalog:dev"
   languageName: unknown
   linkType: soft
@@ -1095,6 +1102,7 @@ __metadata:
     "@babel/helper-fixtures": "workspace:^"
     "@jridgewell/sourcemap-codec": "catalog:dev"
     "@jridgewell/trace-mapping": "catalog:"
+    "@types/resolve": "catalog:dev"
     jest-diff: "npm:^30.0.0"
     resolve: "npm:2.0.0-next.5"
   languageName: unknown
@@ -1111,6 +1119,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@babel/helper-validator-identifier@workspace:packages/babel-helper-validator-identifier"
   dependencies:
+    "@types/charcodes": "catalog:dev"
     "@types/regenerate": "npm:^1.4.0"
     "@unicode/unicode-16.0.0": "npm:^2.0.7"
     "@unicode/unicode-18.0.0": "npm:^2.0.7"
@@ -1261,6 +1270,7 @@ __metadata:
     "@babel/helper-string-parser": "workspace:^"
     "@babel/helper-validator-identifier": "workspace:^"
     "@babel/types": "workspace:^"
+    "@types/charcodes": "catalog:dev"
     charcodes: "catalog:dev"
     typescript: "catalog:dev"
   bin:
@@ -3272,6 +3282,7 @@ __metadata:
     "@babel/helper-check-duplicate-nodes": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
+    "@babel/parser": "workspace:^"
     "@babel/plugin-proposal-function-sent": "workspace:^"
     "@babel/plugin-transform-arrow-functions": "workspace:^"
     "@babel/plugin-transform-block-scoping": "workspace:^"
@@ -6955,8 +6966,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "babel@workspace:."
   dependencies:
-    $repo-utils: "link:./scripts/repo-utils"
     "@actions/github": "npm:9.1.1"
+    "@babel-internal/repo-utils": "link:./scripts/repo-utils"
     "@babel/cli": "npm:^8.1.0"
     "@babel/core": "npm:^8.1.0"
     "@babel/eslint-parser": "workspace:^"
@@ -6973,13 +6984,14 @@ __metadata:
     "@babel/runtime": "npm:^8.0.0"
     "@babel/test262-stream": "npm:^2.0.0"
     "@cspotcode/source-map-support": "catalog:"
-    "@eslint/js": "npm:^10.0.1"
+    "@eslint/js": "catalog:dev"
     "@rollup/plugin-babel": "npm:^7.2.0"
     "@rollup/plugin-commonjs": "patch:@rollup/plugin-commonjs@npm%3A29.0.2#~/.yarn/patches/@rollup-plugin-commonjs-npm-29.0.2-18c3a497d8.patch"
     "@rollup/plugin-json": "npm:^6.1.0"
     "@rollup/plugin-node-resolve": "npm:^16.0.3"
     "@rollup/plugin-replace": "npm:^6.0.3"
     "@rollup/plugin-terser": "npm:^1.0.0"
+    "@types/estree": "catalog:dev"
     "@types/jest": "npm:^29.5.11"
     "@types/node": "npm:^25.0.3"
     "@yarnpkg/types": "npm:^4.0.0"
@@ -6997,13 +7009,14 @@ __metadata:
     eslint-plugin-n: "npm:^17.24.0"
     eslint-plugin-regexp: "npm:^3.0.0"
     eslint-plugin-unicorn: "npm:^56.0.0"
+    eslint-scope: "catalog:"
     globals: "catalog:dev"
     husky: "npm:^9.0.11"
     is-ci: "npm:^4.1.0"
-    jest: "npm:^30.4.2"
+    jest: "catalog:dev"
     jest-light-runner: "npm:^0.8.3"
     jest-worker: "npm:^30.4.1"
-    json5: "npm:^2.2.3"
+    json5: "catalog:"
     knip: "npm:^6.35.1"
     lint-staged: "npm:^17.0.0"
     p-limit: "npm:^7.2.0"
@@ -7016,7 +7029,8 @@ __metadata:
     terser: "catalog:dev"
     tstyche: "npm:^7.1.0"
     typescript: "catalog:dev"
-    typescript-eslint: "npm:8.75.0"
+    typescript-eslint: "catalog:dev"
+    verkit: "catalog:"
   languageName: unknown
   linkType: soft
 

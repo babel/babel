@@ -1,5 +1,5 @@
 import * as babel from "@babel/core";
-import { itBabel9 } from "$repo-utils";
+import { itBabel9 } from "@babel-internal/repo-utils";
 
 import decorators from "../lib/index.js";
 
