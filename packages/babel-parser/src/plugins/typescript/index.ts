@@ -511,8 +511,8 @@ export default function typescript(
       return TypeScriptScopeHandler;
     }
 
-    // The number of the classes being parsed, including their heritage and
-    // type parameters.
+    // The number of the classes and structs being parsed, including their
+    // heritage and type parameters.
     tsClassDepth = 0;
 
     tsIsIdentifier(): boolean {
@@ -4870,6 +4870,18 @@ export default function typescript(
       } finally {
         this.tsClassDepth--;
         this.state.inAbstractClass = oldInAbstractClass;
+      }
+    }
+
+    parseStructDeclaration(
+      node: Undone<N.StructDeclaration>,
+      optionalId?: boolean | null,
+    ): N.StructDeclaration {
+      this.tsClassDepth++;
+      try {
+        return super.parseStructDeclaration(node, optionalId);
+      } finally {
+        this.tsClassDepth--;
       }
     }
 
