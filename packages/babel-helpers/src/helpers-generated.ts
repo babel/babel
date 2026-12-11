@@ -869,10 +869,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 301, gzip size: 206
+  // size: 278, gzip size: 205
   iterableToArray: helper(
     "7.0.0-beta.0",
-    'function _iterableToArray(r){var e="undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==e||e===("undefined"!=typeof Symbol&&[][Symbol.iterator])||e===[]["@@iterator"]))return r;if(null!=e){for(var t,o=[],a=e.call(r);!(t=a.next()).done;)o.push(t.value);return o}}',
+    'function _iterableToArray(r){var e="undefined"!=typeof Symbol,t=e&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&t===(e&&([].values||[][Symbol.iterator])||[]["@@iterator"]))return r;if(null!=t){for(var a,o=[],l=t.call(r);!(a=l.next()).done;)o.push(a.value);return o}}',
     {
       globals: ["Symbol", "Array"],
       locals: { _iterableToArray: ["body.0.id"] },
@@ -882,10 +882,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 533, gzip size: 330
+  // size: 510, gzip size: 331
   iterableToArrayLimit: helper(
     "7.0.0-beta.0",
-    'function _iterableToArrayLimit(r,t){var e=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==e||e===("undefined"!=typeof Symbol&&[][Symbol.iterator])||e===[]["@@iterator"]))return r;if(null!=e){var l,n,i,a,u=[],o=!0,f=!1;try{if(i=(e=e.call(r)).next,0===t){if(Object(e)!==e)return;o=!1}else for(;!(o=(l=i.call(e)).done)&&(u.push(l.value),u.length!==t);o=!0);}catch(r){f=!0,n=r}finally{try{if(!o&&null!=e.return&&(a=e.return(),Object(a)!==a))return}finally{if(f)throw n}}return u}}',
+    'function _iterableToArrayLimit(r,t){var e="undefined"!=typeof Symbol,l=null==r?null:e&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&l===(e&&([].values||[][Symbol.iterator])||[]["@@iterator"]))return r;if(null!=l){var n,a,i,u,o=[],f=!0,y=!1;try{if(i=(l=l.call(r)).next,0===t){if(Object(l)!==l)return;f=!1}else for(;!(f=(n=i.call(l)).done)&&(o.push(n.value),o.length!==t);f=!0);}catch(r){y=!0,a=r}finally{try{if(!f&&null!=l.return&&(u=l.return(),Object(u)!==u))return}finally{if(y)throw a}}return o}}',
     {
       globals: ["Symbol", "Array", "Object"],
       locals: { _iterableToArrayLimit: ["body.0.id"] },
