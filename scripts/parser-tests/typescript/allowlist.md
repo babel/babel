@@ -45,7 +45,7 @@
 - [umdNamespaceMergedWithGlobalAugmentationIsNotCircular.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/umdNamespaceMergedWithGlobalAugmentationIsNotCircular.ts) <!-- TS checks duplicate identifiers across related files, but babel-parser handles them separately -->
 - [uniqueSymbolJs.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/uniqueSymbolJs.ts) <!-- JSDoc syntax error. babel-parser does not parse JSDoc comments -->
 
-## 42 valid programs produced a parsing error
+## 41 valid programs produced a parsing error
 
 - [anyDeclare.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/anyDeclare.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [augmentedTypesClass2a.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/augmentedTypesClass2a.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
@@ -87,5 +87,4 @@
 - [sourceMap-LineBreaks.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/sourceMap-LineBreaks.ts) <!-- TS quirk: U+0085 is handled as a line terminator, see fileWithNextLine2.ts -->
 - [sourceMapValidationDecorators.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/sourceMapValidationDecorators.ts) <!-- todo: decorators on rest parameters, e.g. `constructor(@dec ...rest) {}` -->
 - [superNewCall1.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/superNewCall1.ts) <!-- TS reports `new super()` as type checking errors (TS2351, TS17011). But it is a syntax error in ES -->
-- [typeOperatorNamespaceReferences.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/typeOperatorNamespaceReferences.ts) <!-- todo: `keyof.T`, `unique.T` and `readonly.T` reference the namespaces `keyof`, `unique` and `readonly`, see https://github.com/microsoft/TypeScript/pull/65669 -->
 - [usedImportNotElidedInJs.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/usedImportNotElidedInJs.ts) <!-- TS allows an import to merge with a local value unless the import resolves to a value, babel-parser does not resolve imports -->
