@@ -1,31 +1,33 @@
 import _Symbol from "core-js-pure/features/symbol/index.js";
 import _getIteratorMethod from "core-js-pure/features/get-iterator-method.js";
 import _Array$isArray from "core-js-pure/features/array/is-array.js";
+import _valuesInstanceProperty from "core-js-pure/features/instance/values.js";
 import _pushInstanceProperty from "core-js-pure/features/instance/push.js";
 import _indexOfInstanceProperty from "core-js-pure/features/instance/index-of.js";
-function _iterableToArrayLimit(r, l, e) {
-  var t = null == r ? null : "undefined" != typeof _Symbol && _getIteratorMethod(r) || r["@@iterator"];
-  if (_Array$isArray(r) && (null == t || t === ("undefined" != typeof _Symbol && _getIteratorMethod([])) || t === []["@@iterator"])) return r;
-  if (null != t) {
+function _iterableToArrayLimit(r, l, t) {
+  var e = "undefined" != typeof _Symbol,
+    i = null == r ? null : e && _getIteratorMethod(r) || r["@@iterator"];
+  if (_Array$isArray(r) && i === (e && (_valuesInstanceProperty([]) || _getIteratorMethod([])) || []["@@iterator"])) return r;
+  if (null != i) {
     var n,
-      i,
       a,
       o,
+      u,
       f = [],
-      u = !0,
-      y = !1;
+      y = !0,
+      c = !1;
     try {
-      if (a = (t = t.call(r)).next, 0 === l) {
-        if (Object(t) !== t) return;
-        u = !1;
-      } else for (; !(u = (n = a.call(t)).done) && (_pushInstanceProperty(f).call(f, e && -1 !== _indexOfInstanceProperty(e).call(e, f.length) ? void 0 : n.value), f.length !== l); u = !0);
+      if (o = (i = i.call(r)).next, 0 === l) {
+        if (Object(i) !== i) return;
+        y = !1;
+      } else for (; !(y = (n = o.call(i)).done) && (_pushInstanceProperty(f).call(f, t && -1 !== _indexOfInstanceProperty(t).call(t, f.length) ? void 0 : n.value), f.length !== l); y = !0);
     } catch (r) {
-      y = !0, i = r;
+      c = !0, a = r;
     } finally {
       try {
-        if (!u && null != (o = t["return"]) && (o = o.call(t), Object(o) !== o)) return;
+        if (!y && null != (u = i["return"]) && (u = u.call(i), Object(u) !== u)) return;
       } finally {
-        if (y) throw i;
+        if (c) throw a;
       }
     }
     return f;
