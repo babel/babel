@@ -324,6 +324,9 @@ describe("path/introspection", function () {
       ["const o = { foo: 1 }; o.bar", "o.bar"],
       ["const o = { foo: 1 }; o[k]", "o[k]"],
       ["const a = [1, 2]; a[1]", "2"],
+      ["const o = { 1: 1 }; o[1]", "1"],
+      ["const o = { [`b`]: 1 }; o[`a`]", "o[`a`]"],
+      ["const o = { [null]: 1 }; o[/x/]", "o[/x/]"],
       ["const a = [1, 2]; a[5]", "a[5]"],
     ])("%s resolves dangerously to %s", (code, expected) => {
       const path = getPath(code).get("body.1.expression");
