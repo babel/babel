@@ -1,5 +1,5 @@
 import { declare } from "@babel/helper-plugin-utils";
-import type { types as t, Scope } from "@babel/core";
+import type { types as t, PluginPass, Scope } from "@babel/core";
 import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-expression-wrappers";
 
 export default declare(api => {
@@ -41,7 +41,13 @@ export default declare(api => {
     };
   }
 
-  function isPrimitive(node: t.Expression, scope: Scope): boolean {
+  // Whether `node` is known to evaluate to a primitive, so that converting it to a
+  // property key has no side effects and cannot throw.
+  function isPrimitive(
+    node: t.Expression,
+    scope: Scope,
+    state: PluginPass,
+  ): boolean {
     if (t.isIdentifier(node)) {
       const binding = scope.getBinding(node.name);
       if (!binding?.constant || !binding.path.isVariableDeclarator()) {
@@ -50,6 +56,27 @@ export default declare(api => {
       const { init } = binding.path.node;
       if (!init || t.isIdentifier(init)) return false;
       node = init;
+      scope = binding.scope;
+    }
+    if (t.isCallExpression(node)) {
+      const { callee } = node;
+      const helperName = "classPrivateFieldLooseKey";
+      if (t.isIdentifier(callee)) {
+        // The keys of private elements compiled with the privateFieldsAsSymbols
+        // assumption
+        if (callee.name === "Symbol") return !scope.hasBinding("Symbol", true);
+        if (!callee.name.includes(helperName)) return false;
+      } else if (
+        !t.isMemberExpression(callee) ||
+        !t.isIdentifier(callee.property, { name: helperName })
+      ) {
+        return false;
+      }
+      // The keys of private elements compiled with the
+      // privateFieldsAsProperties assumption. Once the helper is used,
+      // addHelper returns the same reference again: an inline helper, a
+      // runtime import or `babelHelpers.classPrivateFieldLooseKey`.
+      return t.isNodesEquivalent(callee, state.addHelper(helperName));
     }
     return (
       (t.isLiteral(node) && !t.isRegExpLiteral(node)) ||
@@ -78,7 +105,7 @@ export default declare(api => {
           let prop;
           if (!computed) {
             prop = { assign: property, ref: t.cloneNode(property) };
-          } else if (isPrimitive(property, scope)) {
+          } else if (isPrimitive(property, scope, state)) {
             prop = maybeMemoize(property, scope);
           } else {
             let key: t.Expression = t.callExpression(
