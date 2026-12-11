@@ -25,6 +25,32 @@ This file contains the changelog starting from v8.0.0-alpha.0.
 
 <!-- DO NOT CHANGE THESE COMMENTS -->
 <!-- insert-new-changelog-here -->
+## v8.1.7 (2026-12-11)
+
+#### :eyeglasses: Spec Compliance
+* `babel-helpers`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-modules-systemjs`, `babel-runtime-corejs3`
+  * [#18906](https://github.com/babel/babel/pull/18906) fix: follow the spec in `toPrimitive` ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-typescript`
+  * [#18894](https://github.com/babel/babel/pull/18894) fix(transform-typescript): don't inline declare const enum ([@joellemd](https://github.com/joellemd))
+
+#### :bug: Bug Fix
+* `babel-core`
+  * [#18913](https://github.com/babel/babel/pull/18913) fix(core): don't mutate the user's `parserOpts.plugins` ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`
+  * [#18899](https://github.com/babel/babel/pull/18899) fix(generator): keep parens before `!` when a comment ends the expression ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-proposal-decorators`, `babel-plugin-transform-modules-commonjs`, `babel-traverse`
+  * [#18718](https://github.com/babel/babel/pull/18718) fix: improve binding registration ([@JLHwung](https://github.com/JLHwung))
+* `babel-parser`
+  * [#18898](https://github.com/babel/babel/pull/18898) fix: Reject `#x as T` and `#x satisfies T` ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+  * [#18893](https://github.com/babel/babel/pull/18893) fix: Allow `await` and `yield` as TypeScript return type names ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+* `babel-plugin-transform-typescript`
+  * [#18853](https://github.com/babel/babel/pull/18853) fix(transform-typescript): resolve merged const enum members ([@joellemd](https://github.com/joellemd))
+* `babel-helpers`, `babel-plugin-transform-for-of`, `babel-runtime-corejs3`
+  * [#18863](https://github.com/babel/babel/pull/18863) fix(helpers): throw in for-of when `return()` gives a non-object ([@imssurya](https://github.com/imssurya))
+
+#### :house: Internal
+* `babel-build-external-helpers`, `babel-cli`, `babel-compat-data`, `babel-generator`, `babel-helper-globals`, `babel-plugin-transform-classes`, `babel-plugin-transform-regenerator`, `babel-preset-flow`, `babel-standalone`
+  * [#18903](https://github.com/babel/babel/pull/18903) chore: bump major versions of third-party dependencies ([@JLHwung](https://github.com/JLHwung))
 ## v8.1.6 (2026-12-08)
 
 #### :bug: Bug Fix
