@@ -9,9 +9,13 @@ export default function _iterableToArray<T>(iter: Iterable<T>) {
   // fast path, but not for arrays (or proxies) with a custom iterator
   if (
     Array.isArray(iter) &&
-    iterator ===
-      ((hasSymbol && (([] as any).values || [][Symbol.iterator])) ||
-        ([] as any)["@@iterator"])
+    (iterator == null
+      ? !hasSymbol ||
+        Object(Symbol.iterator) === Symbol.iterator ||
+        !""[Symbol.iterator]
+      : iterator ===
+        ((hasSymbol && (([] as any).values || [][Symbol.iterator])) ||
+          ([] as any)["@@iterator"]))
   ) {
     return iter as T[];
   }

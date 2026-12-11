@@ -12,9 +12,13 @@ export default function _iterableToArrayLimit<T>(arr: Iterable<T>, i: number) {
   // fast path, but not for arrays (or proxies) with a custom iterator
   if (
     Array.isArray(arr) &&
-    (iterator as unknown) ===
-      ((hasSymbol && (([] as any).values || [][Symbol.iterator])) ||
-        ([] as any)["@@iterator"])
+    (iterator == null
+      ? !hasSymbol ||
+        Object(Symbol.iterator) === Symbol.iterator ||
+        !""[Symbol.iterator]
+      : (iterator as unknown) ===
+        ((hasSymbol && (([] as any).values || [][Symbol.iterator])) ||
+          ([] as any)["@@iterator"]))
   ) {
     return arr as unknown as T[];
   }
