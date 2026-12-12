@@ -22,7 +22,7 @@ function _iterableToArrayLimit(r, l) {
       f = !0, n = r;
     } finally {
       try {
-        if (!u && null != (a = t["return"]) && (a = a.call(t), Object(a) !== a)) return;
+        if (!u && null != (a = t["return"]) && (a = function () {}.call.call(a, t), Object(a) !== a)) return;
       } finally {
         if (f) throw n;
       }
