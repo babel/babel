@@ -22,6 +22,12 @@ export default declare(api => {
       return { assign: node, ref: t.cloneNode(node) };
     }
 
+    // This is not t.Super, because otherwise the .isStatic check above
+    // would have returned true.
+    return memoize(node as t.Expression, scope);
+  }
+
+  function memoize(node: t.Expression, scope: Scope, value = node) {
     if (scope.path.isPattern()) {
       // We cannot inject a temp var in function arguments.
       return null;
@@ -30,22 +36,34 @@ export default declare(api => {
     const id = scope.generateUidIdentifierBasedOnNode(node);
     scope.push({ id });
     return {
-      assign: t.assignmentExpression(
-        "=",
-        t.cloneNode(id),
-        // This is not t.Super, because otherwise the .isStatic check above
-        // would have returned true.
-        node as t.Expression,
-      ),
+      assign: t.assignmentExpression("=", t.cloneNode(id), value),
       ref: t.cloneNode(id),
     };
+  }
+
+  function isPrimitive(node: t.Expression, scope: Scope): boolean {
+    if (t.isIdentifier(node)) {
+      const binding = scope.getBinding(node.name);
+      if (!binding?.constant || !binding.path.isVariableDeclarator()) {
+        return false;
+      }
+      const { init } = binding.path.node;
+      if (!init || t.isIdentifier(init)) return false;
+      node = init;
+    }
+    return (
+      (t.isLiteral(node) && !t.isRegExpLiteral(node)) ||
+      t.isUpdateExpression(node) ||
+      t.isUnaryExpression(node) ||
+      (t.isBinaryExpression(node) && node.operator !== "|>")
+    );
   }
 
   return {
     name: "transform-exponentiation-operator",
 
     visitor: {
-      AssignmentExpression(path) {
+      AssignmentExpression(path, state) {
         const { node, scope } = path;
         if (node.operator !== "**=") return;
 
@@ -57,9 +75,31 @@ export default declare(api => {
           const { property, computed } = left;
 
           const object = maybeMemoize(left.object, scope);
-          const prop = computed
-            ? maybeMemoize(property, scope)
-            : { assign: property, ref: t.cloneNode(property) };
+          let prop;
+          if (!computed) {
+            prop = { assign: property, ref: t.cloneNode(property) };
+          } else if (isPrimitive(property, scope)) {
+            prop = maybeMemoize(property, scope);
+          } else {
+            let key: t.Expression = t.callExpression(
+              state.addHelper("toPropertyKey"),
+              [t.cloneNode(property)],
+            );
+            // `null[key]` throws before converting `key`: leave the key
+            // unconverted, so that the member access throws first.
+            if (object && !t.isSuper(object.ref)) {
+              key = t.conditionalExpression(
+                t.binaryExpression(
+                  "==",
+                  t.cloneNode(object.ref),
+                  t.nullLiteral(),
+                ),
+                property,
+                key,
+              );
+            }
+            prop = memoize(property, scope, key);
+          }
 
           if (!object || !prop) {
             // We need to inject a temp var, but we are in function parameters
