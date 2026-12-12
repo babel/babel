@@ -43,7 +43,7 @@ jobs:
     outputs:
       build: ${{ steps.matrix.outputs.build }}
       publish: ${{ steps.matrix.outputs.publish }}
-      push: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.repository == 'babel/babel') }}
+      push: ${{ github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.repository != 'babel/babel') || github.event_name == 'push' && github.repository == 'babel/babel' }}
     steps:
       - uses: actions/checkout@v7
         with:
