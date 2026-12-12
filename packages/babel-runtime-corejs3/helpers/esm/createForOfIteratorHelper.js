@@ -2,21 +2,21 @@ import _Symbol from "core-js-pure/features/symbol/index.js";
 import _getIteratorMethod from "core-js-pure/features/get-iterator-method.js";
 import _Array$isArray from "core-js-pure/features/array/is-array.js";
 import unsupportedIterableToArray from "./unsupportedIterableToArray.js";
-function _createForOfIteratorHelper(e, t) {
-  var _n = "undefined" != typeof _Symbol && _getIteratorMethod(e) || e["@@iterator"];
+function _createForOfIteratorHelper(t, e) {
+  var _n = "undefined" != typeof _Symbol && _getIteratorMethod(t) || t["@@iterator"];
   if (!_n) {
-    if (_Array$isArray(e) || (_n = unsupportedIterableToArray(e)) || t && e && "number" == typeof e.length) {
-      _n && (e = _n);
+    if (_Array$isArray(t) || (_n = unsupportedIterableToArray(t)) || e && t && "number" == typeof t.length) {
+      _n && (t = _n);
       var o = 0,
         F = function F() {};
       return {
         s: F,
         n: function n() {
-          return o >= e.length ? {
+          return o >= t.length ? {
             done: !0
           } : {
             done: !1,
-            value: e[o++]
+            value: t[o++]
           };
         },
         e: function e(r) {
@@ -29,19 +29,19 @@ function _createForOfIteratorHelper(e, t) {
   }
   var a,
     i,
-    u = !0;
+    l = !0;
   return {
     s: function s() {
-      _n = _n.call(e);
+      _n = _n.call(t);
     },
     n: function n() {
-      u = !0;
+      l = !0;
       var r = _n.next();
       return r.done ? {
         done: !0
       } : {
         value: r.value,
-        done: u = !1
+        done: l = !1
       };
     },
     e: function e(r) {
@@ -49,9 +49,12 @@ function _createForOfIteratorHelper(e, t) {
     },
     f: function f() {
       try {
-        if (!u && null != _n["return"]) {
-          var r = _n["return"]();
-          if (Object(r) !== r) throw TypeError("iterator result is not an object");
+        if (!l) {
+          var r = _n["return"];
+          if (null != r) {
+            var t = function () {}.call.call(r, _n);
+            if (Object(t) !== t) throw TypeError("iterator result is not an object");
+          }
         }
       } finally {
         if (a) throw i;

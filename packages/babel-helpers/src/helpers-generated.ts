@@ -503,10 +503,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 781, gzip size: 454
+  // size: 810, gzip size: 465
   createForOfIteratorHelper: helper(
     "7.9.0",
-    'function _createForOfIteratorHelper(e,t){var n="undefined"!=typeof Symbol&&e[Symbol.iterator]||e["@@iterator"];if(!n){if(Array.isArray(e)||(n=r(e))||t&&e&&"number"==typeof e.length){n&&(e=n);var o=0,F=function(){};return{s:F,n:function(){return o>=e.length?{done:!0}:{done:!1,value:e[o++]}},e:function(r){throw r},f:F}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var a,i,u=!0;return{s:function(){n=n.call(e)},n:function(){u=!0;var r=n.next();return r.done?{done:!0}:{value:r.value,done:u=!1}},e:function(r){a=!0,i=r},f:function(){try{if(!u&&null!=n.return){var r=n.return();if(Object(r)!==r)throw TypeError("iterator result is not an object")}}finally{if(a)throw i}}}}',
+    'function _createForOfIteratorHelper(t,e){var n="undefined"!=typeof Symbol&&t[Symbol.iterator]||t["@@iterator"];if(!n){if(Array.isArray(t)||(n=r(t))||e&&t&&"number"==typeof t.length){n&&(t=n);var o=0,F=function(){};return{s:F,n:function(){return o>=t.length?{done:!0}:{done:!1,value:t[o++]}},e:function(r){throw r},f:F}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var a,i,l=!0;return{s:function(){n=n.call(t)},n:function(){l=!0;var r=n.next();return r.done?{done:!0}:{value:r.value,done:l=!1}},e:function(r){a=!0,i=r},f:function(){try{if(!l){var r=n.return;if(null!=r){var t=function(){}.call.call(r,n);if(Object(t)!==t)throw TypeError("iterator result is not an object")}}}finally{if(a)throw i}}}}',
     {
       globals: ["Symbol", "Array", "TypeError", "Object"],
       locals: { _createForOfIteratorHelper: ["body.0.id"] },
@@ -882,10 +882,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 533, gzip size: 330
+  // size: 554, gzip size: 343
   iterableToArrayLimit: helper(
     "7.0.0-beta.0",
-    'function _iterableToArrayLimit(r,t){var e=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==e||e===("undefined"!=typeof Symbol&&[][Symbol.iterator])||e===[]["@@iterator"]))return r;if(null!=e){var l,n,i,a,u=[],o=!0,f=!1;try{if(i=(e=e.call(r)).next,0===t){if(Object(e)!==e)return;o=!1}else for(;!(o=(l=i.call(e)).done)&&(u.push(l.value),u.length!==t);o=!0);}catch(r){f=!0,n=r}finally{try{if(!o&&null!=e.return&&(a=e.return(),Object(a)!==a))return}finally{if(f)throw n}}return u}}',
+    'function _iterableToArrayLimit(r,l){var t=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==t||t===("undefined"!=typeof Symbol&&[][Symbol.iterator])||t===[]["@@iterator"]))return r;if(null!=t){var e,n,i,a,o=[],u=!0,f=!1;try{if(i=(t=t.call(r)).next,0===l){if(Object(t)!==t)return;u=!1}else for(;!(u=(e=i.call(t)).done)&&(o.push(e.value),o.length!==l);u=!0);}catch(r){f=!0,n=r}finally{try{if(!u&&null!=(a=t.return)&&(a=function(){}.call.call(a,t),Object(a)!==a))return}finally{if(f)throw n}}return o}}',
     {
       globals: ["Symbol", "Array", "Object"],
       locals: { _iterableToArrayLimit: ["body.0.id"] },
