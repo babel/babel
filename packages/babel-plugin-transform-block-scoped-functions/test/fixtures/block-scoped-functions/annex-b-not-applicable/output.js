@@ -11,9 +11,9 @@ function f() {
     var _x;
   }
   {
-    var _x4;
+    var _x3;
     {
-      var _x3 = function () {};
+      var _x4 = function () {};
     }
   }
   return x === outerX;

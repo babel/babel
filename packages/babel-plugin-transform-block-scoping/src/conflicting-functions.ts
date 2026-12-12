@@ -11,48 +11,25 @@ import { types as t } from "@babel/core";
 // nested block would be hoisted over it (Annex B), so that function has to be
 // renamed.
 //
-// The statements of a function, program or expression are walked once, when
-// their first let/const is converted (or before a loop body in them is moved
-// to a closure): the walk collects the hoisted bindings of the nested blocks,
-// which are rare, and renames those that have a let/const with the same name
-// in an enclosing scope. The other ones are remembered, so that a let/const
-// added to these statements later only needs a lookup.
+// Looking for these functions in all the scopes under each let/const would
+// take quadratic time. Instead, the statements of a function, program or
+// expression are walked once, when their first let/const is converted: the
+// walk collects the hoisted bindings of the nested blocks, which are rare, by
+// name. A let/const with one of these names checks where they are now. If
+// other plugins moved them since, the scopes under the let/const are searched
+// instead.
 //
 // Hoisted bindings are function declarations, or the vars that
 // @babel/plugin-transform-block-scoped-functions replaced them with.
 //
-// The walk does not enter expressions, but
-// @babel/plugin-proposal-do-expressions can move the statements of a do
-// expression to the statements around it after they were walked. The
-// functions in a do expression are checked when it is entered instead.
+// The search does not enter expressions, but some statements are moved out of
+// a loop body or a do expression to a function or the other way around: the
+// functions in them are checked before they move.
 
 // A hoisted binding of a nested block.
 interface NestedFunction {
   scope: Scope;
   name: string;
-}
-
-// The nested functions that did not conflict with any let/const, by the
-// block nodes of their enclosing scopes, by name and by the block nodes of
-// their own scopes.
-type NestedFunctions = Map<t.Node, Map<string, Map<t.Node, Scope>>>;
-
-function addNestedFunction(
-  nestedFunctions: NestedFunctions,
-  block: t.Node,
-  { scope, name }: NestedFunction,
-) {
-  let byName = nestedFunctions.get(block);
-  if (byName === undefined) {
-    byName = new Map();
-    nestedFunctions.set(block, byName);
-  }
-  let functions = byName.get(name);
-  if (functions === undefined) {
-    functions = new Map();
-    byName.set(name, functions);
-  }
-  functions.set(scope.block, scope);
 }
 
 interface WalkState {
@@ -169,21 +146,6 @@ function collectNestedFunctions(path: NodePath, scope: Scope) {
   return state.functions;
 }
 
-// The scopes between the scope where `fn` is declared and `root`.
-function getEnclosingScopes(fn: NestedFunction, root: NodePath) {
-  const scopes: Scope[] = [];
-  const rootScope = root.scope;
-  for (
-    let scope = fn.scope.parent;
-    scope && (scope !== rootScope || rootScope.block === root.node);
-    scope = scope.parent
-  ) {
-    scopes.push(scope);
-    if (scope === rootScope) break;
-  }
-  return scopes;
-}
-
 function declaresLetConst(scope: Scope, name: string) {
   const binding = scope.getOwnBinding(name);
   return (
@@ -195,19 +157,44 @@ function declaresLetConst(scope: Scope, name: string) {
   );
 }
 
+// A block can have several scopes after it is moved, so the binding may
+// already have been renamed through another one.
+function getHoistedBinding(scope: Scope, name: string) {
+  const binding = scope.getOwnBinding(name);
+  return binding?.kind === "hoisted" && binding.identifier.name === name
+    ? binding
+    : undefined;
+}
+
 function renameFunction(scope: Scope, name: string) {
-  if (scope.getOwnBinding(name)?.kind === "hoisted") scope.rename(name);
+  if (getHoistedBinding(scope, name)) scope.rename(name);
 }
 
 // The names of the let/const declarations that were converted to a var, by
 // the block nodes of their scopes: their bindings are now vars.
 type Converted = Map<t.Node, Set<string>>;
 
-function declaresBlockScoped(scope: Scope, name: string, converted: Converted) {
-  return (
-    declaresLetConst(scope, name) ||
-    converted.get(scope.block)?.has(name) === true
-  );
+function isFunctionOrProgramScope(scope: Scope) {
+  return scope.path.isFunctionParent() || scope.path.isProgram();
+}
+
+// Whether a let/const named `name` is declared in `scope` or in the scopes
+// around it, up to the closest function or program.
+function hasEnclosingBlockScoped(
+  name: string,
+  scope: Scope | undefined,
+  converted: Converted,
+) {
+  for (; scope; scope = scope.parent) {
+    if (
+      declaresLetConst(scope, name) ||
+      converted.get(scope.block)?.has(name)
+    ) {
+      return true;
+    }
+    if (isFunctionOrProgramScope(scope)) return false;
+  }
+  return false;
 }
 
 // Whether `root` has statements with nested blocks, where the functions that
@@ -225,34 +212,70 @@ function hasNestedBlocks(root: t.Node) {
   return statements.some(isCompoundStatement);
 }
 
-function walkStatements(
-  root: NodePath,
-  converted: Converted,
-): NestedFunctions | null {
-  if (!hasNestedBlocks(root.node)) return null;
-  // Only the body of a function contains statements.
-  const functions = collectNestedFunctions(
-    root.isFunction() ? root.get("body") : root,
-    root.scope,
-  );
-  if (functions.length === 0) return null;
+// The scopes of the hoisted bindings of the nested blocks, by name.
+type NestedFunctions = Map<string, Scope[]>;
 
-  const nestedFunctions: NestedFunctions = new Map();
-  for (const fn of functions) {
-    const { name } = fn;
-    const scopes = getEnclosingScopes(fn, root);
-    const conflicts = scopes.some(scope =>
-      declaresBlockScoped(scope, name, converted),
-    );
-    if (conflicts) {
-      renameFunction(fn.scope, name);
-      continue;
-    }
-    for (const { block } of scopes) {
-      addNestedFunction(nestedFunctions, block, fn);
-    }
+function addNestedFunctions(
+  nestedFunctions: NestedFunctions,
+  functions: NestedFunction[],
+) {
+  for (const { scope, name } of functions) {
+    const scopes = nestedFunctions.get(name);
+    if (scopes === undefined) nestedFunctions.set(name, [scope]);
+    else scopes.push(scope);
   }
-  return nestedFunctions.size > 0 ? nestedFunctions : null;
+}
+
+function walkStatements(root: NodePath) {
+  const nestedFunctions: NestedFunctions = new Map();
+  if (hasNestedBlocks(root.node)) {
+    // Only the body of a function contains statements.
+    const path = root.isFunction() ? root.get("body") : root;
+    addNestedFunctions(
+      nestedFunctions,
+      collectNestedFunctions(path, root.scope),
+    );
+  }
+  return nestedFunctions;
+}
+
+const enum Location {
+  // In the scopes that are searched from the let/const.
+  Inside,
+  Outside,
+  // It was moved.
+  Unknown,
+}
+
+// Whether `path` is still where its parent path says.
+function isInParent(path: NodePath, parent: NodePath) {
+  const { node, listKey, key } = path;
+  if (listKey == null) {
+    return (parent.node as any)[key!] === node;
+  }
+  const list = (parent.node as any)[listKey];
+  return list === path.container && list[key!] === node;
+}
+
+// Where the hoisted binding `name` of `fnScope` is relative to `scope`.
+function locateFunction(fnScope: Scope, name: string, scope: Scope) {
+  const binding = getHoistedBinding(fnScope, name);
+  if (binding === undefined) return Location.Unknown;
+  let inFunctionScope = false;
+  for (let path = binding.path; ;) {
+    if (path.node === fnScope.block) {
+      inFunctionScope = true;
+    } else if (inFunctionScope) {
+      if (path.node === scope.block) return Location.Inside;
+      if (path.isExpression() || path.isDeclaration()) return Location.Outside;
+    }
+    const parent = path.parentPath;
+    if (parent == null) {
+      return inFunctionScope ? Location.Outside : Location.Unknown;
+    }
+    if (!isInParent(path, parent)) return Location.Unknown;
+    path = parent;
+  }
 }
 
 // The closest function, program or expression that contains `path`, without
@@ -265,8 +288,9 @@ function getStatementsRoot(path: NodePath) {
 }
 
 interface ConflictingFunctionsState {
-  // The statements that were walked, by their root node.
-  roots: Map<t.Node, NestedFunctions | null>;
+  // The nested functions in the statements that were walked, by their root
+  // node.
+  roots: Map<t.Node, NestedFunctions>;
   converted: Converted;
 }
 
@@ -280,77 +304,81 @@ function getState(state: PluginPass): ConflictingFunctionsState {
 }
 
 // A loop body that is moved to a closure can no longer be reached from the
-// statements around it, so check them first. Then forget the functions of the
-// loop body: in the closure, they cannot conflict with the let/const
-// declarations around the loop, and the closure declares their vars outside.
+// statements around it. In the closure, the functions in its nested blocks
+// would be hoisted to the closure instead of the let/const around the loop,
+// so check them first. The functions declared directly in the loop body are
+// declared in the closure, where they are not hoisted any further, and the
+// let/const declarations in the loop move to the closure with them.
 export function renameConflictingFunctionsBeforeLoopWrap(
   loop: NodePath<t.Loop>,
   state: PluginPass,
 ) {
-  const root = getStatementsRoot(loop);
-  const { roots, converted } = getState(state);
-  let nestedFunctions = roots.get(root.node);
-  if (nestedFunctions === undefined) {
-    nestedFunctions = walkStatements(root, converted);
-    roots.set(root.node, nestedFunctions);
-  }
-  if (nestedFunctions === null) return;
+  const { converted } = getState(state);
+  const { body } = loop.node;
+  const outerScope = loop.parentPath.scope;
   for (const fn of collectNestedFunctions(loop, loop.scope)) {
-    for (const { block } of getEnclosingScopes(fn, root)) {
-      nestedFunctions.get(block)?.get(fn.name)?.delete(fn.scope.block);
+    if (
+      fn.scope.block !== body &&
+      hasEnclosingBlockScoped(fn.name, outerScope, converted)
+    ) {
+      renameFunction(fn.scope, fn.name);
     }
   }
 }
 
-function isFunctionOrProgramScope(scope: Scope) {
-  return scope.path.isFunctionParent() || scope.path.isProgram();
-}
+// Mirrors @babel/plugin-proposal-do-expressions, which moves the statements of
+// a do expression to the statements around it if they contain a return
+// statement, a loop, a switch statement or a label, and to a function
+// otherwise.
+const movedStatementsVisitor: Visitor<{ moved: boolean }> = {
+  FunctionParent(path) {
+    path.skip();
+  },
+  "ReturnStatement|Loop|SwitchStatement|LabeledStatement"(path, state) {
+    state.moved = true;
+    path.stop();
+  },
+};
 
-// The statements of a do expression can be moved to the statements around it
-// (when it contains a return statement), into the scopes up to the closest
-// function or program: check its functions against the let/const
-// declarations there. The statements around it may have been walked already,
-// so the functions that do not conflict are added to what the walk found, for
-// the let/const declarations added later.
+// The statements of a do expression can be moved to the statements around it,
+// into the scopes up to the closest function or program: check its functions
+// against the let/const declarations there. The statements around it may have
+// been walked already, so its functions are added to what the walk found, for
+// the let/const declarations converted later.
 export function renameConflictingFunctionsInDoExpression(
   path: NodePath<t.DoExpression>,
   state: PluginPass,
 ) {
+  const movedState = { moved: false };
+  path.traverse(movedStatementsVisitor, movedState);
+  if (!movedState.moved) return;
+
   const { roots, converted } = getState(state);
-  for (const fn of collectNestedFunctions(path, path.scope)) {
-    let conflicts = false;
-    for (let scope = fn.scope.parent; scope; scope = scope.parent) {
-      if (declaresBlockScoped(scope, fn.name, converted)) {
-        conflicts = true;
-        break;
-      }
-      if (isFunctionOrProgramScope(scope)) break;
-    }
-    if (conflicts) {
+  const functions = collectNestedFunctions(path, path.scope);
+  for (const fn of functions) {
+    if (hasEnclosingBlockScoped(fn.name, fn.scope.parent, converted)) {
       renameFunction(fn.scope, fn.name);
-      continue;
-    }
-    // The scopes in the do expression are walked with it.
-    for (
-      let scope: Scope | undefined = path.scope;
-      scope;
-      scope = scope.parent
-    ) {
-      const root = getStatementsRoot(scope.path).node;
-      let nestedFunctions = roots.get(root);
-      // If they were not walked yet, they will be after the statements of the
-      // do expression are moved.
-      if (nestedFunctions !== undefined) {
-        if (nestedFunctions === null) {
-          nestedFunctions = new Map();
-          roots.set(root, nestedFunctions);
-        }
-        addNestedFunction(nestedFunctions, scope.block, fn);
-      }
-      if (isFunctionOrProgramScope(scope)) break;
     }
   }
+  // If they were not walked yet, they will be after the statements of the do
+  // expression are moved.
+  for (let scope: Scope | undefined = path.scope; scope; scope = scope.parent) {
+    const nestedFunctions = roots.get(getStatementsRoot(scope.path).node);
+    if (nestedFunctions !== undefined) {
+      addNestedFunctions(nestedFunctions, functions);
+    }
+    if (isFunctionOrProgramScope(scope)) break;
+  }
 }
+
+const conflictingFunctionsVisitor: Visitor<{ names: string[] }> = {
+  Scope(path, { names }) {
+    for (const name of names) renameFunction(path.scope, name);
+  },
+  "Expression|Declaration"(path) {
+    path.skip();
+  },
+};
 
 // `names` are the bindings of a let/const in `scope` that was just converted
 // to a var.
@@ -368,21 +396,31 @@ export function renameConflictingFunctions(
   }
   for (const name of names) convertedNames.add(name);
 
-  const nestedFunctions = roots.get(root.node);
+  let nestedFunctions = roots.get(root.node);
   if (nestedFunctions === undefined) {
-    roots.set(root.node, walkStatements(root, converted));
-    return;
+    nestedFunctions = walkStatements(root);
+    roots.set(root.node, nestedFunctions);
   }
-
-  // The let/const declarations that were there when the statements were
-  // walked are already checked, but this one may have been added later.
-  const byName = nestedFunctions?.get(scope.block);
-  if (byName === undefined) return;
+  const moved: string[] = [];
   for (const name of names) {
-    const functions = byName.get(name);
-    if (functions === undefined) continue;
-    // They are renamed now, and conflict with nothing else.
-    byName.delete(name);
-    for (const scope of functions.values()) renameFunction(scope, name);
+    const scopes = nestedFunctions.get(name);
+    if (scopes === undefined) continue;
+    const locations = scopes.map(fnScope =>
+      locateFunction(fnScope, name, scope),
+    );
+    if (locations.includes(Location.Unknown)) {
+      moved.push(name);
+      continue;
+    }
+    const outside = scopes.filter((fnScope, i) => {
+      if (locations[i] === Location.Outside) return true;
+      fnScope.rename(name);
+      return false;
+    });
+    if (outside.length > 0) nestedFunctions.set(name, outside);
+    else nestedFunctions.delete(name);
+  }
+  if (moved.length > 0) {
+    scope.path.traverse(conflictingFunctionsVisitor, { names: moved });
   }
 }
