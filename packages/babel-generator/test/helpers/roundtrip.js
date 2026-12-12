@@ -178,6 +178,7 @@ function hasPlugin(plugins, name) {
  * @param {string[]} [options.parserPasses] Parser fixtures of the shared
  *   lists that are expected to roundtrip with these generator options
  */
+// eslint-disable-next-line jest/no-export
 export default function runRoundtripTests(
   generatorOpts = {},
   {

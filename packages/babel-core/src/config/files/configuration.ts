@@ -380,7 +380,7 @@ export function* resolveShowConfigPath(
   targetPath: string,
 ): Handler<string | null> {
   const absolutePath = path.resolve(dirname, targetPath);
-  const stats = (yield* fs.stat(absolutePath))!;
+  const stats = yield* fs.stat(absolutePath);
   if (!stats.isFile()) {
     throw new Error(
       `${absolutePath}: BABEL_SHOW_CONFIG_FOR must refer to a regular file, directories are not supported.`,
