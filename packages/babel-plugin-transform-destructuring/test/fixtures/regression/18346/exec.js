@@ -20,3 +20,38 @@ var [value] = {
 
 expect(value).toBe(1);
 expect(returnReads).toBe(1);
+
+expect(() => {
+  function returnFunction() {
+    return { done: true };
+  }
+  returnFunction.call = null;
+  var [valueWithOwnCall] = {
+    [Symbol.iterator]() {
+      return {
+        next() {
+          return { value: 1, done: false };
+        },
+        return: returnFunction,
+      };
+    },
+  };
+  expect(valueWithOwnCall).toBe(1);
+}).not.toThrow();
+
+expect(() => {
+  var [valueWithNonCallableReturn] = {
+    [Symbol.iterator]() {
+      return {
+        next() {
+          return { value: 1, done: false };
+        },
+        return: {
+          call() {
+            return { done: true };
+          },
+        },
+      };
+    },
+  };
+}).toThrow(TypeError);
