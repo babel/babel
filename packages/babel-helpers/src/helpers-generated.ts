@@ -882,10 +882,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 536, gzip size: 333
+  // size: 536, gzip size: 332
   iterableToArrayLimit: helper(
     "7.0.0-beta.0",
-    'function _iterableToArrayLimit(r,t){var e=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==e||e===("undefined"!=typeof Symbol&&[][Symbol.iterator])||e===[]["@@iterator"]))return r;if(null!=e){var l,n,i,a,u=[],o=!0,f=!1;try{if(i=(e=e.call(r)).next,0===t){if(Object(e)!==e)return;o=!1}else for(;!(o=(l=i.call(e)).done)&&(u.push(l.value),u.length!==t);o=!0);}catch(r){f=!0,n=r}finally{try{if(!o&&null!=(a=e.return)&&(a=a.call(e),Object(a)!==a))return}finally{if(f)throw n}}return u}}',
+    'function _iterableToArrayLimit(r,l){var t=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==t||t===("undefined"!=typeof Symbol&&[][Symbol.iterator])||t===[]["@@iterator"]))return r;if(null!=t){var e,n,i,a,o=[],u=!0,f=!1;try{if(i=(t=t.call(r)).next,0===l){if(Object(t)!==t)return;u=!1}else for(;!(u=(e=i.call(t)).done)&&(o.push(e.value),o.length!==l);u=!0);}catch(r){f=!0,n=r}finally{try{if(!u&&null!=(a=t.return)&&(a=a.call(t),Object(a)!==a))return}finally{if(f)throw n}}return o}}',
     {
       globals: ["Symbol", "Array", "Object"],
       locals: { _iterableToArrayLimit: ["body.0.id"] },
