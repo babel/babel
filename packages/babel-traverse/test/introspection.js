@@ -315,4 +315,22 @@ describe("path/introspection", function () {
       expect(c._guessExecutionStatusRelativeTo(b)).toBe("unknown");
     });
   });
+
+  describe("resolve", function () {
+    it.each([
+      ["const a = 1; a", "1"],
+      ["let a = 1; a = 2; a", "a"],
+      ["import a from 'a'; a", "a"],
+      ["const a = a; a", "a"],
+      ["a", "a"],
+      ["const a = (1: any); a", "1"],
+      ["const o = { foo: 1 }; o.foo", "o.foo"],
+    ])("%s resolves to %s", (code, expected) => {
+      const path = getPath(code, { sourceType: "module", plugins: ["flow"] })
+        .get("body")
+        .at(-1)
+        .get("expression");
+      expect(path.resolve().toString()).toBe(expected);
+    });
+  });
 });
