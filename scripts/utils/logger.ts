@@ -32,8 +32,8 @@ export function pipedChildEnv() {
 
 /**
  * A line kept at the bottom of the terminal, below everything written to
- * stdout and stderr while it's shown. The lines of concurrent groups are
- * stacked in the order they started.
+ * stdout and stderr (when it's the terminal too) while it's shown. The lines
+ * of concurrent groups are stacked in the order they started.
  */
 class StatusLine {
   static #lines: StatusLine[] = [];
@@ -108,10 +108,13 @@ class StatusLine {
         process.stdout,
         StatusLine.#stdoutWrite
       );
-      process.stderr.write = StatusLine.#wrap(
-        process.stderr,
-        StatusLine.#stderrWrite
-      );
+      // Redirected stderr doesn't move the cursor
+      if (process.stderr.isTTY) {
+        process.stderr.write = StatusLine.#wrap(
+          process.stderr,
+          StatusLine.#stderrWrite
+        );
+      }
       process.stdout.on("resize", StatusLine.#redraw);
     }
     StatusLine.#lines.push(this);
@@ -130,9 +133,14 @@ class StatusLine {
     if (StatusLine.#lines.length > 0) {
       StatusLine.#draw();
     } else {
+      if (!StatusLine.#atLineStart) {
+        // Finish the partial line, as writes are no longer tracked
+        StatusLine.#stdoutWrite.call(process.stdout, "\n");
+        StatusLine.#atLineStart = true;
+      }
       process.stdout.off("resize", StatusLine.#redraw);
       process.stdout.write = StatusLine.#stdoutWrite;
-      process.stderr.write = StatusLine.#stderrWrite;
+      if (process.stderr.isTTY) process.stderr.write = StatusLine.#stderrWrite;
     }
   }
 }
