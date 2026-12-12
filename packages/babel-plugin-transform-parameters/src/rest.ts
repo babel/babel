@@ -2,9 +2,14 @@ import { template, types as t } from "@babel/core";
 import type { NodePath, Visitor } from "@babel/core";
 
 import {
-  getIIFEVisitor,
+  collectParamReferences,
   collectShadowedParamsNames,
-  buildScopeIIFE,
+  declareMovedParams,
+  getParamNames,
+  getParamsInitBlock,
+  referencesBodyDeclaration,
+  restInitStatements,
+  wrapBodyInScopeIIFE,
 } from "./shadow-utils.ts";
 
 const buildRest = template.statement(`
@@ -47,10 +52,10 @@ type Candidate = {
 };
 
 type State = {
+  fn: NodePath<t.Function>;
   references: NodePath<t.Identifier | t.JSXIdentifier>[];
   offset: number;
 
-  argumentsNode: t.Identifier;
   outerBinding: t.Identifier;
 
   // candidate member expressions we could optimise if there are no other references
@@ -122,10 +127,9 @@ const memberExpressionOptimisationVisitor: Visitor<State> = {
     } else {
       const { parentPath } = path;
 
-      // Is this identifier the right hand side of a default parameter?
+      // Is this identifier in a parameter? The rest parameter is in its TDZ.
       if (
-        parentPath.listKey === "params" &&
-        (parentPath.key as number) < state.offset
+        path.findParent(p => p.parentPath === state.fn)?.listKey === "params"
       ) {
         return;
       }
@@ -292,63 +296,116 @@ function optimiseLengthGetter(
   }
 }
 
-export default function convertFunctionRest(path: NodePath<t.Function>) {
+export default function convertFunctionRest(
+  path: NodePath<t.Function>,
+  // For callers wrapping the body in an IIFE, which is passed the parameters
+  // redeclared in the body: inserts the statements initializing the rest
+  // parameter (the loop building its array, then the destructuring of a rest
+  // pattern) are added to this list, inserted before the IIFE, which is not
+  // created here. By default, the loop is inserted before the first reference
+  // to the parameter (out of loops), or at the beginning of the body.
+  beforeBody?: t.Statement[],
+  // The copy of `arguments` to read the rest elements from, when a parameter
+  // initializer can modify the arguments object (see findArgumentsWriter).
+  argsId?: t.Identifier,
+  // Whether the other parameters reference the rest parameter, for callers
+  // that already moved them out of the list.
+  referenced?: boolean,
+) {
   const { node, scope } = path;
   if (!hasRest(node)) return false;
+  argsId ??= t.identifier("arguments");
 
-  const restPath = path.get(
-    `params.${node.params.length - 1}.argument`,
-  ) as NodePath<t.ArrayPattern | t.ObjectPattern | t.Identifier>;
+  const restIndex = node.params.length - 1;
+  const restPath = path.get(`params.${restIndex}.argument`) as NodePath<
+    t.ArrayPattern | t.ObjectPattern | t.Identifier
+  >;
+  referenced ??= collectParamReferences(path).some(
+    ref => ref.owner === restIndex && ref.user !== restIndex,
+  );
+  // Like the elements of a pattern, an identifier that the other parameters
+  // reference is declared after them: they read it in its TDZ, and their
+  // functions don't see the body declarations of that name.
+  const isPattern = !restPath.isIdentifier() || referenced;
+  // Renamed while the scope has its binding, with the body declarations
+  // redeclaring it
+  if (restPath.isIdentifier({ name: "arguments" })) scope.rename("arguments");
 
-  if (!restPath.isIdentifier()) {
+  // The statements initializing the rest parameter are inserted at the
+  // beginning of this list: the body, unless it is moved into an IIFE.
+  let init: t.Statement[] | undefined;
+
+  if (!beforeBody) {
     const shadowedParams = new Set<string>();
-    collectShadowedParamsNames(restPath, path.scope, shadowedParams);
-
-    let needsIIFE = shadowedParams.size > 0;
-    if (!needsIIFE) {
-      const state = {
-        needsOuterBinding: false,
-        scope,
-      };
-      restPath.traverse(getIIFEVisitor(), state);
-      needsIIFE = state.needsOuterBinding;
+    let needsIIFE: boolean;
+    if (!isPattern) {
+      // The array is built in the body, after its function declarations are
+      // initialized: one redeclaring the parameter would be overwritten.
+      const { name } = restPath.node;
+      needsIIFE = !!scope
+        .getOwnBinding(name)
+        ?.constantViolations.some(violation =>
+          violation.isFunctionDeclaration(),
+        );
+      if (needsIIFE) shadowedParams.add(name);
+    } else {
+      collectShadowedParamsNames(restPath, path.scope, shadowedParams);
+      needsIIFE =
+        // The parameters of generators are initialized when they are called,
+        // not when they are first resumed.
+        node.generator ||
+        shadowedParams.size > 0 ||
+        referencesBodyDeclaration([restPath], scope);
     }
 
     if (needsIIFE) {
-      path.ensureBlock();
-      path.set(
-        "body",
-        t.blockStatement([
-          buildScopeIIFE(shadowedParams, path.node.body as t.BlockStatement),
-        ]),
-      );
+      // The IIFE is also passed the other parameters redeclared in the body.
+      const params = path.get("params");
+      for (let i = 0; i < params.length - 1; i++) {
+        collectShadowedParamsNames(params[i], scope, shadowedParams);
+      }
+      init = wrapBodyInScopeIIFE(path, shadowedParams).init;
+    } else if (!isPattern) {
+      // The loop building the array declares it with `var`
+      declareMovedParams(path, getParamNames([restPath.node]), true);
     }
   }
 
-  let rest = restPath.node;
+  const param = restPath.node;
   node.params.pop(); // This returns 'rest'
 
-  if (t.isPattern(rest)) {
-    const pattern = rest;
-    rest = scope.generateUidIdentifier("ref");
+  // The array of the rest parameter, and the declaration of its pattern (or
+  // of the identifier declared after the other parameters), in the body while
+  // its references to the rest parameter are collected
+  let rest: t.Identifier;
+  let declar: t.VariableDeclaration | undefined;
+  if (isPattern) {
+    rest = scope.generateUidIdentifier(
+      t.isIdentifier(param) ? param.name : "ref",
+    );
 
-    const declar = t.variableDeclaration("let", [
-      t.variableDeclarator(pattern, rest),
+    // The IIFE isolates the body, and its direct eval, from the declaration.
+    const kind =
+      init || beforeBody
+        ? "let"
+        : declareMovedParams(path, getParamNames([param])).kind;
+    declar = t.variableDeclaration(kind, [
+      t.variableDeclarator(param, t.cloneNode(rest)),
     ]);
-    path.ensureBlock();
-    (node.body as t.BlockStatement).body.unshift(declar);
-  } else if (rest.name === "arguments") {
-    scope.rename(rest.name);
+    init ??= getParamsInitBlock(path).node.body;
+    init.unshift(declar);
+    if (referenced) restInitStatements.add(declar);
+  } else {
+    rest = param as t.Identifier;
   }
 
-  const argsId = t.identifier("arguments");
   const paramsCount = getParamsCount(node);
 
   // check and optimise for extremely common cases
   const state: State = {
+    fn: path,
     references: [],
     offset: paramsCount,
-    argumentsNode: argsId,
     outerBinding: scope.getBindingIdentifier(rest.name)!,
     candidates: [],
     name: rest.name,
@@ -356,6 +413,9 @@ export default function convertFunctionRest(path: NodePath<t.Function>) {
   };
 
   path.traverse(memberExpressionOptimisationVisitor, state);
+
+  const statementsBeforeBody: t.Statement[] =
+    beforeBody && declar ? init!.splice(init!.indexOf(declar), 1) : [];
 
   // There are only "shorthand" references
   if (!state.deopted && !state.references.length) {
@@ -372,6 +432,7 @@ export default function convertFunctionRest(path: NodePath<t.Function>) {
           path.replaceWith(clonedArgsId);
       }
     }
+    beforeBody?.push(...statementsBeforeBody);
     return true;
   }
 
@@ -413,9 +474,12 @@ export default function convertFunctionRest(path: NodePath<t.Function>) {
     KEY: key,
     LEN: len,
   });
+  if (referenced) restInitStatements.add(loop);
 
-  if (state.deopted) {
-    (node.body as t.BlockStatement).body.unshift(loop);
+  if (beforeBody) {
+    beforeBody.push(loop, ...statementsBeforeBody);
+  } else if (state.deopted) {
+    (init ?? getParamsInitBlock(path).node.body).unshift(loop);
   } else {
     let target = path
       .getEarliestCommonAncestorFrom(state.references)

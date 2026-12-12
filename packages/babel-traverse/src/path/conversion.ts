@@ -945,10 +945,11 @@ export function splitExportDeclaration(
       exportSpecifier(cloneNode(id), identifier("default")),
     ]);
 
-    this.insertAfter(updatedExportDeclaration);
+    const [exportPath] = this.insertAfter(updatedExportDeclaration);
     this.replaceWith(updatedDeclaration);
 
     scope.registerDeclaration(this);
+    moveExportReferences(this, exportPath);
 
     return this;
   } else if (this.get("specifiers").length > 0) {
@@ -963,9 +964,32 @@ export function splitExportDeclaration(
 
   const aliasDeclar = exportNamedDeclaration(null, specifiers);
 
-  this.insertAfter(aliasDeclar);
+  const [exportPath] = this.insertAfter(aliasDeclar);
   this.replaceWith(declaration.node!);
+  moveExportReferences(this, exportPath);
   return this;
+}
+
+/**
+ * The export declaration was registered as a reference of the bindings it
+ * exported, and its path is reused for the declaration: the specifiers of the
+ * new export declaration reference them instead.
+ */
+function moveExportReferences(
+  path: NodePath,
+  exportPath: NodePath<t.ExportNamedDeclaration>,
+) {
+  for (const specifier of exportPath.get("specifiers")) {
+    const local = specifier.get("local") as NodePath<t.Identifier>;
+    const binding = local.scope.getBinding(local.node.name);
+    if (!binding) continue;
+    const index = binding.referencePaths.indexOf(path);
+    if (index === -1) {
+      binding.reference(local);
+    } else {
+      binding.referencePaths[index] = local;
+    }
+  }
 }
 
 const getRefersOuterBindingVisitor = (): Visitor<{

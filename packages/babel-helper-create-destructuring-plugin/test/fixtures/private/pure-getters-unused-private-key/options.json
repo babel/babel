@@ -1,0 +1,10 @@
+{
+  "plugins": [
+    "proposal-destructuring-private",
+    "transform-object-rest-spread",
+    "../../../helpers/checkScopeInfo.js"
+  ],
+  "assumptions": {
+    "pureGetters": true
+  }
+}

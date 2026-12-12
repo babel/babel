@@ -1,7 +1,7 @@
 const _excluded = ["X"];
-_ref => {
-  let R = babelHelpers.extends({}, (babelHelpers.objectDestructuringEmpty(_ref), _ref));
-  let a = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : R;
+(_ref, _a = void 0) => {
+  let R = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref), _ref)), []);
+  let a = _a === void 0 ? R : _a;
 };
 (_ref2, _ref3) => {
   let {
@@ -14,40 +14,41 @@ _ref => {
     }
   } = _ref3;
 };
-() => {
-  let a = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : R;
-  let _ref4 = arguments.length > 1 ? arguments[1] : undefined;
-  let R = babelHelpers.extends({}, (babelHelpers.objectDestructuringEmpty(_ref4), _ref4));
+(_a2 = void 0, _ref4) => {
+  let a = _a2 === void 0 ? R : _a2;
+  let R = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref4), _ref4)), []);
 };
-(_ref5, e, c = 2) => {
-  let R = babelHelpers.extends({}, (babelHelpers.objectDestructuringEmpty(_ref5), _ref5));
-  let a = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : R;
-  let f = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : q;
+(_ref5, e, c = 2, _a3 = void 0, _f = void 0) => {
+  let R = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref5), _ref5)), []);
+  let a = _a3 === void 0 ? R : _a3;
+  let f = _f === void 0 ? q : _f;
   return function () {
     let q;
   }();
 };
-_ref6 => {
-  let R = babelHelpers.extends({}, (babelHelpers.objectDestructuringEmpty(_ref6), _ref6));
-  let a = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : f(R);
+(_ref6, _a4 = void 0) => {
+  let R = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref6), _ref6)), []);
+  let a = _a4 === void 0 ? f(R) : _a4;
 };
 (_ref7, _ref8) => {
-  let R = babelHelpers.extends({}, (babelHelpers.objectDestructuringEmpty(_ref7), _ref7));
+  let R = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref7), _ref7)), []);
   let {
     [R.key]: a = 42
   } = _ref8;
 };
-(_ref9, {
-  a = {
-    R: b
-  }
-}) => {
-  let R = babelHelpers.extends({}, (babelHelpers.objectDestructuringEmpty(_ref9), _ref9));
+(_ref9, _ref0) => {
+  let R = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref9), _ref9)), []);
+  let {
+    a = {
+      R: b
+    }
+  } = _ref0;
 };
-(_ref0, {
-  a = R => R
-} = {
+(_ref1, _ref10 = {
   b: R => R
 }) => {
-  let R = babelHelpers.extends({}, (babelHelpers.objectDestructuringEmpty(_ref0), _ref0));
+  let R = babelHelpers.objectWithoutProperties(babelHelpers.extends(Object.create(null), (babelHelpers.objectDestructuringEmpty(_ref1), _ref1)), []);
+  let {
+    a = R => R
+  } = _ref10;
 };
