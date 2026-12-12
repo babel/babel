@@ -7,7 +7,7 @@ class Foo {
     return this;
   }
   static test() {
-    var _o$Foo, _o$Foo2, _o$Foo3, _deep$very$o$Foo, _deep$very$o$Foo2, _deep$very$o$Foo3, _ref, _ref2, _self2, _self3, _self$self, _ref3, _babelHelpers$classPr, _call, _getSelf, _getSelf2, _self4, _babelHelpers$classPr2, _call$self, _getSelf$self, _getSelf$self2, _fn$Foo, _fn$Foo2, _fn$Foo3, _fnDeep$very$o$Foo, _fnDeep$very$o$Foo2, _fnDeep$very$o$Foo3, _ref4, _ref5, _self5, _self6, _self$self2, _ref6, _babelHelpers$classPr3, _call2, _getSelf3, _getSelf4, _self7, _babelHelpers$classPr4, _call$self2, _getSelf$self3, _getSelf$self4, _deep$very$o, _deep$very$o2, _deep$very$o3, _ref7, _ref8, _ref9, _ref0, _ref1, _ref10, _ref11, _ref12, _ref13, _ref14, _fnDeep$very$o, _fnDeep$very$o2, _fnDeep$very$o3, _ref15, _ref16, _ref17, _ref18, _ref19, _ref20, _ref21, _ref22, _ref23, _ref24;
+    var _o$Foo, _o$Foo2, _o$Foo3, _deep$very$o$Foo, _deep$very$o$Foo2, _deep$very$o$Foo3, _ref, _self2, _self3, _self$self, _self$self2, _getSelf, _getSelf2, _getSelf3, _getSelf4, _getSelf$self, _getSelf$self2, _getSelf$self3, _getSelf$self4, _fn$Foo, _fn$Foo2, _fn$Foo3, _fnDeep$very$o$Foo, _fnDeep$very$o$Foo2, _fnDeep$very$o$Foo3, _ref2, _self4, _self5, _self$self3, _self$self4, _getSelf5, _getSelf6, _getSelf7, _getSelf8, _getSelf$self5, _getSelf$self6, _getSelf$self7, _getSelf$self8, _deep$very$o, _deep$very$o2, _deep$very$o3, _ref3, _self6, _ref4, _getSelf9, _ref5, _ref6, _ref7, _getSelf0, _getSelf1, _ref8, _ref9, _ref0, _fnDeep$very$o, _fnDeep$very$o2, _fnDeep$very$o3, _ref1, _self7, _ref10, _getSelf10, _ref11, _ref12, _ref13, _getSelf11, _getSelf12, _ref14, _ref15, _ref16;
     const o = {
       Foo: Foo
     };
@@ -22,47 +22,47 @@ class Foo {
     function fnDeep() {
       return deep;
     }
-    Foo == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(Foo, _m)[_m]();
-    Foo == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(Foo, _m)[_m]().toString;
-    Foo == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(Foo, _m)[_m]().toString();
-    (_o$Foo = o == null ? void 0 : o.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_o$Foo, _m)[_m]();
-    (_o$Foo2 = o == null ? void 0 : o.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_o$Foo2, _m)[_m]().toString;
-    (_o$Foo3 = o == null ? void 0 : o.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_o$Foo3, _m)[_m]().toString();
-    (_deep$very$o$Foo = deep == null || (_deep$very$o = deep.very.o) == null ? void 0 : _deep$very$o.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_deep$very$o$Foo, _m)[_m]();
-    (_deep$very$o$Foo2 = deep == null || (_deep$very$o2 = deep.very.o) == null ? void 0 : _deep$very$o2.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_deep$very$o$Foo2, _m)[_m]().toString;
-    (_deep$very$o$Foo3 = deep == null || (_deep$very$o3 = deep.very.o) == null ? void 0 : _deep$very$o3.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_deep$very$o$Foo3, _m)[_m]().toString();
-    (_ref = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_ref, _m)[_m]();
-    (_ref2 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_ref2, _m)[_m]();
-    (_self2 = (_ref7 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null ? void 0 : _ref7.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self2, _m)[_m]();
-    (_self3 = (_ref8 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].self) == null ? void 0 : _ref8.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self3, _m)[_m]();
-    (_self$self = (_ref9 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null || (_ref9 = _ref9.self) == null ? void 0 : _ref9.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self$self, _m)[_m]();
-    (_ref3 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_ref3, _m)[_m]();
-    (_call = (_ref0 = o == null ? void 0 : (_babelHelpers$classPr = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]).getSelf) == null ? void 0 : _ref0.call(_babelHelpers$classPr)) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_call, _m)[_m]();
-    (_getSelf = (_ref1 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null ? void 0 : _ref1.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf, _m)[_m]();
-    (_getSelf2 = (_ref10 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null || _ref10.getSelf == null ? void 0 : _ref10.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf2, _m)[_m]();
-    (_self4 = (_ref11 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf()) == null ? void 0 : _ref11.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self4, _m)[_m]();
-    (_call$self = (_ref12 = o == null ? void 0 : (_babelHelpers$classPr2 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]).getSelf) == null || (_ref12 = _ref12.call(_babelHelpers$classPr2)) == null ? void 0 : _ref12.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_call$self, _m)[_m]();
-    (_getSelf$self = (_ref13 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null || (_ref13 = _ref13.getSelf()) == null ? void 0 : _ref13.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self, _m)[_m]();
-    (_getSelf$self2 = (_ref14 = o == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null || _ref14.getSelf == null || (_ref14 = _ref14.getSelf()) == null ? void 0 : _ref14.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self2, _m)[_m]();
-    (_fn$Foo = fn == null ? void 0 : fn().Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_fn$Foo, _m)[_m]();
-    (_fn$Foo2 = fn == null ? void 0 : fn().Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_fn$Foo2, _m)[_m]().toString;
-    (_fn$Foo3 = fn == null ? void 0 : fn().Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_fn$Foo3, _m)[_m]().toString();
-    (_fnDeep$very$o$Foo = fnDeep == null || (_fnDeep$very$o = fnDeep().very.o) == null ? void 0 : _fnDeep$very$o.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o$Foo, _m)[_m]();
-    (_fnDeep$very$o$Foo2 = fnDeep == null || (_fnDeep$very$o2 = fnDeep().very.o) == null ? void 0 : _fnDeep$very$o2.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o$Foo2, _m)[_m]().toString;
-    (_fnDeep$very$o$Foo3 = fnDeep == null || (_fnDeep$very$o3 = fnDeep().very.o) == null ? void 0 : _fnDeep$very$o3.Foo) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o$Foo3, _m)[_m]().toString();
-    (_ref4 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_ref4, _m)[_m]();
-    (_ref5 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_ref5, _m)[_m]();
-    (_self5 = (_ref15 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null ? void 0 : _ref15.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self5, _m)[_m]();
-    (_self6 = (_ref16 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].self) == null ? void 0 : _ref16.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self6, _m)[_m]();
-    (_self$self2 = (_ref17 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null || (_ref17 = _ref17.self) == null ? void 0 : _ref17.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self$self2, _m)[_m]();
-    (_ref6 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_ref6, _m)[_m]();
-    (_call2 = (_ref18 = fn == null ? void 0 : (_babelHelpers$classPr3 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]).getSelf) == null ? void 0 : _ref18.call(_babelHelpers$classPr3)) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_call2, _m)[_m]();
-    (_getSelf3 = (_ref19 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null ? void 0 : _ref19.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf3, _m)[_m]();
-    (_getSelf4 = (_ref20 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null || _ref20.getSelf == null ? void 0 : _ref20.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf4, _m)[_m]();
-    (_self7 = (_ref21 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf()) == null ? void 0 : _ref21.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self7, _m)[_m]();
-    (_call$self2 = (_ref22 = fn == null ? void 0 : (_babelHelpers$classPr4 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]).getSelf) == null || (_ref22 = _ref22.call(_babelHelpers$classPr4)) == null ? void 0 : _ref22.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_call$self2, _m)[_m]();
-    (_getSelf$self3 = (_ref23 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null || (_ref23 = _ref23.getSelf()) == null ? void 0 : _ref23.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self3, _m)[_m]();
-    (_getSelf$self4 = (_ref24 = fn == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null || _ref24.getSelf == null || (_ref24 = _ref24.getSelf()) == null ? void 0 : _ref24.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self4, _m)[_m]();
+    Foo == null || babelHelpers.classPrivateFieldLooseBase(Foo, _m)[_m]();
+    Foo == null || babelHelpers.classPrivateFieldLooseBase(Foo, _m)[_m]().toString;
+    Foo == null || babelHelpers.classPrivateFieldLooseBase(Foo, _m)[_m]().toString();
+    (_o$Foo = o == null ? void 0 : o.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_o$Foo, _m)[_m]();
+    (_o$Foo2 = o == null ? void 0 : o.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_o$Foo2, _m)[_m]().toString;
+    (_o$Foo3 = o == null ? void 0 : o.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_o$Foo3, _m)[_m]().toString();
+    (_deep$very$o$Foo = deep == null || (_deep$very$o = deep.very.o) == null ? void 0 : _deep$very$o.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_deep$very$o$Foo, _m)[_m]();
+    (_deep$very$o$Foo2 = deep == null || (_deep$very$o2 = deep.very.o) == null ? void 0 : _deep$very$o2.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_deep$very$o$Foo2, _m)[_m]().toString;
+    (_deep$very$o$Foo3 = deep == null || (_deep$very$o3 = deep.very.o) == null ? void 0 : _deep$very$o3.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_deep$very$o$Foo3, _m)[_m]().toString();
+    o == null || ((_ref = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_ref, _m)[_m]());
+    o == null || ((_self2 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self2, _m)[_m]());
+    o == null || ((_self3 = (_ref3 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null ? void 0 : _ref3.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self3, _m)[_m]());
+    o == null || ((_self$self = (_self6 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].self) == null ? void 0 : _self6.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self$self, _m)[_m]());
+    o == null || ((_self$self2 = (_ref4 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null || (_ref4 = _ref4.self) == null ? void 0 : _ref4.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self$self2, _m)[_m]());
+    o == null || ((_getSelf = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf, _m)[_m]());
+    o == null || ((_getSelf2 = (_getSelf9 = (_ref5 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]).getSelf) == null ? void 0 : _getSelf9.call(_ref5)) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf2, _m)[_m]());
+    o == null || ((_getSelf3 = (_ref6 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null ? void 0 : _ref6.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf3, _m)[_m]());
+    o == null || ((_getSelf4 = (_ref7 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null || _ref7.getSelf == null ? void 0 : _ref7.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf4, _m)[_m]());
+    o == null || ((_getSelf$self = (_getSelf0 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf()) == null ? void 0 : _getSelf0.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self, _m)[_m]());
+    o == null || ((_getSelf$self2 = (_getSelf1 = (_ref8 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]).getSelf) == null || (_getSelf1 = _getSelf1.call(_ref8)) == null ? void 0 : _getSelf1.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self2, _m)[_m]());
+    o == null || ((_getSelf$self3 = (_ref9 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null || (_ref9 = _ref9.getSelf()) == null ? void 0 : _ref9.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self3, _m)[_m]());
+    o == null || ((_getSelf$self4 = (_ref0 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]) == null || _ref0.getSelf == null || (_ref0 = _ref0.getSelf()) == null ? void 0 : _ref0.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self4, _m)[_m]());
+    (_fn$Foo = fn == null ? void 0 : fn().Foo) == null || babelHelpers.classPrivateFieldLooseBase(_fn$Foo, _m)[_m]();
+    (_fn$Foo2 = fn == null ? void 0 : fn().Foo) == null || babelHelpers.classPrivateFieldLooseBase(_fn$Foo2, _m)[_m]().toString;
+    (_fn$Foo3 = fn == null ? void 0 : fn().Foo) == null || babelHelpers.classPrivateFieldLooseBase(_fn$Foo3, _m)[_m]().toString();
+    (_fnDeep$very$o$Foo = fnDeep == null || (_fnDeep$very$o = fnDeep().very.o) == null ? void 0 : _fnDeep$very$o.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o$Foo, _m)[_m]();
+    (_fnDeep$very$o$Foo2 = fnDeep == null || (_fnDeep$very$o2 = fnDeep().very.o) == null ? void 0 : _fnDeep$very$o2.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o$Foo2, _m)[_m]().toString;
+    (_fnDeep$very$o$Foo3 = fnDeep == null || (_fnDeep$very$o3 = fnDeep().very.o) == null ? void 0 : _fnDeep$very$o3.Foo) == null || babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o$Foo3, _m)[_m]().toString();
+    fn == null || ((_ref2 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_ref2, _m)[_m]());
+    fn == null || ((_self4 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self4, _m)[_m]());
+    fn == null || ((_self5 = (_ref1 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null ? void 0 : _ref1.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self5, _m)[_m]());
+    fn == null || ((_self$self3 = (_self7 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].self) == null ? void 0 : _self7.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self$self3, _m)[_m]());
+    fn == null || ((_self$self4 = (_ref10 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null || (_ref10 = _ref10.self) == null ? void 0 : _ref10.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_self$self4, _m)[_m]());
+    fn == null || ((_getSelf5 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf5, _m)[_m]());
+    fn == null || ((_getSelf6 = (_getSelf10 = (_ref11 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]).getSelf) == null ? void 0 : _getSelf10.call(_ref11)) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf6, _m)[_m]());
+    fn == null || ((_getSelf7 = (_ref12 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null ? void 0 : _ref12.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf7, _m)[_m]());
+    fn == null || ((_getSelf8 = (_ref13 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null || _ref13.getSelf == null ? void 0 : _ref13.getSelf()) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf8, _m)[_m]());
+    fn == null || ((_getSelf$self5 = (_getSelf11 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf()) == null ? void 0 : _getSelf11.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self5, _m)[_m]());
+    fn == null || ((_getSelf$self6 = (_getSelf12 = (_ref14 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]).getSelf) == null || (_getSelf12 = _getSelf12.call(_ref14)) == null ? void 0 : _getSelf12.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self6, _m)[_m]());
+    fn == null || ((_getSelf$self7 = (_ref15 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null || (_ref15 = _ref15.getSelf()) == null ? void 0 : _ref15.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self7, _m)[_m]());
+    fn == null || ((_getSelf$self8 = (_ref16 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]) == null || _ref16.getSelf == null || (_ref16 = _ref16.getSelf()) == null ? void 0 : _ref16.self) == null ? void 0 : babelHelpers.classPrivateFieldLooseBase(_getSelf$self8, _m)[_m]());
   }
 }
 _Foo = Foo;
