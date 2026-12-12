@@ -1,0 +1,181 @@
+{
+  "type": "File",
+  "start":0,"end":205,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":11,"column":1,"index":205}},
+  "errors": [
+    "SyntaxError: Export 'F' is not defined. (1:9)"
+  ],
+  "program": {
+    "type": "Program",
+    "start":0,"end":205,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":11,"column":1,"index":205}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "ExportNamedDeclaration",
+        "start":0,"end":24,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":24,"index":24}},
+        "exportKind": "value",
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start":9,"end":21,"loc":{"start":{"line":1,"column":9,"index":9},"end":{"line":1,"column":21,"index":21}},
+            "local": {
+              "type": "Identifier",
+              "start":9,"end":10,"loc":{"start":{"line":1,"column":9,"index":9},"end":{"line":1,"column":10,"index":10},"identifierName":"F"},
+              "name": "F"
+            },
+            "exportKind": "value",
+            "exported": {
+              "type": "Identifier",
+              "start":14,"end":21,"loc":{"start":{"line":1,"column":14,"index":14},"end":{"line":1,"column":21,"index":21},"identifierName":"Outside"},
+              "name": "Outside"
+            }
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "declaration": null
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start":26,"end":205,"loc":{"start":{"line":3,"column":0,"index":26},"end":{"line":11,"column":1,"index":205}},
+        "kind": "global",
+        "id": {
+          "type": "Identifier",
+          "start":34,"end":40,"loc":{"start":{"line":3,"column":8,"index":34},"end":{"line":3,"column":14,"index":40},"identifierName":"global"},
+          "name": "global"
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start":41,"end":205,"loc":{"start":{"line":3,"column":15,"index":41},"end":{"line":11,"column":1,"index":205}},
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start":45,"end":175,"loc":{"start":{"line":4,"column":2,"index":45},"end":{"line":9,"column":3,"index":175}},
+              "kind": "namespace",
+              "id": {
+                "type": "Identifier",
+                "start":55,"end":56,"loc":{"start":{"line":4,"column":12,"index":55},"end":{"line":4,"column":13,"index":56},"identifierName":"N"},
+                "name": "N"
+              },
+              "body": {
+                "type": "TSModuleBlock",
+                "start":57,"end":175,"loc":{"start":{"line":4,"column":14,"index":57},"end":{"line":9,"column":3,"index":175}},
+                "body": [
+                  {
+                    "type": "TSModuleDeclaration",
+                    "start":63,"end":171,"loc":{"start":{"line":5,"column":4,"index":63},"end":{"line":8,"column":5,"index":171}},
+                    "kind": "namespace",
+                    "id": {
+                      "type": "Identifier",
+                      "start":73,"end":78,"loc":{"start":{"line":5,"column":14,"index":73},"end":{"line":5,"column":19,"index":78},"identifierName":"Inner"},
+                      "name": "Inner"
+                    },
+                    "body": {
+                      "type": "TSModuleBlock",
+                      "start":79,"end":171,"loc":{"start":{"line":5,"column":20,"index":79},"end":{"line":8,"column":5,"index":171}},
+                      "body": [
+                        {
+                          "type": "ExportNamedDeclaration",
+                          "start":87,"end":121,"loc":{"start":{"line":6,"column":6,"index":87},"end":{"line":6,"column":40,"index":121}},
+                          "exportKind": "value",
+                          "specifiers": [
+                            {
+                              "type": "ExportSpecifier",
+                              "start":96,"end":107,"loc":{"start":{"line":6,"column":15,"index":96},"end":{"line":6,"column":26,"index":107}},
+                              "local": {
+                                "type": "Identifier",
+                                "start":96,"end":97,"loc":{"start":{"line":6,"column":15,"index":96},"end":{"line":6,"column":16,"index":97},"identifierName":"F"},
+                                "name": "F"
+                              },
+                              "exportKind": "value",
+                              "exported": {
+                                "type": "Identifier",
+                                "start":101,"end":107,"loc":{"start":{"line":6,"column":20,"index":101},"end":{"line":6,"column":26,"index":107},"identifierName":"Inside"},
+                                "name": "Inside"
+                              }
+                            },
+                            {
+                              "type": "ExportSpecifier",
+                              "start":109,"end":118,"loc":{"start":{"line":6,"column":28,"index":109},"end":{"line":6,"column":37,"index":118}},
+                              "local": {
+                                "type": "Identifier",
+                                "start":109,"end":118,"loc":{"start":{"line":6,"column":28,"index":109},"end":{"line":6,"column":37,"index":118},"identifierName":"Formatter"},
+                                "name": "Formatter"
+                              },
+                              "exportKind": "value",
+                              "exported": {
+                                "type": "Identifier",
+                                "start":109,"end":118,"loc":{"start":{"line":6,"column":28,"index":109},"end":{"line":6,"column":37,"index":118},"identifierName":"Formatter"},
+                                "name": "Formatter"
+                              }
+                            }
+                          ],
+                          "source": null,
+                          "attributes": [],
+                          "declaration": null
+                        },
+                        {
+                          "type": "TSImportEqualsDeclaration",
+                          "start":128,"end":165,"loc":{"start":{"line":7,"column":6,"index":128},"end":{"line":7,"column":43,"index":165}},
+                          "importKind": "value",
+                          "id": {
+                            "type": "Identifier",
+                            "start":135,"end":144,"loc":{"start":{"line":7,"column":13,"index":135},"end":{"line":7,"column":22,"index":144},"identifierName":"Formatter"},
+                            "name": "Formatter"
+                          },
+                          "moduleReference": {
+                            "type": "TSQualifiedName",
+                            "start":147,"end":164,"loc":{"start":{"line":7,"column":25,"index":147},"end":{"line":7,"column":42,"index":164}},
+                            "left": {
+                              "type": "Identifier",
+                              "start":147,"end":151,"loc":{"start":{"line":7,"column":25,"index":147},"end":{"line":7,"column":29,"index":151},"identifierName":"Intl"},
+                              "name": "Intl"
+                            },
+                            "right": {
+                              "type": "Identifier",
+                              "start":152,"end":164,"loc":{"start":{"line":7,"column":30,"index":152},"end":{"line":7,"column":42,"index":164},"identifierName":"NumberFormat"},
+                              "name": "NumberFormat"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "TSImportEqualsDeclaration",
+              "start":178,"end":203,"loc":{"start":{"line":10,"column":2,"index":178},"end":{"line":10,"column":27,"index":203}},
+              "importKind": "value",
+              "id": {
+                "type": "Identifier",
+                "start":185,"end":186,"loc":{"start":{"line":10,"column":9,"index":185},"end":{"line":10,"column":10,"index":186},"identifierName":"F"},
+                "name": "F"
+              },
+              "moduleReference": {
+                "type": "TSQualifiedName",
+                "start":189,"end":202,"loc":{"start":{"line":10,"column":13,"index":189},"end":{"line":10,"column":26,"index":202}},
+                "left": {
+                  "type": "Identifier",
+                  "start":189,"end":193,"loc":{"start":{"line":10,"column":13,"index":189},"end":{"line":10,"column":17,"index":193},"identifierName":"Intl"},
+                  "name": "Intl"
+                },
+                "right": {
+                  "type": "Identifier",
+                  "start":194,"end":202,"loc":{"start":{"line":10,"column":18,"index":194},"end":{"line":10,"column":26,"index":202},"identifierName":"Collator"},
+                  "name": "Collator"
+                }
+              }
+            }
+          ]
+        },
+        "declare": true
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  }
+}

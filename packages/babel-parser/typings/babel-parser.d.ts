@@ -4,47 +4,13 @@ import { File, Expression } from "@babel/types";
 // Run `make bundle-babel-parser-dts` to re-generate it.
 /* eslint-disable @typescript-eslint/consistent-type-imports, @typescript-eslint/no-redundant-type-constituents */
 
-declare class Position {
-  line: number;
-  column: number;
-  index: number;
-  constructor(line: number, col: number, index?: number);
-}
-//# sourceMappingURL=module-errors.d.ts.map
-
-type LValAncestor =
-  | {
-      type: "UpdateExpression";
-      prefix: boolean;
-    }
-  | {
-      type:
-        | "ArrayPattern"
-        | "AssignmentExpression"
-        | "CatchClause"
-        | "ForOfStatement"
-        | "FormalParameters"
-        | "ForInStatement"
-        | "ForStatement"
-        | "ImportSpecifier"
-        | "ImportNamespaceSpecifier"
-        | "ImportDefaultSpecifier"
-        | "ParenthesizedExpression"
-        | "ObjectPattern"
-        | "RestElement"
-        | "VariableDeclarator";
-    };
-//# sourceMappingURL=bind-operator-errors.d.ts.map
-
-type Accessibility = "public" | "protected" | "private";
-type VarianceAnnotations = "in" | "out";
-
-type Plugin$1 =
+type Plugin =
   | "asyncDoExpressions"
   | "decorators"
   | "decorators-legacy"
   | "decoratorAutoAccessors"
   | "deferredImportEvaluation"
+  | "deferredReexports"
   | "destructuringPrivate"
   | "doExpressions"
   | "exportDefaultFrom"
@@ -52,10 +18,13 @@ type Plugin$1 =
   | "flowComments"
   | "functionBind"
   | "functionSent"
+  | "importSync"
   | "jsx"
   | "moduleBlocks"
+  | "namespaceImportFilter"
   | "placeholders"
   | "sourcePhaseImports"
+  | "structs"
   | "throwExpressions"
   | "v8intrinsic"
   | ParserPluginWithOptions[0];
@@ -69,7 +38,7 @@ type ParserPluginWithOptions =
   | ["flow", FlowPluginOptions]
   | ["typescript", TypeScriptPluginOptions];
 
-type PluginConfig = Plugin$1 | ParserPluginWithOptions;
+type PluginConfig = Plugin | ParserPluginWithOptions;
 
 interface PartialApplicationPluginOptions {
   version: "2018-07";
@@ -88,377 +57,6 @@ interface TypeScriptPluginOptions {
   dts?: boolean;
   disallowAmbiguousJSXLike?: boolean;
 }
-
-type TsModifier =
-  | "readonly"
-  | "abstract"
-  | "declare"
-  | "static"
-  | "override"
-  | "const"
-  | Accessibility
-  | VarianceAnnotations;
-type EnumExplicitType = null | "boolean" | "number" | "string" | "symbol";
-
-type ParseError = SyntaxError & {
-  missingPlugin?: string | string[];
-  loc: Position;
-  pos: number;
-} & ErrorInfo;
-type __PatchMe = Decompress<ErrorInfoCompressed>;
-type ErrorInfo = __PatchMe | never;
-type ErrorInfoCompressed = {
-  ImportMetaOutsideModule: [object, "BABEL_PARSER_SOURCETYPE_MODULE_REQUIRED"];
-  ImportOutsideModule: [object, "BABEL_PARSER_SOURCETYPE_MODULE_REQUIRED"];
-  AccessorIsGenerator: [{ kind: "get" | "set" }];
-  ArgumentsInClass: [];
-  AsyncFunctionInSingleStatementContext: [];
-  AwaitBindingIdentifier: [];
-  AwaitBindingIdentifierInStaticBlock: [];
-  AwaitExpressionFormalParameter: [];
-  AwaitUsingNotInAsyncContext: [];
-  AwaitNotInAsyncContext: [];
-  BadGetterArity: [];
-  BadSetterArity: [];
-  BadSetterRestParameter: [];
-  ConstructorClassField: [];
-  ConstructorClassPrivateField: [];
-  ConstructorIsAccessor: [];
-  ConstructorIsAsync: [];
-  ConstructorIsGenerator: [];
-  DeclarationMissingInitializer: [
-    { kind: "await using" | "const" | "destructuring" | "using" },
-  ];
-  DecoratorArgumentsOutsideParentheses: [];
-  DecoratorsBeforeAfterExport: [];
-  DecoratorConstructor: [];
-  DecoratorSemicolon: [];
-  DecoratorStaticBlock: [];
-  DeferImportRequiresNamespace: [];
-  DeletePrivateField: [];
-  DestructureNamedImport: [];
-  DuplicateConstructor: [];
-  DuplicateDefaultExport: [];
-  DuplicateExport: [{ exportName: string }];
-  DuplicateProto: [];
-  DuplicateRegExpFlags: [];
-  ElementAfterRest: [];
-  EscapedCharNotAnIdentifier: [];
-  ExportBindingIsString: [{ localName: string; exportName: string }];
-  ExportDefaultFromAsIdentifier: [];
-  ForInOfLoopInitializer: [{ type: "ForInStatement" | "ForOfStatement" }];
-  ForInUsing: [];
-  ForOfAsync: [];
-  ForOfLet: [];
-  GeneratorInSingleStatementContext: [];
-  IllegalBreakContinue: [{ type: "BreakStatement" | "ContinueStatement" }];
-  IllegalLanguageModeDirective: [];
-  IllegalReturn: [];
-  ImportBindingIsString: [{ importName: string }];
-  ImportCallArity: [{ phase?: string | null | undefined }];
-  ImportCallNotNewExpression: [{ phase?: string | null | undefined }];
-  ImportCallSpreadArgument: [{ phase?: string | null | undefined }];
-  IncompatibleRegExpUVFlags: [];
-  InvalidBigIntLiteral: [];
-  InvalidCodePoint: [];
-  InvalidCoverDiscardElement: [];
-  InvalidCoverInitializedName: [];
-  InvalidDigit: [{ radix: number }];
-  InvalidEscapeSequence: [];
-  InvalidEscapeSequenceTemplate: [];
-  InvalidEscapedReservedWord: [{ reservedWord: string }];
-  InvalidIdentifier: [{ identifierName: string }];
-  InvalidLhs: [{ ancestor: LValAncestor }];
-  InvalidLhsBinding: [{ ancestor: LValAncestor }];
-  InvalidLhsOptionalChaining: [{ ancestor: LValAncestor }];
-  InvalidNumber: [];
-  InvalidOrMissingExponent: [];
-  InvalidOrUnexpectedToken: [{ unexpected: string }];
-  InvalidParenthesizedAssignment: [];
-  InvalidPrivateFieldResolution: [{ identifierName: string }];
-  InvalidPropertyBindingPattern: [];
-  InvalidRestAssignmentPattern: [];
-  LabelRedeclaration: [{ labelName: string }];
-  LetInLexicalBinding: [];
-  LineTerminatorBeforeArrow: [];
-  MalformedRegExpFlags: [];
-  MissingClassName: [];
-  MissingEqInAssignment: [];
-  MissingSemicolon: [];
-  MissingPlugin: [{ missingPlugin: [string] }];
-  MissingOneOfPlugins: [{ missingPlugin: string[] }];
-  MissingUnicodeEscape: [];
-  MixingCoalesceWithLogical: [];
-  ModuleAttributeInvalidValue: [];
-  ModuleAttributesWithDuplicateKeys: [{ key: string }];
-  ModuleExportNameHasLoneSurrogate: [{ surrogateCharCode: number }];
-  ModuleExportUndefined: [{ localName: string }];
-  MultipleDefaultsInSwitch: [];
-  NewlineAfterThrow: [];
-  NoCatchOrFinally: [];
-  NumberIdentifier: [];
-  NumericSeparatorInEscapeSequence: [];
-  ObsoleteAwaitStar: [];
-  OptionalChainingNoNew: [];
-  OptionalChainingNoTemplate: [];
-  OverrideOnConstructor: [];
-  ParamDupe: [];
-  PatternHasAccessor: [];
-  PatternHasMethod: [];
-  PrivateInExpectedIn: [{ identifierName: string }];
-  PrivateNameRedeclaration: [{ identifierName: string }];
-  RestTrailingComma: [];
-  SloppyFunction: [];
-  SloppyFunctionAnnexB: [];
-  SourcePhaseImportRequiresDefault: [];
-  StaticPrototype: [];
-  SuperCallNotNewExpression: [];
-  SuperNotAllowed: [];
-  SuperPrivateField: [];
-  TrailingDecorator: [];
-  UnexpectedArgumentPlaceholder: [];
-  UnexpectedDigitAfterHash: [];
-  UnexpectedImportExport: [];
-  UnexpectedKeyword: [{ keyword: string }];
-  UnexpectedLeadingDecorator: [];
-  UnexpectedLexicalDeclaration: [];
-  UnexpectedNewTarget: [];
-  UnexpectedNumericSeparator: [];
-  UnexpectedPrivateField: [];
-  UnexpectedReservedWord: [{ reservedWord: string }];
-  UnexpectedSuper: [];
-  UnexpectedTokenUnaryExponentiation: [];
-  UnexpectedUsingDeclaration: [];
-  UnexpectedVoidPattern: [];
-  UnsupportedDecoratorExport: [];
-  UnsupportedDefaultExport: [];
-  UnsupportedImport: [];
-  UnsupportedMetaProperty: [{ target: string; onlyValidPropertyName: string }];
-  UnsupportedParameterDecorator: [];
-  UnsupportedPropertyDecorator: [];
-  UnsupportedSuper: [];
-  UnterminatedComment: [];
-  UnterminatedRegExp: [];
-  UnterminatedString: [];
-  UnterminatedTemplate: [];
-  UsingDeclarationExport: [];
-  UsingDeclarationHasBindingPattern: [];
-  VarRedeclaration: [{ identifierName: string }];
-  VoidPatternCatchClauseParam: [];
-  VoidPatternInitializer: [];
-  YieldBindingIdentifier: [];
-  YieldInParameter: [];
-  YieldNotInGeneratorFunction: [];
-  ZeroDigitNumericSeparator: [];
-  StrictDelete: [];
-  StrictEvalArguments: [{ referenceName: string }];
-  StrictEvalArgumentsBinding: [{ bindingName: string }];
-  StrictFunction: [];
-  StrictNumericEscape: [];
-  StrictOctalLiteral: [];
-  StrictWith: [];
-  ParseExpressionEmptyInput: [];
-  ParseExpressionExpectsEOF: [{ unexpected: number }];
-  UnsupportedBind: [];
-  UnsupportedBindRHS: [];
-  PipeTopicRequiresHackPipes: [];
-  PipeTopicUnbound: [];
-  PipeTopicUnconfiguredToken: [{ token: string }];
-  PipeTopicUnused: [];
-  PipeUnparenthesizedBody: [
-    {
-      type:
-        | "AssignmentExpression"
-        | "ArrowFunctionExpression"
-        | "ConditionalExpression"
-        | "YieldExpression";
-    },
-  ];
-  PipelineUnparenthesized: [];
-  AbstractMethodHasImplementation: [{ methodName: string }];
-  AbstractPropertyHasInitializer: [{ propertyName: string }];
-  AccessorCannotBeOptional: [];
-  AccessorCannotDeclareThisParameter: [];
-  AccessorCannotHaveTypeParameters: [];
-  ClassMethodHasDeclare: [];
-  ClassMethodHasReadonly: [];
-  ConstInitializerMustBeStringOrNumericLiteralOrLiteralEnumReference: [];
-  ConstructorHasTypeParameters: [];
-  DeclaratorDefiniteAssertionRequiresTypeAnnotation: [];
-  DeclaratorDefiniteAssertionWithInitializer: [];
-  DeclareAccessor: [{ kind: "get" | "set" }];
-  DeclareClassFieldHasInitializer: [];
-  DeclareFunctionHasImplementation: [];
-  DecoratorAbstractMethod: [
-    { kind: "abstract method" | "abstract field" | "declare field" },
-  ];
-  DuplicateAccessibilityModifier: [{ modifier: Accessibility }];
-  DuplicateModifier: [{ modifier: TsModifier }];
-  EmptyHeritageClauseType: [{ token: "extends" | "implements" }];
-  EmptyNamespaceName: [];
-  EmptyTypeArguments: [];
-  EmptyTypeParameters: [];
-  ExpectedAmbientAfterExportDeclare: [];
-  ExportAssignmentInTSNamespace: [];
-  ExportInTSNamespace: [];
-  ImportAliasHasImportType: [];
-  ImportInTSNamespace: [];
-  IncompatibleModifiers: [{ modifiers: [TsModifier, TsModifier] }];
-  IndexSignatureHasAbstract: [];
-  IndexSignatureHasAccessibility: [{ modifier: Accessibility }];
-  IndexSignatureHasDeclare: [];
-  IndexSignatureHasOverride: [];
-  IndexSignatureHasStatic: [];
-  InitializerNotAllowedInAmbientContext: [];
-  InlineModuleDeclarationMustUseString: [];
-  InvalidHeritageClauseType: [{ token: "extends" | "implements" }];
-  InvalidModifierOnAwaitUsingDeclaration: [
-    | "const"
-    | Accessibility
-    | "readonly"
-    | "abstract"
-    | "declare"
-    | "static"
-    | "override"
-    | VarianceAnnotations,
-  ];
-  InvalidModifierOnTypeMember: [{ modifier: TsModifier }];
-  InvalidModifierOnTypeParameter: [{ modifier: TsModifier }];
-  InvalidModifierOnTypeParameterPositions: [{ modifier: TsModifier }];
-  InvalidModifierOnUsingDeclaration: [
-    | "const"
-    | Accessibility
-    | "readonly"
-    | "abstract"
-    | "declare"
-    | "static"
-    | "override"
-    | VarianceAnnotations,
-  ];
-  InvalidModifiersOrder: [{ orderedModifiers: [TsModifier, TsModifier] }];
-  InvalidNamespaceName: [string | number];
-  InvalidPropertyAccessAfterInstantiationExpression: [];
-  InvalidTupleMemberLabel: [];
-  MissingInterfaceName: [];
-  NamespaceExportInTSNamespace: [];
-  NonAbstractClassHasAbstractMethod: [];
-  NonClassMethodPropertyHasAbstractModifier: [];
-  OptionalTypeBeforeRequired: [];
-  OverrideNotInSubClass: [];
-  PrivateElementHasAbstract: [];
-  PrivateElementHasAccessibility: [{ modifier: Accessibility }];
-  ReadonlyForMethodSignature: [];
-  ReservedArrowTypeParam: [];
-  ReservedTypeAssertion: [];
-  SetAccessorCannotHaveOptionalParameter: [];
-  SetAccessorCannotHaveRestParameter: [];
-  SetAccessorCannotHaveReturnType: [];
-  SingleTypeParameterWithoutTrailingComma: [{ typeParameterName: string }];
-  StaticBlockCannotHaveModifier: [];
-  TupleOptionalAfterType: [];
-  TypeAnnotationAfterAssign: [];
-  TypeImportCannotSpecifyDefaultAndNamed: [];
-  TypeModifierIsUsedInTypeExports: [];
-  TypeModifierIsUsedInTypeImports: [];
-  UnexpectedParameterInitializer: [];
-  UnexpectedParameterModifier: [];
-  UnexpectedReadonly: [];
-  UnexpectedTypeAnnotation: [];
-  UnexpectedTypeCastInParameter: [];
-  UnexpectedTypeDeclaration: ["interface" | "type"];
-  UnsupportedImportTypeArgument: [];
-  UnsupportedParameterPropertyKind: [];
-  UnsupportedSignatureParameterKind: [{ type: string }];
-  UsingDeclarationInAmbientContext: ["await using" | "using"];
-  AmbiguousConditionalArrow: [];
-  AmbiguousDeclareModuleKind: [];
-  AssignReservedType: [{ reservedType: string }];
-  DeclareClassElement: [];
-  DeclareClassFieldInitializer: [];
-  DuplicateDeclareModuleExports: [];
-  EnumBooleanMemberNotInitialized: [{ memberName: string; enumName: string }];
-  EnumDuplicateMemberName: [{ memberName: string; enumName: string }];
-  EnumInconsistentMemberValues: [{ enumName: string }];
-  EnumInvalidExplicitType: [{ invalidEnumType: string; enumName: string }];
-  EnumInvalidExplicitTypeUnknownSupplied: [{ enumName: string }];
-  EnumInvalidMemberInitializerPrimaryType: [
-    { enumName: string; memberName: string; explicitType: EnumExplicitType },
-  ];
-  EnumInvalidMemberInitializerSymbolType: [
-    { enumName: string; memberName: string; explicitType: EnumExplicitType },
-  ];
-  EnumInvalidMemberInitializerUnknownType: [
-    { enumName: string; memberName: string; explicitType: EnumExplicitType },
-  ];
-  EnumInvalidMemberName: [
-    { enumName: string; memberName: string; suggestion: string },
-  ];
-  EnumNumberMemberNotInitialized: [{ enumName: string; memberName: string }];
-  EnumStringMemberInconsistentlyInitialized: [{ enumName: string }];
-  GetterMayNotHaveThisParam: [];
-  ImportTypeShorthandOnlyInPureImport: [];
-  InexactInsideExact: [];
-  InexactInsideNonObject: [];
-  InexactVariance: [];
-  InvalidNonTypeImportInDeclareModule: [];
-  MissingTypeParamDefault: [];
-  NestedDeclareModule: [];
-  NestedFlowComment: [];
-  SetterMayNotHaveThisParam: [];
-  SpreadVariance: [];
-  ThisParamAnnotationRequired: [];
-  ThisParamBannedInConstructor: [];
-  ThisParamMayNotBeOptional: [];
-  ThisParamMustBeFirst: [];
-  ThisParamNoDefault: [];
-  TypeBeforeInitializer: [];
-  TypeCastInPattern: [];
-  UnexpectedExplicitInexactInObject: [];
-  UnexpectedReservedType: [{ reservedType: string }];
-  UnexpectedReservedUnderscore: [];
-  UnexpectedSpaceBetweenModuloChecks: [];
-  UnexpectedSpreadType: [];
-  UnexpectedSubtractionOperand: [];
-  UnexpectedTokenAfterTypeParameter: [];
-  UnexpectedTypeParameterBeforeAsyncArrowFunction: [];
-  UnsupportedDeclareExportKind: [
-    { unsupportedExportKind: string; suggestion: string },
-  ];
-  UnsupportedStatementInDeclareModule: [];
-  UnterminatedFlowComment: [];
-  AttributeIsEmpty: [];
-  MissingClosingTagElement: [{ openingTagName: string }];
-  MissingClosingTagFragment: [];
-  UnexpectedSequenceExpression: [];
-  UnsupportedJsxValue: [];
-  UnterminatedJsxContent: [];
-  UnwrappedAdjacentJSXElements: [];
-  ClassNameIsRequired: [];
-  UnexpectedSpace: [];
-};
-type Decompress<T extends object> = {
-  [K in keyof T]: T[K] extends [infer Param, infer Code]
-    ? {
-        code: Code;
-        reasonCode: K;
-        details: Param;
-      }
-    : T[K] extends [infer Param]
-      ? {
-          code: "BABEL_PARSER_SYNTAX_ERROR";
-          reasonCode: K;
-          details: Param;
-        }
-      : T[K] extends []
-        ? {
-            code: "BABEL_PARSER_SYNTAX_ERROR";
-            reasonCode: K;
-            details: object;
-          }
-        : never;
-};
-
-type Plugin = PluginConfig;
 
 type SourceType = "script" | "commonjs" | "module" | "unambiguous";
 interface Options {
@@ -554,7 +152,7 @@ interface Options {
   /**
    * Array containing the plugins that you want to enable.
    */
-  plugins?: Plugin[];
+  plugins?: PluginConfig[];
   /**
    * Should the parser work in strict mode.
    * Defaults to true if sourceType === 'module'. Otherwise, false.
@@ -585,6 +183,424 @@ interface Options {
    */
   createImportExpressions?: boolean;
 }
+
+declare class Position {
+  line: number;
+  column: number;
+  index: number;
+  constructor(line: number, col: number, index?: number);
+}
+//# sourceMappingURL=module-errors.d.ts.map
+
+type LValAncestor =
+  | {
+      type: "UpdateExpression";
+      prefix: boolean;
+    }
+  | {
+      type:
+        | "ArrayPattern"
+        | "AssignmentExpression"
+        | "CatchClause"
+        | "ForOfStatement"
+        | "FormalParameters"
+        | "ForInStatement"
+        | "ForStatement"
+        | "ImportSpecifier"
+        | "ImportNamespaceSpecifier"
+        | "ImportDefaultSpecifier"
+        | "ParenthesizedExpression"
+        | "ObjectPattern"
+        | "RestElement"
+        | "VariableDeclarator";
+    };
+
+type Accessibility = "public" | "protected" | "private";
+type VarianceAnnotations = "in" | "out";
+
+type TsModifier =
+  | "readonly"
+  | "abstract"
+  | "declare"
+  | "static"
+  | "override"
+  | "const"
+  | Accessibility
+  | VarianceAnnotations;
+type EnumExplicitType = null | "boolean" | "number" | "string" | "symbol";
+
+type ParseError = SyntaxError & {
+  missingPlugin?: string | string[];
+  loc: Position;
+  pos: number;
+} & ErrorInfo;
+type __PatchMe = Decompress<ErrorInfoCompressed>;
+type ErrorInfo = __PatchMe | never;
+type ErrorInfoCompressed = {
+  PipeTopicRequiresHackPipes: [];
+  PipeTopicUnbound: [];
+  PipeTopicUnconfiguredToken: [{ token: string }];
+  PipeTopicUnused: [];
+  PipeUnparenthesizedBody: [
+    {
+      type:
+        | "ArrowFunctionExpression"
+        | "AssignmentExpression"
+        | "ConditionalExpression"
+        | "YieldExpression";
+    },
+  ];
+  PipelineUnparenthesized: [];
+  ImportMetaOutsideModule: [object, "BABEL_PARSER_SOURCETYPE_MODULE_REQUIRED"];
+  ImportOutsideModule: [object, "BABEL_PARSER_SOURCETYPE_MODULE_REQUIRED"];
+  AccessorIsGenerator: [{ kind: "get" | "set" }];
+  ArgumentsInClass: [];
+  AsyncFunctionInSingleStatementContext: [];
+  AwaitBindingIdentifier: [];
+  AwaitBindingIdentifierInStaticBlock: [];
+  AwaitExpressionFormalParameter: [];
+  AwaitUsingNotInAsyncContext: [];
+  AwaitNotInAsyncContext: [];
+  BadGetterArity: [];
+  BadSetterArity: [];
+  BadSetterRestParameter: [];
+  ConstructorClassField: [];
+  ConstructorClassPrivateField: [];
+  ConstructorIsAccessor: [];
+  ConstructorIsAsync: [];
+  ConstructorIsGenerator: [];
+  DeclarationMissingInitializer: [
+    { kind: "await using" | "const" | "destructuring" | "using" },
+  ];
+  DecoratorArgumentsOutsideParentheses: [];
+  DecoratorsBeforeAfterExport: [];
+  DecoratorConstructor: [];
+  DecoratorSemicolon: [];
+  DecoratorStaticBlock: [];
+  DeferImportRequiresNamespace: [];
+  DeferExportInvalidAll: [];
+  DeletePrivateField: [];
+  DestructureNamedImport: [];
+  DuplicateConstructor: [];
+  DuplicateDefaultExport: [];
+  DuplicateExport: [{ exportName: string }];
+  DuplicateProto: [];
+  DuplicateRegExpFlags: [];
+  ElementAfterRest: [];
+  EscapedCharNotAnIdentifier: [];
+  ExportBindingIsString: [
+    {
+      localName: string;
+      exportName: string;
+      typeModifierIn?: "declaration" | "specifier" | undefined;
+    },
+  ];
+  ExportDefaultFromAsIdentifier: [];
+  FilteredNamespaceDuplicateName: [{ name: string }];
+  FilteredNamespaceRename: [];
+  FilteredNamespaceTypeModifier: [];
+  ForInOfLoopInitializer: [{ type: "ForInStatement" | "ForOfStatement" }];
+  ForInUsing: [];
+  ForOfAsync: [];
+  ForOfLet: [];
+  GeneratorInSingleStatementContext: [];
+  IllegalBreakContinue: [{ type: "BreakStatement" | "ContinueStatement" }];
+  IllegalLanguageModeDirective: [];
+  IllegalReturn: [];
+  ImportBindingIsString: [{ importName: string }];
+  ImportCallArity: [
+    { phase?: string | null | undefined; sync?: boolean | null | undefined },
+  ];
+  ImportCallNotNewExpression: [
+    { phase?: string | null | undefined; sync?: boolean | null | undefined },
+  ];
+  ImportCallSpreadArgument: [
+    { phase?: string | null | undefined; sync?: boolean | null | undefined },
+  ];
+  IncompatibleRegExpUVFlags: [];
+  InvalidBigIntLiteral: [];
+  InvalidCodePoint: [];
+  InvalidCoverDiscardElement: [];
+  InvalidCoverInitializedName: [];
+  InvalidDigit: [{ radix: number }];
+  InvalidEscapeSequence: [];
+  InvalidEscapeSequenceTemplate: [];
+  InvalidEscapedReservedWord: [{ reservedWord: string }];
+  InvalidIdentifier: [{ identifierName: string }];
+  InvalidLhs: [{ ancestor: LValAncestor }];
+  InvalidLhsBinding: [{ ancestor: LValAncestor }];
+  InvalidLhsOptionalChaining: [{ ancestor: LValAncestor }];
+  InvalidOrMissingExponent: [];
+  InvalidOrUnexpectedToken: [{ unexpected: string }];
+  InvalidParenthesizedAssignment: [];
+  InvalidPrivateFieldResolution: [{ identifierName: string }];
+  InvalidPropertyBindingPattern: [];
+  InvalidRestAssignmentPattern: [];
+  LabelRedeclaration: [{ labelName: string }];
+  LetInLexicalBinding: [];
+  LineTerminatorBeforeArrow: [];
+  MalformedRegExpFlags: [];
+  MissingClassName: [];
+  MissingEqInAssignment: [];
+  MissingSemicolon: [];
+  MissingPlugin: [{ missingPlugin: [string] }];
+  MissingOneOfPlugins: [{ missingPlugin: string[] }];
+  MissingUnicodeEscape: [];
+  MixingCoalesceWithLogical: [];
+  ModuleAttributeInvalidValue: [];
+  ModuleAttributesWithDuplicateKeys: [{ key: string }];
+  ModuleExportNameHasLoneSurrogate: [{ surrogateCharCode: number }];
+  ModuleExportUndefined: [{ localName: string }];
+  MultipleDefaultsInSwitch: [];
+  NewlineAfterThrow: [];
+  NoCatchOrFinally: [];
+  NumberIdentifier: [];
+  NumericSeparatorInEscapeSequence: [];
+  ObsoleteAwaitStar: [];
+  OptionalChainingNoNew: [];
+  OptionalChainingNoTemplate: [];
+  OverrideOnConstructor: [];
+  ParamDupe: [];
+  PatternHasAccessor: [];
+  PatternHasMethod: [];
+  PrivateInExpectedIn: [{ identifierName: string }];
+  PrivateNameRedeclaration: [{ identifierName: string }];
+  RestTrailingComma: [];
+  SloppyFunction: [];
+  SloppyFunctionAnnexB: [];
+  SourcePhaseImportRequiresDefault: [];
+  StaticPrototype: [];
+  SuperCallNotNewExpression: [];
+  SuperNotAllowed: [];
+  SuperPrivateField: [];
+  TrailingDecorator: [];
+  UnexpectedArgumentPlaceholder: [];
+  UnexpectedDigitAfterHash: [];
+  UnexpectedImportExport: [];
+  UnexpectedKeyword: [{ keyword: string }];
+  UnexpectedLeadingDecorator: [];
+  UnexpectedLexicalDeclaration: [];
+  UnexpectedNewTarget: [];
+  UnexpectedNumericSeparator: [];
+  UnexpectedPrivateField: [];
+  UnexpectedReservedWord: [{ reservedWord: string }];
+  UnexpectedSuper: [];
+  UnexpectedTokenUnaryExponentiation: [];
+  UnexpectedUsingDeclaration: [];
+  UnexpectedVoidPattern: [];
+  UnsupportedDecoratorExport: [];
+  UnsupportedDefaultExport: [];
+  UnsupportedImport: [];
+  UnsupportedMetaProperty: [{ target: string; onlyValidPropertyName: string }];
+  UnsupportedParameterDecorator: [];
+  UnsupportedPropertyDecorator: [];
+  UnsupportedSuper: [];
+  UnterminatedComment: [];
+  UnterminatedRegExp: [];
+  UnterminatedString: [];
+  UnterminatedTemplate: [];
+  UsingDeclarationExport: [];
+  UsingDeclarationHasBindingPattern: [];
+  VarRedeclaration: [{ identifierName: string }];
+  VoidPatternCatchClauseParam: [];
+  VoidPatternInitializer: [];
+  YieldBindingIdentifier: [];
+  YieldInParameter: [];
+  YieldNotInGeneratorFunction: [];
+  ZeroDigitNumericSeparator: [];
+  StrictDelete: [];
+  StrictEvalArguments: [{ referenceName: string }];
+  StrictEvalArgumentsBinding: [{ bindingName: string }];
+  StrictFunction: [];
+  StrictNumericEscape: [];
+  StrictOctalLiteral: [];
+  StrictWith: [];
+  ParseExpressionEmptyInput: [];
+  ParseExpressionExpectsEOF: [{ unexpected: number }];
+  UnsupportedBind: [];
+  UnsupportedBindRHS: [];
+  ClassNameIsRequired: [];
+  UnexpectedSpace: [];
+  AttributeIsEmpty: [];
+  MissingClosingTagElement: [{ openingTagName: string }];
+  MissingClosingTagFragment: [];
+  UnexpectedSequenceExpression: [];
+  UnsupportedJsxValue: [];
+  UnterminatedJsxContent: [];
+  UnwrappedAdjacentJSXElements: [];
+  AbstractMethodHasImplementation: [{ methodName: string }];
+  AbstractPropertyHasInitializer: [{ propertyName: string }];
+  AccessorCannotBeOptional: [];
+  AccessorCannotDeclareThisParameter: [];
+  AccessorCannotHaveTypeParameters: [];
+  ClassMethodHasDeclare: [];
+  ClassMethodHasReadonly: [];
+  ConstInitializerMustBeStringOrNumericLiteralOrLiteralEnumReference: [];
+  ConstructorHasTypeParameters: [];
+  DeclaratorDefiniteAssertionRequiresTypeAnnotation: [];
+  DeclaratorDefiniteAssertionWithInitializer: [];
+  DeclareAccessor: [{ kind: "get" | "set" }];
+  DeclareClassFieldHasInitializer: [];
+  DeclareFunctionHasImplementation: [];
+  DecoratorAbstractMethod: [
+    { kind: "abstract field" | "abstract method" | "declare field" },
+  ];
+  DuplicateAccessibilityModifier: [{ modifier: Accessibility }];
+  DuplicateModifier: [{ modifier: TsModifier }];
+  EmptyHeritageClauseType: [{ token: "extends" | "implements" }];
+  EmptyNamespaceName: [];
+  EmptyTypeArguments: [];
+  EmptyTypeParameters: [];
+  ExpectedAmbientAfterExportDeclare: [];
+  ExportAssignmentInTSNamespace: [];
+  ExportInTSNamespace: [];
+  ImportAliasHasImportType: [];
+  ImportInTSNamespace: [];
+  IncompatibleModifiers: [{ modifiers: [TsModifier, TsModifier] }];
+  IndexSignatureHasAbstract: [];
+  IndexSignatureHasAccessibility: [{ modifier: Accessibility }];
+  IndexSignatureHasDeclare: [];
+  IndexSignatureHasOverride: [];
+  IndexSignatureHasStatic: [];
+  InitializerNotAllowedInAmbientContext: [];
+  InlineModuleDeclarationMustUseString: [];
+  InvalidHeritageClauseType: [{ token: "extends" | "implements" }];
+  InvalidModifierOnAwaitUsingDeclaration: [
+    | "abstract"
+    | "const"
+    | "declare"
+    | "override"
+    | "readonly"
+    | "static"
+    | Accessibility
+    | VarianceAnnotations,
+  ];
+  InvalidModifierOnTypeMember: [{ modifier: TsModifier }];
+  InvalidModifierOnTypeParameter: [{ modifier: TsModifier }];
+  InvalidModifierOnTypeParameterPositions: [{ modifier: TsModifier }];
+  InvalidModifierOnUsingDeclaration: [
+    | "abstract"
+    | "const"
+    | "declare"
+    | "override"
+    | "readonly"
+    | "static"
+    | Accessibility
+    | VarianceAnnotations,
+  ];
+  InvalidModifiersOrder: [{ orderedModifiers: [TsModifier, TsModifier] }];
+  InvalidNamespaceName: [string | number];
+  InvalidPropertyAccessAfterInstantiationExpression: [];
+  InvalidTupleMemberLabel: [];
+  MissingInterfaceName: [];
+  NamespaceExportInTSNamespace: [];
+  NonAbstractClassHasAbstractMethod: [];
+  NonClassMethodPropertyHasAbstractModifier: [];
+  OptionalTypeBeforeRequired: [];
+  OverrideNotInSubClass: [];
+  PrivateElementHasAbstract: [];
+  PrivateElementHasAccessibility: [{ modifier: Accessibility }];
+  ReadonlyForMethodSignature: [];
+  ReservedArrowTypeParam: [];
+  ReservedTypeAssertion: [];
+  SetAccessorCannotHaveOptionalParameter: [];
+  SetAccessorCannotHaveRestParameter: [];
+  SetAccessorCannotHaveReturnType: [];
+  SingleTypeParameterWithoutTrailingComma: [{ typeParameterName: string }];
+  StaticBlockCannotHaveModifier: [];
+  TupleOptionalAfterType: [];
+  TypeAnnotationAfterAssign: [];
+  TypeImportCannotSpecifyDefaultAndNamed: [];
+  TypeModifierIsUsedInTypeExports: [];
+  TypeModifierIsUsedInTypeImports: [];
+  UnexpectedParameterInitializer: [];
+  UnexpectedParameterModifier: [];
+  UnexpectedReadonly: [];
+  UnexpectedTypeAnnotation: [];
+  UnexpectedTypeCastInParameter: [];
+  UnexpectedTypeDeclaration: ["interface" | "type"];
+  UnsupportedImportTypeArgument: [];
+  UnsupportedParameterPropertyKind: [];
+  UnsupportedSignatureParameterKind: [{ type: string }];
+  UsingDeclarationInAmbientContext: ["await using" | "using"];
+  AmbiguousConditionalArrow: [];
+  AmbiguousDeclareModuleKind: [];
+  AssignReservedType: [{ reservedType: string }];
+  DeclareClassElement: [];
+  DeclareClassFieldInitializer: [];
+  DuplicateDeclareModuleExports: [];
+  EnumBooleanMemberNotInitialized: [{ memberName: string; enumName: string }];
+  EnumDuplicateMemberName: [{ memberName: string; enumName: string }];
+  EnumInconsistentMemberValues: [{ enumName: string }];
+  EnumInvalidExplicitType: [{ invalidEnumType: string; enumName: string }];
+  EnumInvalidExplicitTypeUnknownSupplied: [{ enumName: string }];
+  EnumInvalidMemberInitializerPrimaryType: [
+    { enumName: string; memberName: string; explicitType: EnumExplicitType },
+  ];
+  EnumInvalidMemberInitializerSymbolType: [
+    { enumName: string; memberName: string; explicitType: EnumExplicitType },
+  ];
+  EnumInvalidMemberInitializerUnknownType: [
+    { enumName: string; memberName: string; explicitType: EnumExplicitType },
+  ];
+  EnumInvalidMemberName: [
+    { enumName: string; memberName: string; suggestion: string },
+  ];
+  EnumNumberMemberNotInitialized: [{ enumName: string; memberName: string }];
+  EnumStringMemberInconsistentlyInitialized: [{ enumName: string }];
+  GetterMayNotHaveThisParam: [];
+  ImportTypeShorthandOnlyInPureImport: [];
+  InexactInsideExact: [];
+  InexactInsideNonObject: [];
+  InexactVariance: [];
+  InvalidNonTypeImportInDeclareModule: [];
+  MissingTypeParamDefault: [];
+  NestedDeclareModule: [];
+  NestedFlowComment: [];
+  SetterMayNotHaveThisParam: [];
+  SpreadVariance: [];
+  ThisParamAnnotationRequired: [];
+  ThisParamBannedInConstructor: [];
+  ThisParamMayNotBeOptional: [];
+  ThisParamMustBeFirst: [];
+  ThisParamNoDefault: [];
+  TypeBeforeInitializer: [];
+  TypeCastInPattern: [];
+  UnexpectedExplicitInexactInObject: [];
+  UnexpectedReservedType: [{ reservedType: string }];
+  UnexpectedReservedUnderscore: [];
+  UnexpectedSpaceBetweenModuloChecks: [];
+  UnexpectedSpreadType: [];
+  UnexpectedSubtractionOperand: [];
+  UnexpectedTokenAfterTypeParameter: [];
+  UnexpectedTypeParameterBeforeAsyncArrowFunction: [];
+  UnsupportedDeclareExportKind: [
+    { unsupportedExportKind: string; suggestion: string },
+  ];
+  UnsupportedStatementInDeclareModule: [];
+  UnterminatedFlowComment: [];
+};
+type Decompress<T extends object> = {
+  [K in keyof T]: T[K] extends [infer Param, infer Code]
+    ? {
+        code: Code;
+        reasonCode: K;
+        details: Param;
+      }
+    : T[K] extends [infer Param]
+      ? {
+          code: "BABEL_PARSER_SYNTAX_ERROR";
+          reasonCode: K;
+          details: Param;
+        }
+      : T[K] extends []
+        ? {
+            code: "BABEL_PARSER_SYNTAX_ERROR";
+            reasonCode: K;
+            details: object;
+          }
+        : never;
+};
 
 type ParserOptions = Partial<Options>;
 type ParseResult<Result extends File | Expression = File> = Result & {

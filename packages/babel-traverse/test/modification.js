@@ -306,6 +306,42 @@ describe("modification", function () {
       );
     });
 
+    describe("after an assignment expression", function () {
+      function insertAfterAssignment(code) {
+        const ast = parse(code);
+        traverse(ast, {
+          AssignmentExpression(path) {
+            path.insertAfter(t.callExpression(t.identifier("h"), []));
+            path.stop();
+          },
+        });
+        return generate(ast).code;
+      }
+
+      it("reuses a var of the current block assigned once", function () {
+        expect(
+          insertAfterAssignment("function k() { { var x; foo(x = g()); } }"),
+        ).toMatchInlineSnapshot(`
+          "function k() {
+            {
+              var x;
+              foo((x = g(), h(), x));
+            }
+          }"
+        `);
+      });
+
+      it("stores the value of a function assigned in its own body", function () {
+        expect(insertAfterAssignment("function f() { foo(f = g()); }"))
+          .toMatchInlineSnapshot(`
+            "function f() {
+              var _temp;
+              foo((_temp = f = g(), h(), _temp));
+            }"
+          `);
+      });
+    });
+
     describe("when the parent is an export declaration inserts the node after", function () {
       it("the ExportNamedDeclaration", function () {
         const bodyPath = getPath("export function a() {}", {

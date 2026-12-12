@@ -1,14 +1,8 @@
 import type Printer from "../printer.ts";
-import {
-  isCallExpression,
-  isLiteral,
-  isMemberExpression,
-  isNewExpression,
-  isPattern,
-} from "@babel/types";
+import { isLiteral, isMemberExpression, isPattern } from "@babel/types";
 import * as charCodes from "charcodes";
 import type * as t from "@babel/types";
-import { TokenContext } from "../node/index.ts";
+import { TokenContext, hasPostfixPart } from "../node/index.ts";
 
 export function UnaryExpression(this: Printer, node: t.UnaryExpression) {
   const { operator } = node;
@@ -92,16 +86,22 @@ export function NewExpression(
   node: t.NewExpression,
   parent: t.Node,
 ) {
-  this.word("new");
-  this.space();
-  this.print(node.callee);
-  if (
+  const omitArguments =
     this.format.minified &&
     node.arguments.length === 0 &&
-    !isCallExpression(parent, { callee: node }) &&
-    !isMemberExpression(parent) &&
-    !isNewExpression(parent)
-  ) {
+    !node.typeArguments &&
+    // `new f<T>` would end with type arguments, which are ambiguous before
+    // some operators: `new f<T>-x` is `(new f < T) > -x`
+    node.callee.type !== "TSInstantiationExpression";
+  const wrapInParens = omitArguments && hasPostfixPart(node, parent);
+  if (wrapInParens) this.token("(");
+  const { tokenContext } = this;
+  this.word("new");
+  this.space();
+  this.tokenContext |= tokenContext & TokenContext.classHeritage;
+  this.print(node.callee);
+  if (omitArguments) {
+    if (wrapInParens) this.token(")");
     return;
   }
 
@@ -110,7 +110,8 @@ export function NewExpression(
   if (
     node.arguments.length === 0 &&
     this.tokenMap &&
-    !this.tokenMap.endMatches(node, ")")
+    !this.tokenMap.endMatches(node, ")") &&
+    (!hasPostfixPart(node, parent) || node.extra?.parenthesized)
   ) {
     return;
   }
@@ -208,8 +209,11 @@ export function Import(this: Printer) {
 
 export function AwaitExpression(this: Printer, node: t.AwaitExpression) {
   this.word("await");
-  this.space();
-  this.print(node.argument);
+  // The argument is missing in F# pipelines: `x |> await`
+  if (node.argument) {
+    this.space();
+    this.print(node.argument);
+  }
 }
 
 export function YieldExpression(this: Printer, node: t.YieldExpression) {

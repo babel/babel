@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-proposal-function-sent",
-  "version": "8.0.1",
+  "version": "8.1.5",
   "description": "Compile the function.sent meta property to valid ES2015 code",
   "repository": {
     "type": "git",
@@ -25,7 +25,8 @@
   },
   "devDependencies": {
     "@babel/core": "workspace:^",
-    "@babel/helper-plugin-test-runner": "workspace:^"
+    "@babel/helper-plugin-test-runner": "workspace:^",
+    "@babel/plugin-syntax-decorators": "workspace:^"
   },
   "engines": {
     "node": "^22.18.0 || >=24.11.0"

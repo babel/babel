@@ -1,6 +1,6 @@
 {
   "name": "@babel/eslint-tests",
-  "version": "8.0.6",
+  "version": "8.1.7",
   "description": "Tests for babel/eslint-* packages",
   "private": true,
   "dependencies": {
@@ -12,10 +12,11 @@
     "@babel/plugin-proposal-do-expressions": "workspace:^",
     "@babel/preset-flow": "workspace:^",
     "@babel/preset-react": "workspace:^",
+    "@eslint/js": "catalog:babel-eslint",
     "dedent": "catalog:dev",
     "eslint": "catalog:babel-eslint",
     "eslint-plugin-import": "catalog:babel-eslint",
-    "globals": "catalog:globals-dev-15",
+    "globals": "catalog:dev",
     "npm-babel-parser": "npm:@babel/parser@^7.14.0"
   },
   "type": "module"

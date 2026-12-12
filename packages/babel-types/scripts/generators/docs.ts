@@ -1,8 +1,7 @@
 import util from "node:util";
 import formatBuilderName from "../utils/formatBuilderName.ts";
 import stringifyValidator from "../utils/stringifyValidator.ts";
-// @ts-expect-error: Could not find type declarations for babel-types
-import * as t from "../../lib/index.js";
+import * as t from "@babel/types";
 import type { FieldOptions } from "../../src/definitions/utils.ts";
 
 const readme = [
@@ -218,11 +217,16 @@ function printNodeFields(key: string, readme: string[]) {
               ": `" + stringifyValidator(validator, "") + "`"
             );
           } catch (ex) {
-            if (ex.code === "UNEXPECTED_VALIDATOR_TYPE") {
+            if (
+              (ex as NodeJS.ErrnoException).code === "UNEXPECTED_VALIDATOR_TYPE"
+            ) {
               console.log(
                 "Unrecognised validator type for " + key + "." + field
               );
-              console.dir(ex.validator, { depth: 10, colors: true });
+              console.dir((ex as { validator: unknown }).validator, {
+                depth: 10,
+                colors: true,
+              });
             }
           }
         }
@@ -247,11 +251,12 @@ function printNodeFields(key: string, readme: string[]) {
  * @param {string[]} readme collection of readme lines
  */
 function printAliasKeys(key: string, readme: string[]) {
-  if (t.ALIAS_KEYS[key]?.length) {
+  const aliases = t.ALIAS_KEYS[key as keyof typeof t.ALIAS_KEYS];
+  if (aliases?.length) {
     readme.push("");
     readme.push(
       "Aliases: " +
-        t.ALIAS_KEYS[key]
+        aliases
           .map(function (key: string) {
             return "[`" + key + "`](#" + key.toLowerCase() + ")";
           })
@@ -295,8 +300,7 @@ Object.keys(t.BUILDER_KEYS)
 
 function generateMapAliasToNodeTypes() {
   const result = new Map<string, string[]>();
-  for (const nodeType of Object.keys(t.ALIAS_KEYS)) {
-    const aliases = t.ALIAS_KEYS[nodeType];
+  for (const [nodeType, aliases] of Object.entries(t.ALIAS_KEYS)) {
     if (!aliases) continue;
     for (const alias of aliases) {
       if (!result.has(alias)) {
@@ -307,8 +311,8 @@ function generateMapAliasToNodeTypes() {
       nodeTypes.push(nodeType);
     }
   }
-  for (const deprecated of Object.keys(t.DEPRECATED_ALIASES)) {
-    result.set(deprecated, result.get(t.DEPRECATED_ALIASES[deprecated])!);
+  for (const [deprecated, alias] of Object.entries(t.DEPRECATED_ALIASES)) {
+    result.set(deprecated, result.get(alias)!);
   }
   return result;
 }
@@ -321,7 +325,8 @@ for (const alias of [...mapAliasToNodeTypes.keys()].sort()) {
   nodeTypes.sort();
   if (!(alias in aliasDescriptions)) {
     if (alias in t.DEPRECATED_ALIASES) {
-      const newAlias = t.DEPRECATED_ALIASES[alias];
+      const newAlias =
+        t.DEPRECATED_ALIASES[alias as keyof typeof t.DEPRECATED_ALIASES];
       let aliasDescription = `Deprecated, use [\`${newAlias}\`](#${newAlias.toLowerCase()}) instead.`;
       if (alias in aliasDeprecationNotes) {
         // @ts-expect-error alias is a key of aliasDeprecationNotes

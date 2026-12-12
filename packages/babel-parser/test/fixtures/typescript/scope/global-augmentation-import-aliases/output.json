@@ -1,0 +1,209 @@
+{
+  "type": "File",
+  "start":0,"end":216,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":13,"column":21,"index":216}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":216,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":13,"column":21,"index":216}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "TSImportEqualsDeclaration",
+        "start":0,"end":23,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":23,"index":23}},
+        "importKind": "value",
+        "id": {
+          "type": "Identifier",
+          "start":7,"end":10,"loc":{"start":{"line":1,"column":7,"index":7},"end":{"line":1,"column":10,"index":10},"identifierName":"Foo"},
+          "name": "Foo"
+        },
+        "moduleReference": {
+          "type": "TSQualifiedName",
+          "start":13,"end":22,"loc":{"start":{"line":1,"column":13,"index":13},"end":{"line":1,"column":22,"index":22}},
+          "left": {
+            "type": "Identifier",
+            "start":13,"end":18,"loc":{"start":{"line":1,"column":13,"index":13},"end":{"line":1,"column":18,"index":18},"identifierName":"Types"},
+            "name": "Types"
+          },
+          "right": {
+            "type": "Identifier",
+            "start":19,"end":22,"loc":{"start":{"line":1,"column":19,"index":19},"end":{"line":1,"column":22,"index":22},"identifierName":"Foo"},
+            "name": "Foo"
+          }
+        }
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start":25,"end":147,"loc":{"start":{"line":3,"column":0,"index":25},"end":{"line":7,"column":1,"index":147}},
+        "kind": "global",
+        "id": {
+          "type": "Identifier",
+          "start":33,"end":39,"loc":{"start":{"line":3,"column":8,"index":33},"end":{"line":3,"column":14,"index":39},"identifierName":"global"},
+          "name": "global"
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start":40,"end":147,"loc":{"start":{"line":3,"column":15,"index":40},"end":{"line":7,"column":1,"index":147}},
+          "body": [
+            {
+              "type": "TSModuleDeclaration",
+              "start":44,"end":80,"loc":{"start":{"line":4,"column":2,"index":44},"end":{"line":4,"column":38,"index":80}},
+              "kind": "namespace",
+              "id": {
+                "type": "Identifier",
+                "start":54,"end":59,"loc":{"start":{"line":4,"column":12,"index":54},"end":{"line":4,"column":17,"index":59},"identifierName":"Types"},
+                "name": "Types"
+              },
+              "body": {
+                "type": "TSModuleBlock",
+                "start":60,"end":80,"loc":{"start":{"line":4,"column":18,"index":60},"end":{"line":4,"column":38,"index":80}},
+                "body": [
+                  {
+                    "type": "TSInterfaceDeclaration",
+                    "start":62,"end":78,"loc":{"start":{"line":4,"column":20,"index":62},"end":{"line":4,"column":36,"index":78}},
+                    "id": {
+                      "type": "Identifier",
+                      "start":72,"end":75,"loc":{"start":{"line":4,"column":30,"index":72},"end":{"line":4,"column":33,"index":75},"identifierName":"Foo"},
+                      "name": "Foo"
+                    },
+                    "body": {
+                      "type": "TSInterfaceBody",
+                      "start":76,"end":78,"loc":{"start":{"line":4,"column":34,"index":76},"end":{"line":4,"column":36,"index":78}},
+                      "body": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "TSImportEqualsDeclaration",
+              "start":83,"end":106,"loc":{"start":{"line":5,"column":2,"index":83},"end":{"line":5,"column":25,"index":106}},
+              "importKind": "value",
+              "id": {
+                "type": "Identifier",
+                "start":90,"end":93,"loc":{"start":{"line":5,"column":9,"index":90},"end":{"line":5,"column":12,"index":93},"identifierName":"Foo"},
+                "name": "Foo"
+              },
+              "moduleReference": {
+                "type": "TSQualifiedName",
+                "start":96,"end":105,"loc":{"start":{"line":5,"column":15,"index":96},"end":{"line":5,"column":24,"index":105}},
+                "left": {
+                  "type": "Identifier",
+                  "start":96,"end":101,"loc":{"start":{"line":5,"column":15,"index":96},"end":{"line":5,"column":20,"index":101},"identifierName":"Types"},
+                  "name": "Types"
+                },
+                "right": {
+                  "type": "Identifier",
+                  "start":102,"end":105,"loc":{"start":{"line":5,"column":21,"index":102},"end":{"line":5,"column":24,"index":105},"identifierName":"Foo"},
+                  "name": "Foo"
+                }
+              }
+            },
+            {
+              "type": "ExportNamedDeclaration",
+              "start":109,"end":145,"loc":{"start":{"line":6,"column":2,"index":109},"end":{"line":6,"column":38,"index":145}},
+              "attributes": [],
+              "declaration": {
+                "type": "TSImportEqualsDeclaration",
+                "start":116,"end":145,"loc":{"start":{"line":6,"column":9,"index":116},"end":{"line":6,"column":38,"index":145}},
+                "importKind": "value",
+                "id": {
+                  "type": "Identifier",
+                  "start":123,"end":132,"loc":{"start":{"line":6,"column":16,"index":123},"end":{"line":6,"column":25,"index":132},"identifierName":"PublicFoo"},
+                  "name": "PublicFoo"
+                },
+                "moduleReference": {
+                  "type": "TSQualifiedName",
+                  "start":135,"end":144,"loc":{"start":{"line":6,"column":28,"index":135},"end":{"line":6,"column":37,"index":144}},
+                  "left": {
+                    "type": "Identifier",
+                    "start":135,"end":140,"loc":{"start":{"line":6,"column":28,"index":135},"end":{"line":6,"column":33,"index":140},"identifierName":"Types"},
+                    "name": "Types"
+                  },
+                  "right": {
+                    "type": "Identifier",
+                    "start":141,"end":144,"loc":{"start":{"line":6,"column":34,"index":141},"end":{"line":6,"column":37,"index":144},"identifierName":"Foo"},
+                    "name": "Foo"
+                  }
+                }
+              },
+              "exportKind": "value",
+              "source": null,
+              "specifiers": []
+            }
+          ]
+        },
+        "declare": true
+      },
+      {
+        "type": "TSModuleDeclaration",
+        "start":149,"end":193,"loc":{"start":{"line":9,"column":0,"index":149},"end":{"line":11,"column":1,"index":193}},
+        "kind": "global",
+        "id": {
+          "type": "Identifier",
+          "start":157,"end":163,"loc":{"start":{"line":9,"column":8,"index":157},"end":{"line":9,"column":14,"index":163},"identifierName":"global"},
+          "name": "global"
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start":164,"end":193,"loc":{"start":{"line":9,"column":15,"index":164},"end":{"line":11,"column":1,"index":193}},
+          "body": [
+            {
+              "type": "TSImportEqualsDeclaration",
+              "start":168,"end":191,"loc":{"start":{"line":10,"column":2,"index":168},"end":{"line":10,"column":25,"index":191}},
+              "importKind": "value",
+              "id": {
+                "type": "Identifier",
+                "start":175,"end":178,"loc":{"start":{"line":10,"column":9,"index":175},"end":{"line":10,"column":12,"index":178},"identifierName":"Foo"},
+                "name": "Foo"
+              },
+              "moduleReference": {
+                "type": "TSQualifiedName",
+                "start":181,"end":190,"loc":{"start":{"line":10,"column":15,"index":181},"end":{"line":10,"column":24,"index":190}},
+                "left": {
+                  "type": "Identifier",
+                  "start":181,"end":186,"loc":{"start":{"line":10,"column":15,"index":181},"end":{"line":10,"column":20,"index":186},"identifierName":"Types"},
+                  "name": "Types"
+                },
+                "right": {
+                  "type": "Identifier",
+                  "start":187,"end":190,"loc":{"start":{"line":10,"column":21,"index":187},"end":{"line":10,"column":24,"index":190},"identifierName":"Foo"},
+                  "name": "Foo"
+                }
+              }
+            }
+          ]
+        },
+        "declare": true
+      },
+      {
+        "type": "ExportNamedDeclaration",
+        "start":195,"end":216,"loc":{"start":{"line":13,"column":0,"index":195},"end":{"line":13,"column":21,"index":216}},
+        "exportKind": "value",
+        "specifiers": [
+          {
+            "type": "ExportSpecifier",
+            "start":204,"end":213,"loc":{"start":{"line":13,"column":9,"index":204},"end":{"line":13,"column":18,"index":213}},
+            "local": {
+              "type": "Identifier",
+              "start":204,"end":213,"loc":{"start":{"line":13,"column":9,"index":204},"end":{"line":13,"column":18,"index":213},"identifierName":"PublicFoo"},
+              "name": "PublicFoo"
+            },
+            "exportKind": "value",
+            "exported": {
+              "type": "Identifier",
+              "start":204,"end":213,"loc":{"start":{"line":13,"column":9,"index":204},"end":{"line":13,"column":18,"index":213},"identifierName":"PublicFoo"},
+              "name": "PublicFoo"
+            }
+          }
+        ],
+        "source": null,
+        "attributes": [],
+        "declaration": null
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  }
+}

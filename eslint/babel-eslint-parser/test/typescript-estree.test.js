@@ -1,15 +1,15 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { parseForESLint } from "../lib/index.js";
 import { multiple as getFixtures } from "@babel/helper-fixtures";
 import unpad from "dedent";
-import { commonJS } from "$repo-utils";
 import { ESLint } from "eslint";
 import { pathToFileURL } from "node:url";
 
 const ESLINT_VERSION = parseInt(ESLint.version.split(".")[0], 10);
 
-const { require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
 const PROPS_TO_REMOVE = [
   // typescript-eslint generates start/end in the loc object, while Babel generate both start/end and loc
@@ -53,40 +53,17 @@ function fixTSESLintTokens(ast) {
   }
 }
 
-function babelASTToESLint9ProgramLocation(ast) {
-  if (ESLINT_VERSION >= 10) {
-    // Pending upstream fix for https://github.com/typescript-eslint/typescript-eslint/issues/11026
-    const body = ast.body;
-    if (ast.comments.length) {
-      const lastComment = ast.comments[ast.comments.length - 1];
-
-      if (ast.tokens.length) {
-        const lastToken = ast.tokens[ast.tokens.length - 1];
-
-        if (lastComment.end > lastToken.end) {
-          // If there is a comment after the last token, the program ends at the
-          // last token and not the comment
-          ast.range[1] = lastToken.end;
-          ast.loc.end.line = lastToken.loc.end.line;
-          ast.loc.end.column = lastToken.loc.end.column;
-
-          ast.end = lastToken.end;
-        }
-      }
-    } else {
-      if (!ast.tokens.length) {
-        ast.loc.start.line = 1;
-        ast.loc.end.line = 1;
-      }
-    }
-
-    if (body?.length) {
-      ast.loc.start.line = body[0].loc.start.line;
-      ast.range[0] = body[0].start;
-
-      ast.start = body[0].start;
-    }
-  }
+// On ESLint 9, @babel/eslint-parser narrows the Program to its first and
+// last tokens, while typescript-estree >= 8.75 always spans the whole file.
+function babelASTToESLint10ProgramLocation(ast, code) {
+  if (ESLINT_VERSION >= 10) return;
+  const lines = code.split(/\r\n?|[\n\u2028\u2029]/);
+  ast.range[0] = 0;
+  ast.range[1] = code.length;
+  ast.loc.start.line = 1;
+  ast.loc.start.column = 0;
+  ast.loc.end.line = lines.length;
+  ast.loc.end.column = lines[lines.length - 1].length;
 }
 
 function deeplyRemoveProperties(obj, props) {
@@ -141,19 +118,6 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
    */
   let tsEstree;
 
-  /**
-   * @type {import("@typescript-eslint/typescript-estree").TSESTreeOptions}
-   */
-  const tsEstreeOptions = {
-    filePath: "typescript-estree.test.js-test-input.tsx",
-    jsx: true,
-    tokens: true,
-    loc: true,
-    range: true,
-    comment: true,
-    sourceType: "module",
-  };
-
   // The set of babel parser plugins that are always supported by the typescript-eslint
   const tsEslintSupportedParserPlugins = [
     "decorators-legacy",
@@ -165,7 +129,18 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
 
   function parseAndAssertSame(code, options = {}, withoutTokens) {
     code = unpad(code);
-    const tsEstreeAST = tsEstree.parse(code, tsEstreeOptions);
+    const sourceType = options.sourceType === "script" ? "script" : "module";
+    const plugins = options.plugins ?? tsEslintSupportedParserPlugins;
+    const jsx = plugins.some(p => (Array.isArray(p) ? p[0] : p) === "jsx");
+    const tsEstreeAST = tsEstree.parse(code, {
+      filePath: "typescript-estree.test.js-test-input" + (jsx ? ".tsx" : ".ts"),
+      jsx: jsx,
+      tokens: true,
+      loc: true,
+      range: true,
+      comment: true,
+      sourceType: sourceType,
+    });
     const babelAST = parseForESLint(code, {
       eslintVisitorKeys: true,
       eslintScopeManager: true,
@@ -178,15 +153,12 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
           // These options are not supported by the Babel eslint-parser
           createParenthesizedExpressions: false,
           // These options are not mirrored by the typescript-eslint/parser
-          sourceType:
-            options.sourceType === "unambiguous"
-              ? "module"
-              : options.sourceType,
+          sourceType: sourceType,
         },
       },
     }).ast;
 
-    babelASTToESLint9ProgramLocation(babelAST);
+    babelASTToESLint10ProgramLocation(babelAST, code);
     deeplyRemoveProperties(babelAST, PROPS_TO_REMOVE);
 
     if (withoutTokens) {
@@ -239,9 +211,8 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
 
       ["directive", `"use strict";`],
 
-      // https://github.com/typescript-eslint/typescript-eslint/issues/11026
-      // ["empty program with line comment", "// single comment"],
-      // ["empty program with block comment", "  /* multiline\n * comment\n*/"],
+      ["empty program with line comment", "// single comment"],
+      ["empty program with block comment", "  /* multiline\n * comment\n*/"],
 
       ["logical NOT", `!0`],
       ["bitwise NOT", `~0`],
@@ -387,38 +358,6 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
     const fixtures = getFixtures(parserTestFixtureRoot);
     const FAILURES = new Set(
       [
-        // ts-eslint/tsc does not support arrow generic in tsx mode
-        "typescript/arrow-function/async-await-null/input.ts",
-        "typescript/arrow-function/async-generic-after-await/input.ts",
-        "typescript/arrow-function/async-generic-tokens-true/input.ts",
-        "typescript/arrow-function/generic/input.ts",
-        "typescript/cast/arrow-in-parens/input.ts",
-        "typescript/cast/arrow-in-parens-with-parens-node/input.ts",
-        "typescript/regression/async-arrow-generic-9560/input.ts",
-
-        // different program range handling when the program starts/ends with a comment
-        // https://github.com/typescript-eslint/typescript-eslint/issues/11026
-        "typescript/cast/as/input.ts",
-        "typescript/export/internal-comments/input.ts",
-        "typescript/import/internal-comments/input.ts",
-        "typescript/type-alias/export/input.ts",
-        "typescript/types/type-literal/input.ts",
-
-        // ts-eslint/tsc does not support <const> in tsx mode
-        "typescript/cast/as-const/input.ts",
-        "typescript/cast/type-assertion-parenthesized-arrow/input.ts",
-        "typescript/types/const-type-parameters/input.ts",
-
-        // ts-eslint/tsc does not support <T> cast in tsx mode
-        "typescript/cast/destructure-and-assign/input.ts",
-        "typescript/cast/for-of-lhs/input.ts",
-        "typescript/cast/need-parentheses/input.ts",
-        "typescript/cast/parenthesized-type-assertion-and-assign/input.ts",
-        "typescript/cast/type-assertion/input.ts",
-        "typescript/cast/type-assertion-after-operator/input.ts",
-        "typescript/cast/type-assertion-and-assign/input.ts",
-        "typescript/cast/type-assertion-before-operator/input.ts",
-
         // ts-eslint/tsc does not support this example
         "typescript/regression/nested-extends-in-arrow-type-param/input.ts",
         "typescript/type-arguments-bit-shift-left-like/jsx-opening-element/input.tsx",
@@ -437,6 +376,8 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
             const options = test.options;
             if (
               options.throws ||
+              // typescript-estree does not support a custom start index
+              options.startIndex !== undefined ||
               // Ignore test with unsupported plugins
               (options.plugins || []).some(
                 plugin => !tsEslintSupportedParserPlugins.includes(plugin),

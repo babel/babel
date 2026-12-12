@@ -200,6 +200,8 @@ export type Node =
   | StringLiteral
   | StringLiteralTypeAnnotation
   | StringTypeAnnotation
+  | StructBody
+  | StructDeclaration
   | Super
   | SwitchCase
   | SwitchStatement
@@ -864,6 +866,7 @@ export interface ExportDefaultDeclaration extends BaseNode {
     | FunctionDeclaration
     | ClassDeclaration
     | Expression
+    | StructDeclaration
     | TSDeclareFunction
     | TSInterfaceDeclaration
     | EnumDeclaration;
@@ -876,6 +879,7 @@ export interface ExportNamedDeclaration extends BaseNode {
     | VariableDeclaration
     | FunctionDeclaration
     | ClassDeclaration
+    | StructDeclaration
     | TSDeclareFunction
     | TSEnumDeclaration
     | TSImportEqualsDeclaration
@@ -893,6 +897,7 @@ export interface ExportNamedDeclaration extends BaseNode {
   source?: StringLiteral | null;
   attributes?: ImportAttribute[] | null;
   exportKind?: "type" | "value" | null;
+  phase?: "defer" | null;
 }
 
 export interface ExportSpecifier extends BaseNode {
@@ -939,6 +944,7 @@ export interface ImportDefaultSpecifier extends BaseNode {
 export interface ImportNamespaceSpecifier extends BaseNode {
   type: "ImportNamespaceSpecifier";
   local: Identifier;
+  exportsFilter?: (Identifier | StringLiteral)[] | null;
 }
 
 export interface ImportSpecifier extends BaseNode {
@@ -1055,6 +1061,7 @@ export interface ImportExpression extends BaseNode {
   source: Expression;
   options?: Expression | null;
   phase?: "source" | "defer" | null;
+  sync?: boolean | null;
 }
 
 export interface Import extends BaseNode {
@@ -1069,6 +1076,7 @@ export interface BigIntLiteral extends BaseNode {
 export interface ExportNamespaceSpecifier extends BaseNode {
   type: "ExportNamespaceSpecifier";
   exported: Identifier | StringLiteral;
+  exportsFilter?: (Identifier | StringLiteral)[] | null;
 }
 
 export interface OptionalMemberExpressionComputed extends BaseNode {
@@ -1139,6 +1147,7 @@ export interface ClassPrivateProperty extends BaseNode {
   value?: Expression | null;
   decorators?: Decorator[] | null;
   static: boolean;
+  declare?: boolean | null;
   definite?: boolean | null;
   optional?: boolean | null;
   readonly?: boolean | null;
@@ -1767,6 +1776,25 @@ export interface VoidPattern extends BaseNode {
   type: "VoidPattern";
 }
 
+export interface StructDeclaration extends BaseNode {
+  type: "StructDeclaration";
+  id?: Identifier | null;
+  superClass?: Expression | null;
+  body: StructBody;
+}
+
+export interface StructBody extends BaseNode {
+  type: "StructBody";
+  body: (
+    | ClassMethod
+    | ClassPrivateMethod
+    | ClassProperty
+    | ClassPrivateProperty
+    | StaticBlock
+    | ClassAccessorProperty
+  )[];
+}
+
 export interface TSParameterProperty extends BaseNode {
   type: "TSParameterProperty";
   parameter: Identifier | AssignmentPattern;
@@ -2367,6 +2395,7 @@ export type Scopable =
   | ClassMethod
   | ClassPrivateMethod
   | StaticBlock
+  | StructDeclaration
   | TSModuleBlock;
 export type BlockParent =
   | BlockStatement
@@ -2427,6 +2456,7 @@ export type Statement =
   | OpaqueType
   | TypeAlias
   | EnumDeclaration
+  | StructDeclaration
   | TSDeclareFunction
   | TSInterfaceDeclaration
   | TSTypeAliasDeclaration
@@ -2504,6 +2534,7 @@ export type Declaration =
   | OpaqueType
   | TypeAlias
   | EnumDeclaration
+  | StructDeclaration
   | TSDeclareFunction
   | TSInterfaceDeclaration
   | TSTypeAliasDeclaration
@@ -2997,6 +3028,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -3043,156 +3075,9 @@ export interface ParentMaps {
     | TSFunctionType
     | TSMethodSignature
     | VariableDeclarator;
-  ArrayTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  ArrowFunctionExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  AssignmentExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  ArrayTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  ArrowFunctionExpression: ParentMaps["ArrayExpression"];
+  AssignmentExpression: ParentMaps["ArrayExpression"];
   AssignmentPattern:
     | ArrayPattern
     | ArrowFunctionExpression
@@ -3205,69 +3090,7 @@ export interface ParentMaps {
     | TSDeclareFunction
     | TSDeclareMethod
     | TSParameterProperty;
-  AwaitExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  AwaitExpression: ParentMaps["ArrayExpression"];
   BigIntLiteral:
     | ArrayExpression
     | ArrowFunctionExpression
@@ -3308,6 +3131,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -3332,156 +3156,9 @@ export interface ParentMaps {
     | WhileStatement
     | WithStatement
     | YieldExpression;
-  BigIntLiteralTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  BinaryExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  BindExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  BigIntLiteralTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  BinaryExpression: ParentMaps["ArrayExpression"];
+  BindExpression: ParentMaps["ArrayExpression"];
   BlockStatement:
     | ArrowFunctionExpression
     | BlockStatement
@@ -3547,6 +3224,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -3571,54 +3249,8 @@ export interface ParentMaps {
     | WhileStatement
     | WithStatement
     | YieldExpression;
-  BooleanLiteralTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  BooleanTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  BooleanLiteralTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  BooleanTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   BreakStatement:
     | BlockStatement
     | DoWhileStatement
@@ -3633,71 +3265,9 @@ export interface ParentMaps {
     | TSModuleBlock
     | WhileStatement
     | WithStatement;
-  CallExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  CallExpression: ParentMaps["ArrayExpression"];
   CatchClause: TryStatement;
-  ClassAccessorProperty: ClassBody;
+  ClassAccessorProperty: ClassBody | StructBody;
   ClassBody: ClassDeclaration | ClassExpression;
   ClassDeclaration:
     | BlockStatement
@@ -3715,171 +3285,21 @@ export interface ParentMaps {
     | TSModuleBlock
     | WhileStatement
     | WithStatement;
-  ClassExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  ClassExpression: ParentMaps["ArrayExpression"];
   ClassImplements:
     | ClassDeclaration
     | ClassExpression
     | DeclareClass
     | DeclareExportDeclaration;
-  ClassMethod: ClassBody;
-  ClassPrivateMethod: ClassBody;
-  ClassPrivateProperty: ClassBody;
-  ClassProperty: ClassBody;
+  ClassMethod: ClassBody | StructBody;
+  ClassPrivateMethod: ClassBody | StructBody;
+  ClassPrivateProperty: ClassBody | StructBody;
+  ClassProperty: ClassBody | StructBody;
   CommentBlock: File;
   CommentLine: File;
-  ConditionalExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  ContinueStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DebuggerStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  ConditionalExpression: ParentMaps["ArrayExpression"];
+  ContinueStatement: ParentMaps["BreakStatement"];
+  DebuggerStatement: ParentMaps["BreakStatement"];
   DeclareClass:
     | BlockStatement
     | DeclareExportDeclaration
@@ -3895,141 +3315,15 @@ export interface ParentMaps {
     | TSModuleBlock
     | WhileStatement
     | WithStatement;
-  DeclareExportAllDeclaration:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DeclareExportDeclaration:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DeclareFunction:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DeclareInterface:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DeclareModule:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DeclareModuleExports:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DeclareOpaqueType:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DeclareTypeAlias:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  DeclareVariable:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  DeclareExportAllDeclaration: ParentMaps["DeclareClass"];
+  DeclareExportDeclaration: ParentMaps["DeclareClass"];
+  DeclareFunction: ParentMaps["DeclareClass"];
+  DeclareInterface: ParentMaps["DeclareClass"];
+  DeclareModule: ParentMaps["DeclareClass"];
+  DeclareModuleExports: ParentMaps["DeclareClass"];
+  DeclareOpaqueType: ParentMaps["DeclareClass"];
+  DeclareTypeAlias: ParentMaps["DeclareClass"];
+  DeclareVariable: ParentMaps["DeclareClass"];
   DeclaredPredicate:
     | ArrowFunctionExpression
     | DeclareExportDeclaration
@@ -4055,121 +3349,10 @@ export interface ParentMaps {
     | TSParameterProperty;
   Directive: BlockStatement | Program;
   DirectiveLiteral: Directive;
-  DoExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  DoWhileStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  EmptyStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  EmptyTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  DoExpression: ParentMaps["ArrayExpression"];
+  DoWhileStatement: ParentMaps["BreakStatement"];
+  EmptyStatement: ParentMaps["BreakStatement"];
+  EmptyTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   EnumBooleanBody: DeclareExportDeclaration | EnumDeclaration;
   EnumBooleanMember: DeclareExportDeclaration | EnumBooleanBody;
   EnumDeclaration:
@@ -4191,265 +3374,28 @@ export interface ParentMaps {
     | WithStatement;
   EnumDefaultedMember:
     DeclareExportDeclaration | EnumStringBody | EnumSymbolBody;
-  EnumNumberBody: DeclareExportDeclaration | EnumDeclaration;
+  EnumNumberBody: ParentMaps["EnumBooleanBody"];
   EnumNumberMember: DeclareExportDeclaration | EnumNumberBody;
-  EnumStringBody: DeclareExportDeclaration | EnumDeclaration;
+  EnumStringBody: ParentMaps["EnumBooleanBody"];
   EnumStringMember: DeclareExportDeclaration | EnumStringBody;
-  EnumSymbolBody: DeclareExportDeclaration | EnumDeclaration;
-  ExistsTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  ExportAllDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  ExportDefaultDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  EnumSymbolBody: ParentMaps["EnumBooleanBody"];
+  ExistsTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  ExportAllDeclaration: ParentMaps["BreakStatement"];
+  ExportDefaultDeclaration: ParentMaps["BreakStatement"];
   ExportDefaultSpecifier: ExportNamedDeclaration;
-  ExportNamedDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  ExportNamedDeclaration: ParentMaps["BreakStatement"];
   ExportNamespaceSpecifier: DeclareExportDeclaration | ExportNamedDeclaration;
-  ExportSpecifier: DeclareExportDeclaration | ExportNamedDeclaration;
-  ExpressionStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  ExportSpecifier: ParentMaps["ExportNamespaceSpecifier"];
+  ExpressionStatement: ParentMaps["BreakStatement"];
   File: null;
-  ForInStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  ForOfStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  ForStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  FunctionDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  FunctionExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  FunctionTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  ForInStatement: ParentMaps["BreakStatement"];
+  ForOfStatement: ParentMaps["BreakStatement"];
+  ForStatement: ParentMaps["BreakStatement"];
+  FunctionDeclaration: ParentMaps["ClassDeclaration"];
+  FunctionExpression: ParentMaps["ArrayExpression"];
+  FunctionTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   FunctionTypeParam: DeclareExportDeclaration | FunctionTypeAnnotation;
-  GenericTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  GenericTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   Identifier:
     | ArrayExpression
     | ArrayPattern
@@ -4531,6 +3477,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -4579,20 +3526,7 @@ export interface ParentMaps {
     | WhileStatement
     | WithStatement
     | YieldExpression;
-  IfStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  IfStatement: ParentMaps["BreakStatement"];
   Import: CallExpression;
   ImportAttribute:
     | DeclareExportAllDeclaration
@@ -4600,116 +3534,13 @@ export interface ParentMaps {
     | ExportAllDeclaration
     | ExportNamedDeclaration
     | ImportDeclaration;
-  ImportDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  ImportDeclaration: ParentMaps["BreakStatement"];
   ImportDefaultSpecifier: ImportDeclaration;
-  ImportExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  ImportExpression: ParentMaps["ArrayExpression"];
   ImportNamespaceSpecifier: ImportDeclaration;
   ImportSpecifier: ImportDeclaration;
-  IndexedAccessType:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  InferredPredicate:
-    | ArrowFunctionExpression
-    | DeclareExportDeclaration
-    | DeclareFunction
-    | FunctionDeclaration
-    | FunctionExpression;
+  IndexedAccessType: ParentMaps["AnyTypeAnnotation"];
+  InferredPredicate: ParentMaps["DeclaredPredicate"];
   InterfaceDeclaration:
     | BlockStatement
     | DeclareExportDeclaration
@@ -4734,55 +3565,9 @@ export interface ParentMaps {
     | DeclareInterface
     | InterfaceDeclaration
     | InterfaceTypeAnnotation;
-  InterfaceTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  InterfaceTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   InterpreterDirective: Program;
-  IntersectionTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  IntersectionTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   JSXAttribute: JSXOpeningElement;
   JSXClosingElement: JSXElement;
   JSXClosingFragment: JSXFragment;
@@ -4829,6 +3614,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -4854,72 +3640,7 @@ export interface ParentMaps {
     | YieldExpression;
   JSXEmptyExpression: JSXExpressionContainer;
   JSXExpressionContainer: JSXAttribute | JSXElement | JSXFragment;
-  JSXFragment:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXAttribute
-    | JSXElement
-    | JSXExpressionContainer
-    | JSXFragment
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  JSXFragment: ParentMaps["JSXElement"];
   JSXIdentifier:
     | JSXAttribute
     | JSXClosingElement
@@ -4934,83 +3655,8 @@ export interface ParentMaps {
   JSXSpreadAttribute: JSXOpeningElement;
   JSXSpreadChild: JSXElement | JSXFragment;
   JSXText: JSXElement | JSXFragment;
-  LabeledStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  LogicalExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  LabeledStatement: ParentMaps["BreakStatement"];
+  LogicalExpression: ParentMaps["ArrayExpression"];
   MemberExpression:
     | ArrayExpression
     | ArrayPattern
@@ -5053,6 +3699,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -5077,379 +3724,16 @@ export interface ParentMaps {
     | WhileStatement
     | WithStatement
     | YieldExpression;
-  MetaProperty:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  MixedTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  ModuleExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  NewExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  NullLiteral:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  NullLiteralTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  NullableTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  MetaProperty: ParentMaps["ArrayExpression"];
+  MixedTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  ModuleExpression: ParentMaps["ArrayExpression"];
+  NewExpression: ParentMaps["ArrayExpression"];
+  NullLiteral: ParentMaps["ArrayExpression"];
+  NullLiteralTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  NullableTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   NumberLiteral: null;
-  NumberLiteralTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  NumberTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  NumberLiteralTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  NumberTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   NumericLiteral:
     | ArrayExpression
     | ArrowFunctionExpression
@@ -5492,6 +3776,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -5556,6 +3841,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -5581,29 +3867,7 @@ export interface ParentMaps {
     | WithStatement
     | YieldExpression;
   ObjectMethod: ObjectExpression;
-  ObjectPattern:
-    | ArrayPattern
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | CatchClause
-    | ClassMethod
-    | ClassPrivateMethod
-    | ForInStatement
-    | ForOfStatement
-    | FunctionDeclaration
-    | FunctionExpression
-    | ObjectMethod
-    | ObjectProperty
-    | RestElement
-    | TSCallSignatureDeclaration
-    | TSConstructSignatureDeclaration
-    | TSConstructorType
-    | TSDeclareFunction
-    | TSDeclareMethod
-    | TSFunctionType
-    | TSMethodSignature
-    | VariableDeclarator;
+  ObjectPattern: ParentMaps["ArrayPattern"];
   ObjectProperty: ObjectExpression | ObjectPattern;
   ObjectTypeAnnotation:
     | ArrayTypeAnnotation
@@ -5634,239 +3898,15 @@ export interface ParentMaps {
     | TypeofTypeAnnotation
     | UnionTypeAnnotation;
   ObjectTypeCallProperty: DeclareExportDeclaration | ObjectTypeAnnotation;
-  ObjectTypeIndexer: DeclareExportDeclaration | ObjectTypeAnnotation;
-  ObjectTypeInternalSlot: DeclareExportDeclaration | ObjectTypeAnnotation;
-  ObjectTypeProperty: DeclareExportDeclaration | ObjectTypeAnnotation;
-  ObjectTypeSpreadProperty: DeclareExportDeclaration | ObjectTypeAnnotation;
-  OpaqueType:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  OptionalCallExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  OptionalIndexedAccessType:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  OptionalMemberExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  ParenthesizedExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  ObjectTypeIndexer: ParentMaps["ObjectTypeCallProperty"];
+  ObjectTypeInternalSlot: ParentMaps["ObjectTypeCallProperty"];
+  ObjectTypeProperty: ParentMaps["ObjectTypeCallProperty"];
+  ObjectTypeSpreadProperty: ParentMaps["ObjectTypeCallProperty"];
+  OpaqueType: ParentMaps["InterfaceDeclaration"];
+  OptionalCallExpression: ParentMaps["ArrayExpression"];
+  OptionalIndexedAccessType: ParentMaps["AnyTypeAnnotation"];
+  OptionalMemberExpression: ParentMaps["ArrayExpression"];
+  ParenthesizedExpression: ParentMaps["ArrayExpression"];
   Placeholder: Node;
   PrivateName:
     | BinaryExpression
@@ -5885,69 +3925,7 @@ export interface ParentMaps {
     | GenericTypeAnnotation
     | InterfaceExtends
     | QualifiedTypeIdentifier;
-  RegExpLiteral:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  RegExpLiteral: ParentMaps["ArrayExpression"];
   RegexLiteral: null;
   RestElement:
     | ArrayPattern
@@ -5967,83 +3945,8 @@ export interface ParentMaps {
     | TSFunctionType
     | TSMethodSignature;
   RestProperty: null;
-  ReturnStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  SequenceExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  ReturnStatement: ParentMaps["BreakStatement"];
+  SequenceExpression: ParentMaps["ArrayExpression"];
   SpreadElement:
     | ArrayExpression
     | CallExpression
@@ -6051,7 +3954,7 @@ export interface ParentMaps {
     | ObjectExpression
     | OptionalCallExpression;
   SpreadProperty: null;
-  StaticBlock: ClassBody;
+  StaticBlock: ClassBody | StructBody;
   StringLiteral:
     | ArrayExpression
     | ArrowFunctionExpression
@@ -6088,6 +3991,7 @@ export interface ParentMaps {
     | ImportAttribute
     | ImportDeclaration
     | ImportExpression
+    | ImportNamespaceSpecifier
     | ImportSpecifier
     | JSXAttribute
     | JSXExpressionContainer
@@ -6105,6 +4009,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -6132,94 +4037,14 @@ export interface ParentMaps {
     | WhileStatement
     | WithStatement
     | YieldExpression;
-  StringLiteralTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  StringTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  StringLiteralTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  StringTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  StructBody: StructDeclaration;
+  StructDeclaration: ParentMaps["ClassDeclaration"];
   Super: CallExpression | MemberExpression;
   SwitchCase: SwitchStatement;
-  SwitchStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  SymbolTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
+  SwitchStatement: ParentMaps["BreakStatement"];
+  SymbolTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
   TSAnyKeyword:
     | TSArrayType
     | TSAsExpression
@@ -6242,28 +4067,7 @@ export interface ParentMaps {
     | TSTypeParameterInstantiation
     | TSUnionType
     | TemplateLiteral;
-  TSArrayType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSArrayType: ParentMaps["TSAnyKeyword"];
   TSAsExpression:
     | ArrayExpression
     | ArrayPattern
@@ -6306,6 +4110,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -6329,50 +4134,8 @@ export interface ParentMaps {
     | WhileStatement
     | WithStatement
     | YieldExpression;
-  TSBigIntKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSBooleanKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSBigIntKeyword: ParentMaps["TSAnyKeyword"];
+  TSBooleanKeyword: ParentMaps["TSAnyKeyword"];
   TSCallSignatureDeclaration: TSInterfaceBody | TSTypeLiteral;
   TSClassImplements:
     | ClassDeclaration
@@ -6398,67 +4161,10 @@ export interface ParentMaps {
     | TSTypeParameterInstantiation
     | TSUnionType
     | TemplateLiteral;
-  TSConditionalType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSConditionalType: ParentMaps["TSAnyKeyword"];
   TSConstructSignatureDeclaration: TSInterfaceBody | TSTypeLiteral;
-  TSConstructorType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSDeclareFunction:
-    | BlockStatement
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  TSConstructorType: ParentMaps["TSAnyKeyword"];
+  TSDeclareFunction: ParentMaps["ClassDeclaration"];
   TSDeclareMethod: ClassBody;
   TSEnumBody: TSEnumDeclaration;
   TSEnumDeclaration:
@@ -6477,58 +4183,10 @@ export interface ParentMaps {
     | WhileStatement
     | WithStatement;
   TSEnumMember: TSEnumBody;
-  TSExportAssignment:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  TSExportAssignment: ParentMaps["BreakStatement"];
   TSExternalModuleReference: TSImportEqualsDeclaration;
-  TSFunctionType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSImportEqualsDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  TSFunctionType: ParentMaps["TSAnyKeyword"];
+  TSImportEqualsDeclaration: ParentMaps["TSEnumDeclaration"];
   TSImportType:
     | TSArrayType
     | TSAsExpression
@@ -6553,130 +4211,11 @@ export interface ParentMaps {
     | TSUnionType
     | TemplateLiteral;
   TSIndexSignature: ClassBody | TSInterfaceBody | TSTypeLiteral;
-  TSIndexedAccessType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSInferType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSInstantiationExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  TSIndexedAccessType: ParentMaps["TSAnyKeyword"];
+  TSInferType: ParentMaps["TSAnyKeyword"];
+  TSInstantiationExpression: ParentMaps["ArrayExpression"];
   TSInterfaceBody: TSInterfaceDeclaration;
-  TSInterfaceDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  TSInterfaceDeclaration: ParentMaps["ClassDeclaration"];
   TSInterfaceHeritage:
     | TSArrayType
     | TSAsExpression
@@ -6700,345 +4239,23 @@ export interface ParentMaps {
     | TSTypeParameterInstantiation
     | TSUnionType
     | TemplateLiteral;
-  TSIntersectionType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSIntrinsicKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSLiteralType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSMappedType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSIntersectionType: ParentMaps["TSAnyKeyword"];
+  TSIntrinsicKeyword: ParentMaps["TSAnyKeyword"];
+  TSLiteralType: ParentMaps["TSAnyKeyword"];
+  TSMappedType: ParentMaps["TSAnyKeyword"];
   TSMethodSignature: TSInterfaceBody | TSTypeLiteral;
   TSModuleBlock: TSModuleDeclaration;
-  TSModuleDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  TSNamedTupleMember:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSNamespaceExportDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  TSNeverKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSNonNullExpression:
-    | ArrayExpression
-    | ArrayPattern
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | RestElement
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  TSNullKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSNumberKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSObjectKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSOptionalType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSModuleDeclaration: ParentMaps["TSEnumDeclaration"];
+  TSNamedTupleMember: ParentMaps["TSAnyKeyword"];
+  TSNamespaceExportDeclaration: ParentMaps["BreakStatement"];
+  TSNeverKeyword: ParentMaps["TSAnyKeyword"];
+  TSNonNullExpression: ParentMaps["TSAsExpression"];
+  TSNullKeyword: ParentMaps["TSAnyKeyword"];
+  TSNumberKeyword: ParentMaps["TSAnyKeyword"];
+  TSObjectKeyword: ParentMaps["TSAnyKeyword"];
+  TSOptionalType: ParentMaps["TSAnyKeyword"];
   TSParameterProperty: ClassMethod | ClassPrivateMethod | TSDeclareMethod;
-  TSParenthesizedType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSParenthesizedType: ParentMaps["TSAnyKeyword"];
   TSPropertySignature: TSInterfaceBody | TSTypeLiteral;
   TSQualifiedName:
     | TSImportEqualsDeclaration
@@ -7047,159 +4264,11 @@ export interface ParentMaps {
     | TSQualifiedName
     | TSTypeQuery
     | TSTypeReference;
-  TSRestType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSSatisfiesExpression:
-    | ArrayExpression
-    | ArrayPattern
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | RestElement
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  TSStringKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSSymbolKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSTemplateLiteralType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSRestType: ParentMaps["TSAnyKeyword"];
+  TSSatisfiesExpression: ParentMaps["TSAsExpression"];
+  TSStringKeyword: ParentMaps["TSAnyKeyword"];
+  TSSymbolKeyword: ParentMaps["TSAnyKeyword"];
+  TSTemplateLiteralType: ParentMaps["TSAnyKeyword"];
   TSThisType:
     | TSArrayType
     | TSAsExpression
@@ -7223,43 +4292,8 @@ export interface ParentMaps {
     | TSTypePredicate
     | TSUnionType
     | TemplateLiteral;
-  TSTupleType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSTypeAliasDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  TSTupleType: ParentMaps["TSAnyKeyword"];
+  TSTypeAliasDeclaration: ParentMaps["TSEnumDeclaration"];
   TSTypeAnnotation:
     | ArrayPattern
     | ArrowFunctionExpression
@@ -7286,115 +4320,9 @@ export interface ParentMaps {
     | TSMethodSignature
     | TSPropertySignature
     | TSTypePredicate;
-  TSTypeAssertion:
-    | ArrayExpression
-    | ArrayPattern
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | RestElement
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  TSTypeLiteral:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSTypeOperator:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
+  TSTypeAssertion: ParentMaps["TSAsExpression"];
+  TSTypeLiteral: ParentMaps["TSAnyKeyword"];
+  TSTypeOperator: ParentMaps["TSAnyKeyword"];
   TSTypeParameter: TSInferType | TSTypeParameterDeclaration;
   TSTypeParameterDeclaration:
     | ArrowFunctionExpression
@@ -7428,288 +4356,16 @@ export interface ParentMaps {
     | TSTypeQuery
     | TSTypeReference
     | TaggedTemplateExpression;
-  TSTypePredicate:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSTypeQuery:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSTypeReference:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSUndefinedKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSUnionType:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSUnknownKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TSVoidKeyword:
-    | TSArrayType
-    | TSAsExpression
-    | TSConditionalType
-    | TSIndexedAccessType
-    | TSIntersectionType
-    | TSMappedType
-    | TSNamedTupleMember
-    | TSOptionalType
-    | TSParenthesizedType
-    | TSRestType
-    | TSSatisfiesExpression
-    | TSTemplateLiteralType
-    | TSTupleType
-    | TSTypeAliasDeclaration
-    | TSTypeAnnotation
-    | TSTypeAssertion
-    | TSTypeOperator
-    | TSTypeParameter
-    | TSTypeParameterInstantiation
-    | TSUnionType
-    | TemplateLiteral;
-  TaggedTemplateExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  TSTypePredicate: ParentMaps["TSAnyKeyword"];
+  TSTypeQuery: ParentMaps["TSAnyKeyword"];
+  TSTypeReference: ParentMaps["TSAnyKeyword"];
+  TSUndefinedKeyword: ParentMaps["TSAnyKeyword"];
+  TSUnionType: ParentMaps["TSAnyKeyword"];
+  TSUnknownKeyword: ParentMaps["TSAnyKeyword"];
+  TSVoidKeyword: ParentMaps["TSAnyKeyword"];
+  TaggedTemplateExpression: ParentMaps["ArrayExpression"];
   TemplateElement: TSTemplateLiteralType | TemplateLiteral;
-  TemplateLiteral:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSLiteralType
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  TemplateLiteral: ParentMaps["BigIntLiteral"];
   ThisExpression:
     | ArrayExpression
     | ArrowFunctionExpression
@@ -7750,6 +4406,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -7779,161 +4436,12 @@ export interface ParentMaps {
     | WhileStatement
     | WithStatement
     | YieldExpression;
-  ThisTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  ThrowStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  TopicReference:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  TryStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  TupleTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  TypeAlias:
-    | BlockStatement
-    | DeclareExportDeclaration
-    | DoWhileStatement
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  ThisTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  ThrowStatement: ParentMaps["BreakStatement"];
+  TopicReference: ParentMaps["ArrayExpression"];
+  TryStatement: ParentMaps["BreakStatement"];
+  TupleTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  TypeAlias: ParentMaps["InterfaceDeclaration"];
   TypeAnnotation:
     | ArrayPattern
     | ArrowFunctionExpression
@@ -7995,6 +4503,7 @@ export interface ParentMaps {
     | ReturnStatement
     | SequenceExpression
     | SpreadElement
+    | StructDeclaration
     | SwitchCase
     | SwitchStatement
     | TSAsExpression
@@ -8049,197 +4558,12 @@ export interface ParentMaps {
     | NewExpression
     | OptionalCallExpression
     | TaggedTemplateExpression;
-  TypeofTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  UnaryExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSLiteralType
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
-  UnionTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  UpdateExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  TypeofTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  UnaryExpression: ParentMaps["BigIntLiteral"];
+  UnionTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  UpdateExpression: ParentMaps["ArrayExpression"];
   V8IntrinsicIdentifier: CallExpression | NewExpression;
-  VariableDeclaration:
-    | BlockStatement
-    | DoWhileStatement
-    | ExportNamedDeclaration
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
+  VariableDeclaration: ParentMaps["TSEnumDeclaration"];
   VariableDeclarator: VariableDeclaration;
   Variance:
     | ClassAccessorProperty
@@ -8261,119 +4585,8 @@ export interface ParentMaps {
     | TSDeclareFunction
     | TSDeclareMethod
     | VariableDeclarator;
-  VoidTypeAnnotation:
-    | ArrayTypeAnnotation
-    | DeclareExportDeclaration
-    | DeclareOpaqueType
-    | DeclareTypeAlias
-    | FunctionTypeAnnotation
-    | FunctionTypeParam
-    | IndexedAccessType
-    | IntersectionTypeAnnotation
-    | NullableTypeAnnotation
-    | ObjectTypeCallProperty
-    | ObjectTypeIndexer
-    | ObjectTypeInternalSlot
-    | ObjectTypeProperty
-    | ObjectTypeSpreadProperty
-    | OpaqueType
-    | OptionalIndexedAccessType
-    | TupleTypeAnnotation
-    | TypeAlias
-    | TypeAnnotation
-    | TypeParameter
-    | TypeParameterInstantiation
-    | TypeofTypeAnnotation
-    | UnionTypeAnnotation;
-  WhileStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  WithStatement:
-    | BlockStatement
-    | DoWhileStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | LabeledStatement
-    | Program
-    | StaticBlock
-    | SwitchCase
-    | TSModuleBlock
-    | WhileStatement
-    | WithStatement;
-  YieldExpression:
-    | ArrayExpression
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  VoidTypeAnnotation: ParentMaps["AnyTypeAnnotation"];
+  WhileStatement: ParentMaps["BreakStatement"];
+  WithStatement: ParentMaps["BreakStatement"];
+  YieldExpression: ParentMaps["ArrayExpression"];
 }

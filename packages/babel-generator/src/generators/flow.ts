@@ -1,5 +1,9 @@
 import type Printer from "../printer.ts";
-import { isDeclareExportDeclaration, isStatement } from "@babel/types";
+import {
+  isDeclareExportDeclaration,
+  isExportNamespaceSpecifier,
+  isStatement,
+} from "@babel/types";
 import type * as t from "@babel/types";
 import { ExportAllDeclaration } from "./modules.ts";
 import { TokenContext } from "../node/index.ts";
@@ -109,6 +113,7 @@ export function DeclareModuleExports(
   this.token(".");
   this.word("exports");
   this.print(node.typeAnnotation);
+  this.semicolon();
 }
 
 export function DeclareTypeAlias(this: Printer, node: t.DeclareTypeAlias) {
@@ -274,13 +279,20 @@ function FlowExportDeclaration(
     this.print(declar);
     if (!isStatement(declar)) this.semicolon();
   } else {
-    this.token("{");
-    if (node.specifiers!.length) {
-      this.space();
-      this.printList(node.specifiers);
-      this.space();
+    const specifiers = node.specifiers!;
+    if (specifiers.length === 1 && isExportNamespaceSpecifier(specifiers[0])) {
+      // declare export * as ns from "a";
+      // declare export { x } as ns from "a";
+      this.print(specifiers[0]);
+    } else {
+      this.token("{");
+      if (specifiers.length) {
+        this.space();
+        this.printList(specifiers);
+        this.space();
+      }
+      this.token("}");
     }
-    this.token("}");
 
     if (node.source) {
       this.space();
@@ -409,14 +421,9 @@ export function _variance(
     | t.ClassPrivateProperty
     | t.ClassAccessorProperty,
 ) {
-  const kind = node.variance?.kind;
-  if (kind != null) {
-    if (kind === "plus") {
-      this.token("+");
-    } else if (kind === "minus") {
-      this.token("-");
-    }
-  }
+  // Print the Variance node, so that `experimental_preserveFormat` can find
+  // its `+`/`-` token
+  this.print(node.variance);
 }
 
 export function InterfaceDeclaration(
@@ -757,11 +764,19 @@ export function UnionTypeAnnotation(
   this.printJoin(node.types, undefined, undefined, orSeparator);
 }
 
-export function TypeCastExpression(this: Printer, node: t.TypeCastExpression) {
-  this.token("(");
+export function TypeCastExpression(
+  this: Printer,
+  node: t.TypeCastExpression,
+  parent: t.Node,
+) {
+  // With `createParenthesizedExpressions`, `(a: T)` is parsed as a
+  // ParenthesizedExpression wrapping the TypeCastExpression, and both share
+  // the same parentheses.
+  const ownParens = parent?.type !== "ParenthesizedExpression";
+  if (ownParens) this.token("(");
   this.print(node.expression);
   this.print(node.typeAnnotation);
-  this.token(")");
+  if (ownParens) this.token(")");
 }
 
 export function Variance(this: Printer, node: t.Variance) {

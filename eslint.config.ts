@@ -28,9 +28,8 @@ const sourceFiles = (exts: string) => [
 export default defineConfig([
   {
     ignores: [
-      "/lib",
-      "/build",
-      "/.git",
+      "lib",
+      "build",
       "package.json",
       "packages/babel-runtime",
       "packages/babel-runtime-corejs2",
@@ -56,7 +55,6 @@ export default defineConfig([
       "scripts/integration-tests/fixtures",
       "test/runtime-integration/*/output.js",
       "test/runtime-integration/*/output-absolute.js",
-      "Makefile.js",
       "packages/babel-types/src/constants/generated/index.ts",
       "test/esm/index.ts",
       ...(process.env.IS_PUBLISH ? testFiles : []),
@@ -90,7 +88,6 @@ export default defineConfig([
       "dot-notation": "error",
       eqeqeq: ["error", "smart"],
       "linebreak-style": ["error", "unix"],
-      "no-case-declarations": "error",
       "no-confusing-arrow": "error",
       "no-empty": ["error", { allowEmptyCatch: true }],
       "no-useless-computed-key": "error",
@@ -139,12 +136,20 @@ export default defineConfig([
       parser: typescriptEslint.parser,
       parserOptions: {
         allowAutomaticSingleRunInference: true,
-        projectService: {
-          allowDefaultProject: [
-            "scripts/repo-utils/index.d.cts",
-            "eslint/*/types.d.*",
-          ],
-        },
+        // `make lint` shares one TS program between all the files. It needs
+        // much less memory than one program per package, but it's slower when
+        // linting a few files and it does not work with `--fix`, so editors,
+        // lint-staged and `make fix` use the project service.
+        ...(process.env.BABEL_ESLINT_FLAT_TSCONFIG
+          ? { project: "./tsconfig.lint.json" }
+          : {
+              projectService: {
+                allowDefaultProject: [
+                  "scripts/repo-utils/index.d.cts",
+                  "eslint/*/types.d.*",
+                ],
+              },
+            }),
       },
     },
     plugins: {
@@ -206,13 +211,11 @@ export default defineConfig([
         "error",
         { requireNullish: true },
       ],
-      "@typescript-eslint/require-await": "error",
 
       // Todo: Investigate, for each of these, whether we want them
       "@typescript-eslint/consistent-type-definitions": "off",
       "@typescript-eslint/no-duplicate-type-constituents": "off",
       "@typescript-eslint/no-empty-function": "off",
-      "@typescript-eslint/no-empty-interface": "off",
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-this-alias": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
@@ -268,7 +271,11 @@ export default defineConfig([
     },
   },
   {
-    files: ["packages/*/test/*.tst.ts"],
+    files: [
+      "codemods/*/test/*.tst.ts",
+      "eslint/*/test/*.tst.ts",
+      "packages/*/test/*.tst.ts",
+    ],
     rules: {
       "@babel/development-internal/no-extraneous-dependencies": [
         "error",
@@ -312,8 +319,6 @@ export default defineConfig([
           ].flatMap(testFnName => [testFnName, testFnName + ".each"]),
         },
       ],
-      "jest/no-test-callback": "off",
-      "jest/valid-describe": "off",
       "import/extensions": ["error", "always"],
       "no-restricted-imports": ["error", { patterns: ["**/src/**"] }],
     },
@@ -363,7 +368,6 @@ export default defineConfig([
     files: ["packages/babel-helpers/src/helpers/**.{js,ts}"],
     rules: {
       "no-var": "off",
-      "comma-dangle": "off",
       "no-func-assign": "off",
       "prefer-spread": "off",
       "import/no-unresolved": "off",
@@ -376,12 +380,6 @@ export default defineConfig([
     files: ["packages/babel-parser/typings/babel-parser.d.ts"],
     linterOptions: {
       reportUnusedDisableDirectives: "off",
-    },
-  },
-  {
-    files: ["Makefile.source.mjs"],
-    rules: {
-      "dot-notation": "off",
     },
   },
   {

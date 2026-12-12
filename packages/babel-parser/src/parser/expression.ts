@@ -52,9 +52,10 @@ import { ScopeFlag, BindingFlag } from "../util/scopeflags.ts";
 import { ExpressionErrors } from "./util.ts";
 import { ParamKind, functionFlags } from "../util/production-parameter.ts";
 import {
+  initializerScope,
   newArrowHeadScope,
   newAsyncArrowScope,
-  newExpressionScope,
+  sharedExpressionScope,
 } from "../util/expression-scope.ts";
 import { Errors } from "../parse-error.ts";
 import {
@@ -70,11 +71,7 @@ import { createExportedTokens } from "./statement.ts";
 
 export default abstract class ExpressionParser extends LValParser {
   // Forward-declaration: defined in statement.js
-  abstract parseBlock(
-    allowDirectives?: boolean,
-    createNewLexicalScope?: boolean,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-  ): N.BlockStatement;
+  abstract parseBlock(createNewLexicalScope?: boolean): N.BlockStatement;
   abstract parseClass(
     node: N.Class,
     isStatement: boolean,
@@ -93,8 +90,7 @@ export default abstract class ExpressionParser extends LValParser {
     directives: N.Directive[] | null | undefined,
     topLevel: boolean,
     end: TokenType,
-    afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-  ): void;
+  ): boolean;
   abstract parseProgram(
     program: N.Program,
     end: TokenType,
@@ -198,12 +194,14 @@ export default abstract class ExpressionParser extends LValParser {
     disallowIn?: boolean,
     refExpressionErrors?: ExpressionErrors,
   ): N.Expression {
-    if (disallowIn) {
-      return this.disallowInAnd(() =>
-        this.parseExpressionBase(refExpressionErrors),
-      );
+    if (disallowIn ? this.enterDisallowIn() : this.enterAllowIn()) {
+      try {
+        return this.parseExpressionBase(refExpressionErrors);
+      } finally {
+        this.prodParam.exit();
+      }
     }
-    return this.allowInAnd(() => this.parseExpressionBase(refExpressionErrors));
+    return this.parseExpressionBase(refExpressionErrors);
   }
 
   // https://tc39.es/ecma262/#prod-Expression
@@ -230,7 +228,14 @@ export default abstract class ExpressionParser extends LValParser {
     this: Parser,
     refExpressionErrors?: ExpressionErrors | null,
   ) {
-    return this.disallowInAnd(() => this.parseMaybeAssign(refExpressionErrors));
+    if (this.enterDisallowIn()) {
+      try {
+        return this.parseMaybeAssign(refExpressionErrors);
+      } finally {
+        this.prodParam.exit();
+      }
+    }
+    return this.parseMaybeAssign(refExpressionErrors);
   }
 
   // Set [+In] parameter for assignment expression
@@ -248,9 +253,14 @@ export default abstract class ExpressionParser extends LValParser {
     refExpressionErrors?: ExpressionErrors | null,
     isParenItem?: boolean,
   ) {
-    return this.allowInAnd(() =>
-      this.parseMaybeAssign(refExpressionErrors, isParenItem),
-    );
+    if (this.enterAllowIn()) {
+      try {
+        return this.parseMaybeAssign(refExpressionErrors, isParenItem);
+      } finally {
+        this.prodParam.exit();
+      }
+    }
+    return this.parseMaybeAssign(refExpressionErrors, isParenItem);
   }
 
   // This method is only used by
@@ -291,11 +301,18 @@ export default abstract class ExpressionParser extends LValParser {
     }
 
     let ownExpressionErrors;
+    let inInitializerScope = false;
     if (refExpressionErrors) {
       ownExpressionErrors = false;
     } else {
       refExpressionErrors = new ExpressionErrors();
       ownExpressionErrors = true;
+      // Without refExpressionErrors, this expression is not part of a cover
+      // grammar and can never be a binding target.
+      if (this.expressionScope.canBeInParameters()) {
+        this.expressionScope.enter(initializerScope);
+        inInitializerScope = true;
+      }
     }
 
     this.state.canStartArrow = true;
@@ -304,7 +321,16 @@ export default abstract class ExpressionParser extends LValParser {
     if (isParenItem) {
       left = this.parseParenItem(left, startLoc);
     }
-    if (tokenIsAssignment(this.state.type)) {
+    if (
+      tokenIsAssignment(this.state.type) &&
+      // `/=` can't continue an expression ending with an arrow function body
+      // or an argument-less `yield`: it starts a regular expression literal,
+      // which is re-tokenized by the next statement after ASI.
+      !(
+        this.match(tt.slashAssign) &&
+        this.state.lastTokEndLoc!.index === this.state.regExpAllowedAt
+      )
+    ) {
       const node = this.startNodeAt<N.AssignmentExpression>(startLoc);
       const operator = this.state.value as N.AssignmentExpression["operator"];
       node.operator = operator;
@@ -345,6 +371,7 @@ export default abstract class ExpressionParser extends LValParser {
 
       this.next();
       node.right = this.parseMaybeAssign();
+      if (inInitializerScope) this.expressionScope.exit();
       this.checkLVal(
         left,
         this.finishNode(node, "AssignmentExpression"),
@@ -357,6 +384,7 @@ export default abstract class ExpressionParser extends LValParser {
       return node as N.AssignmentExpression;
     } else if (ownExpressionErrors) {
       this.checkExpressionErrors(refExpressionErrors, true);
+      if (inInitializerScope) this.expressionScope.exit();
     }
 
     if (isYield) {
@@ -430,7 +458,6 @@ export default abstract class ExpressionParser extends LValParser {
     if (this.shouldExitDescending(expr)) {
       return expr;
     }
-    this.state.canStartArrow = false;
 
     return this.parseExprOp(expr, startLoc, -1);
   }
@@ -465,20 +492,17 @@ export default abstract class ExpressionParser extends LValParser {
     leftStartLoc: Position,
     minPrec: number,
   ): N.Expression {
-    const op = this.state.type;
-    const isOperator = this.isBinaryOperator(op);
-
     if (this.isPrivateName(left)) {
       // https://tc39.es/ecma262/#prod-RelationalExpression
       // RelationalExpression [In, Yield, Await]
       //   [+In] PrivateIdentifier in ShiftExpression[?Yield, ?Await]
 
       const value = this.getPrivateNameSV(left);
-
+      const op = this.state.type;
       if (
         minPrec >= tokenOperatorPrecedence(tt._in) ||
         op !== tt._in ||
-        !isOperator
+        !this.isBinaryOperator(op)
       ) {
         this.raise(Errors.PrivateInExpectedIn, leftStartLoc, {
           identifierName: value,
@@ -488,7 +512,17 @@ export default abstract class ExpressionParser extends LValParser {
       this.classScope.usePrivateName(value, leftStartLoc);
     }
 
-    if (isOperator) {
+    for (;;) {
+      const suffixed = this.parseExprOpSuffix(left, leftStartLoc, minPrec);
+      if (suffixed) {
+        left = suffixed;
+        continue;
+      }
+
+      const op = this.state.type;
+      // PrivateName has been handled above.
+      if (!this.isBinaryOperator(op)) return left as N.Expression;
+
       let prec = tokenOperatorPrecedence(op);
       if (prec > minPrec) {
         if (op === tt.pipeline) {
@@ -522,7 +556,7 @@ export default abstract class ExpressionParser extends LValParser {
         this.next();
 
         node.right = this.parseExprOpRightExpr(op, prec);
-        const finishedNode = this.finishNode(
+        left = this.finishNode(
           node,
           logical || coalesce ? "LogicalExpression" : "BinaryExpression",
         );
@@ -541,12 +575,21 @@ export default abstract class ExpressionParser extends LValParser {
             this.state.startLoc,
           );
         }
-
-        return this.parseExprOp(finishedNode, leftStartLoc, minPrec);
+      } else {
+        return left as N.Expression;
       }
     }
-    // PrivateName is followed by `in` and handled by the previous if statement
-    return left as N.Expression;
+  }
+
+  // Plugin hook for `parseExprOp`. Parse a non-operator continuation of
+  // `left`, such as `as` in TypeScript, or return `null` if there is none.
+  parseExprOpSuffix(
+    this: Parser,
+    _left: N.Expression | N.PrivateName,
+    _leftStartLoc: Position,
+    _minPrec: number,
+  ): N.Expression | null {
+    return null;
   }
 
   // Helper function for `parseExprOp`. Parse the right-hand side of binary-
@@ -584,6 +627,7 @@ export default abstract class ExpressionParser extends LValParser {
     prec: number,
   ): N.Expression {
     const startLoc = this.state.startLoc;
+    this.state.canStartArrow = false;
 
     return this.parseExprOp(
       this.parseMaybeUnaryOrPrivate(),
@@ -638,9 +682,9 @@ export default abstract class ExpressionParser extends LValParser {
       if (!sawUnary) this.checkExponentialAfterUnary(expr);
       return expr;
     }
-    const update = this.match(tt.incDec);
-    const node = this.startNode<N.UnaryExpression | N.UpdateExpression>();
     if (tokenIsPrefix(this.state.type)) {
+      const update = this.match(tt.incDec);
+      const node = this.startNode<N.UnaryExpression | N.UpdateExpression>();
       node.operator = this.state.value;
       node.prefix = true;
       this.state.canStartArrow = false;
@@ -671,13 +715,16 @@ export default abstract class ExpressionParser extends LValParser {
         }
         return this.finishNode(node, "UnaryExpression");
       }
+
+      const result = this.finishNode(
+        node as Undone<N.UpdateExpression>,
+        "UpdateExpression",
+      );
+      this.checkLVal(result.argument, result);
+      return result;
     }
 
-    const expr = this.parseUpdate(
-      node as Undone<N.UpdateExpression>,
-      update,
-      refExpressionErrors,
-    );
+    const expr = this.parseUpdate(refExpressionErrors);
 
     if (isAwait) {
       const { type } = this.state;
@@ -696,16 +743,8 @@ export default abstract class ExpressionParser extends LValParser {
   // https://tc39.es/ecma262/#prod-UpdateExpression
   parseUpdate(
     this: Parser,
-    node: Undone<N.UpdateExpression>,
-    update: boolean,
     refExpressionErrors?: ExpressionErrors | null,
   ): N.Expression {
-    if (update) {
-      const result = this.finishNode(node, "UpdateExpression");
-      this.checkLVal(result.argument, result);
-      return result;
-    }
-
     const startLoc = this.state.startLoc;
     let expr = this.parseExprSubscripts(refExpressionErrors);
     if (this.checkExpressionErrors(refExpressionErrors, false)) return expr;
@@ -727,7 +766,6 @@ export default abstract class ExpressionParser extends LValParser {
     refExpressionErrors?: ExpressionErrors | null,
   ): N.Expression {
     const startLoc = this.state.startLoc;
-    this.setLoc(startLoc);
 
     if (
       refExpressionErrors != null &&
@@ -790,6 +828,26 @@ export default abstract class ExpressionParser extends LValParser {
     startLoc: Position,
     noCalls?: boolean | null,
   ) {
+    // Keep this list in sync with the tokens that can start a subscript in
+    // `parseSubscript` and its TypeScript and Flow overrides.
+    switch (this.state.type) {
+      case tt.parenL:
+      case tt.doubleColon:
+        if (noCalls) return base;
+        break;
+      case tt.dot:
+      case tt.questionDot:
+      case tt.bracketL:
+      case tt.templateTail:
+      case tt.templateNonTail:
+      case tt.bang: // TypeScript non-null assertions and TypeScript/Flow type arguments.
+      case tt.lt:
+      case tt.bitShiftL:
+        break;
+      default:
+        return base;
+    }
+
     const state = {
       optionalChainMember: false,
       maybeAsyncArrow: this.atPossibleAsyncArrow(base),
@@ -976,28 +1034,34 @@ export default abstract class ExpressionParser extends LValParser {
         refExpressionErrors,
       );
     }
-    let finishedNode:
-      N.CallExpression | N.OptionalCallExpression | N.ArrowFunctionExpression =
-      this.finishCallExpression(node, optionalChainMember);
+    const finishedNode = this.finishCallExpression(node, optionalChainMember);
 
-    if (maybeAsyncArrow && this.shouldParseAsyncArrow() && !optional) {
-      /*:: invariant(refExpressionErrors != null) */
-      state.stop = true;
-      this.checkDestructuringPrivate(refExpressionErrors!);
-      this.expressionScope.validateAsPattern();
-      this.expressionScope.exit();
-      finishedNode = this.parseAsyncArrowFromCallExpression(
-        this.startNodeAt<N.ArrowFunctionExpression>(startLoc),
-        finishedNode as N.CallExpression,
-      );
-    } else {
-      if (maybeAsyncArrow) {
-        this.checkExpressionErrors(refExpressionErrors, true);
+    if (maybeAsyncArrow && !optional) {
+      const errorsLength = this.state.errors.length;
+      const asyncArrowHead = this.parseAsyncArrowHead(startLoc);
+      if (asyncArrowHead) {
+        // Keep expression-scope errors ahead of return-type errors.
+        const returnTypeErrors =
+          this.state.errors.length > errorsLength
+            ? this.state.errors.splice(errorsLength)
+            : undefined;
+        /*:: invariant(refExpressionErrors != null) */
+        state.stop = true;
+        this.checkDestructuringPrivate(refExpressionErrors!);
+        this.expressionScope.validateAsPattern();
         this.expressionScope.exit();
+        if (returnTypeErrors) this.state.errors.push(...returnTypeErrors);
+        return this.parseAsyncArrowFromCallExpression(
+          asyncArrowHead,
+          finishedNode as N.CallExpression,
+        );
       }
-      this.toReferencedList(node.arguments);
     }
-
+    if (maybeAsyncArrow) {
+      this.checkExpressionErrors(refExpressionErrors, true);
+      this.expressionScope.exit();
+    }
+    this.toReferencedList(node.arguments);
     return finishedNode;
   }
 
@@ -1076,21 +1140,26 @@ export default abstract class ExpressionParser extends LValParser {
         }
       }
 
-      elts.push(
-        this.parseExprListItem(
-          tt.parenR,
-          false,
-          refExpressionErrors,
-          allowPlaceholder,
-        ),
+      const elt = this.parseExprListItem(
+        tt.parenR,
+        false,
+        refExpressionErrors,
+        allowPlaceholder,
       );
+      // On invalid input `import(,)` and errorRecovery mode,
+      // the parser will crash if we leave a hole here
+      if (elt !== null) elts.push(elt);
     }
 
     return elts;
   }
 
-  shouldParseAsyncArrow(): boolean {
-    return this.match(tt.arrow) && !this.canInsertSemicolon();
+  parseAsyncArrowHead(
+    startLoc: Position,
+  ): Undone<N.ArrowFunctionExpression> | undefined {
+    return this.match(tt.arrow) && !this.canInsertSemicolon()
+      ? this.startNodeAt<N.ArrowFunctionExpression>(startLoc)
+      : undefined;
   }
 
   parseAsyncArrowFromCallExpression(
@@ -1162,7 +1231,7 @@ export default abstract class ExpressionParser extends LValParser {
         this.next();
 
         if (this.match(tt.dot)) {
-          return this.parseImportMetaPropertyOrPhaseCall(node);
+          return this.parseImportMetaPropertyOrPhaseCallOrSyncCall(node);
         }
 
         if (this.match(tt.parenL)) {
@@ -1312,7 +1381,7 @@ export default abstract class ExpressionParser extends LValParser {
         ) {
           // None of these plugins is enabled, otherwise they would have
           // handled `<` by themselves.
-          throw this.expectOnePlugin(["jsx", "flow", "typescript"]);
+          this.expectOnePlugin(["jsx", "flow", "typescript"]);
         }
         throw this.unexpected();
       }
@@ -1321,6 +1390,7 @@ export default abstract class ExpressionParser extends LValParser {
         if (tokenIsIdentifier(type)) {
           if (
             this.isContextual(tt._module) &&
+            this.state.start !== this.classHeritageStart &&
             this.lookaheadInLineCharCode() === charCodes.leftCurlyBrace
           ) {
             return this.parseModuleExpression();
@@ -1546,9 +1616,11 @@ export default abstract class ExpressionParser extends LValParser {
     if (isAsync) {
       // AsyncDoExpression :
       // async [no LineTerminator here] do Block[~Yield, +Await, ~Return]
+      this.expressionScope.enter(sharedExpressionScope);
       this.prodParam.enter(ParamKind.PARAM_AWAIT);
       node.body = this.parseBlock();
       this.prodParam.exit();
+      this.expressionScope.exit();
     } else {
       node.body = this.parseBlock();
     }
@@ -1648,14 +1720,15 @@ export default abstract class ExpressionParser extends LValParser {
 
   // https://tc39.es/ecma262/#prod-ImportMeta
   // https://tc39.es/proposal-source-phase-imports/
-  parseImportMetaPropertyOrPhaseCall(
+  // https://tc39.es/proposal-import-sync/
+  parseImportMetaPropertyOrPhaseCallOrSyncCall(
     this: Parser,
     node: Undone<N.MetaProperty | N.ImportExpression>,
   ): N.MetaProperty | N.ImportExpression {
     this.next(); // eat `.`
 
     if (this.isContextual(tt._source) || this.isContextual(tt._defer)) {
-      const isSource = this.isContextual(tt._source);
+      const isSource = this.match(tt._source);
 
       this.expectPlugin(
         isSource ? "sourcePhaseImports" : "deferredImportEvaluation",
@@ -1664,6 +1737,11 @@ export default abstract class ExpressionParser extends LValParser {
       (node as Undone<N.ImportExpression>).phase = isSource
         ? "source"
         : "defer";
+      return this.parseImportCall(node as Undone<N.ImportExpression>);
+    } else if (this.isContextual(tt._sync)) {
+      this.expectPlugin("importSync");
+      this.next();
+      (node as Undone<N.ImportExpression>).sync = true;
       return this.parseImportCall(node as Undone<N.ImportExpression>);
     } else {
       const id = this.createIdentifierAt(
@@ -1818,12 +1896,13 @@ export default abstract class ExpressionParser extends LValParser {
     const innerEndLoc = this.state.lastTokEndLoc!;
     this.expect(tt.parenR);
 
-    let arrowNode: Undone<N.ArrowFunctionExpression> | null | undefined =
-      this.startNodeAt<N.ArrowFunctionExpression>(startLoc);
+    let arrowNode: Undone<N.ArrowFunctionExpression> | null | undefined;
     if (
       canStartArrow &&
       this.shouldParseArrow(exprList) &&
-      (arrowNode = this.parseArrow(arrowNode))
+      (arrowNode = this.parseArrow(
+        this.startNodeAt<N.ArrowFunctionExpression>(startLoc),
+      ))
     ) {
       this.checkDestructuringPrivate(refExpressionErrors);
       this.expressionScope.validateAsPattern();
@@ -1905,7 +1984,9 @@ export default abstract class ExpressionParser extends LValParser {
 
   parseNewOrNewTarget(this: Parser): N.NewExpression | N.MetaProperty {
     const node = this.startNode<N.NewExpression | N.MetaProperty>();
+    const isClassHeritageStart = this.state.start === this.classHeritageStart;
     this.next();
+    if (isClassHeritageStart) this.classHeritageStart = this.state.start;
     if (this.match(tt.dot)) {
       // https://tc39.es/ecma262/#prod-NewTarget
       const meta = this.createIdentifier(
@@ -2107,9 +2188,10 @@ export default abstract class ExpressionParser extends LValParser {
     refExpressionErrors?: ExpressionErrors | null,
   ): N.ObjectMember | N.SpreadElement {
     const decorators = [];
+    const decoratorsStartLoc = this.state.startLoc;
     if (this.match(tt.at)) {
       if (this.hasPlugin("decorators")) {
-        this.raise(Errors.UnsupportedPropertyDecorator, this.state.startLoc);
+        this.raise(Errors.UnsupportedPropertyDecorator, decoratorsStartLoc);
       }
 
       // we needn't check if decorators (stage 0) plugin is enabled since it's checked by
@@ -2119,15 +2201,16 @@ export default abstract class ExpressionParser extends LValParser {
       }
     }
 
-    const prop = this.startNode<N.ObjectProperty | N.ObjectMethod>();
-    let isAsync = false;
-    let isAccessor = false;
-    let startLoc;
-
     if (this.match(tt.ellipsis)) {
       if (decorators.length) this.unexpected();
       return this.parseSpread();
     }
+
+    const prop = this.startNodeAt<N.ObjectProperty | N.ObjectMethod>(
+      decoratorsStartLoc,
+    );
+    let isAsync = false;
+    let isAccessor = false;
 
     if (decorators.length) {
       prop.decorators = decorators;
@@ -2137,9 +2220,7 @@ export default abstract class ExpressionParser extends LValParser {
     // Consider move to the ESTree plugin
     prop.method = false;
 
-    if (refExpressionErrors) {
-      startLoc = this.state.startLoc;
-    }
+    const startLoc = this.state.startLoc;
 
     let isGenerator = this.eat(tt.star);
     this.parsePropertyNamePrefixOperator(prop);
@@ -2498,7 +2579,8 @@ export default abstract class ExpressionParser extends LValParser {
     // ConciseBody[In] :
     //   [lookahead ≠ {] ExpressionBody[?In, ~Await]
     //   { FunctionBody[~Yield, ~Await] }
-    if (!this.match(tt.braceL)) {
+    const hasBlockBody = this.match(tt.braceL);
+    if (!hasBlockBody) {
       flags |=
         this.prodParam.currentFlags() &
         (ParamKind.PARAM_IN | ParamKind.PARAM_NOT_FSHARP_PIPELINE_DIRECT_BODY);
@@ -2510,6 +2592,9 @@ export default abstract class ExpressionParser extends LValParser {
       this.setArrowFunctionParameters(node, params, trailingCommaLoc);
     }
     this.parseFunctionBody(node, true);
+    if (hasBlockBody) {
+      this.state.regExpAllowedAt = this.state.lastTokEndLoc!.index;
+    }
 
     this.prodParam.exit();
     this.scope.exit();
@@ -2562,7 +2647,7 @@ export default abstract class ExpressionParser extends LValParser {
     isMethod: boolean = false,
   ): void {
     const isExpression = allowExpression && !this.match(tt.braceL);
-    this.expressionScope.enter(newExpressionScope());
+    this.expressionScope.enter(sharedExpressionScope);
 
     if (isExpression) {
       // https://tc39.es/ecma262/#prod-ExpressionBody
@@ -2571,65 +2656,81 @@ export default abstract class ExpressionParser extends LValParser {
       this.checkParams(node, false, allowExpression, false);
     } else {
       const oldStrict = this.state.strict;
-      // Start a new scope with regard to labels
-      // flag (restore them to their old value afterwards).
-      const oldLabels = this.state.labels;
-      this.state.labels = [];
+      // A function body only needs a fresh label stack when it hides outer labels.
+      const oldLabels = this.state.labels.length ? this.state.labels : null;
+      if (oldLabels) this.state.labels = [];
 
       // FunctionBody[Yield, Await]:
       //   StatementList[?Yield, ?Await, +Return] opt
       this.prodParam.enter(
         this.prodParam.currentFlags() | ParamKind.PARAM_RETURN,
       );
-      node.body = this.parseBlock(
-        true,
-        false,
-        // Strict mode function checks after we parse the statements in the function body.
-        (hasStrictModeDirective: boolean) => {
-          const nonSimple = !this.isSimpleParamList(node.params);
+      if (this.match(tt.braceL)) {
+        const body = this.startNode<N.BlockStatement>();
+        this.state.strictErrors.clear();
+        this.next(); // eat `{`
+        const hasStrictModeDirective = this.parseBlockBody(
+          body,
+          true,
+          false,
+          tt.braceR,
+        );
 
-          if (hasStrictModeDirective && nonSimple) {
-            // This logic is here to align the error location with the ESTree plugin.
-            this.raise(
-              Errors.IllegalLanguageModeDirective,
-              // @ts-expect-error kind may not index node
-              (node.kind === "method" || node.kind === "constructor") &&
-                // @ts-expect-error key may not index node
-                !!node.key
-                ? this.optionFlags & OptionFlags.Locations
-                  ? // @ts-expect-error node.key has been guarded
-                    node.key.loc.end
-                  : // @ts-expect-error node.key has been guarded
-                    node.key
-                : node,
-            );
-          }
+        // Strict mode function checks after we parse the statements in the
+        // function body, while the body's strictness is still in effect.
+        const nonSimple = !this.isSimpleParamList(node.params);
 
-          const strictModeChanged = !oldStrict && this.state.strict;
+        if (hasStrictModeDirective && nonSimple) {
+          // This logic is here to align the error location with the ESTree plugin.
+          this.raise(
+            Errors.IllegalLanguageModeDirective,
+            // @ts-expect-error kind may not index node
+            (node.kind === "method" || node.kind === "constructor") &&
+              // @ts-expect-error key may not index node
+              !!node.key
+              ? this.optionFlags & OptionFlags.Locations
+                ? // @ts-expect-error node.key has been guarded
+                  node.key.loc.end
+                : // @ts-expect-error node.key has been guarded
+                  node.key
+              : node,
+          );
+        }
 
-          // Add the params to varDeclaredNames to ensure that an error is thrown
-          // if a let/const declaration in the function clashes with one of the params.
-          this.checkParams(
-            node,
-            !this.state.strict && !allowExpression && !isMethod && !nonSimple,
-            allowExpression,
+        const strictModeChanged = !oldStrict && this.state.strict;
+
+        // Add the params to varDeclaredNames to ensure that an error is thrown
+        // if a let/const declaration in the function clashes with one of the params.
+        this.checkParams(
+          node,
+          !this.state.strict && !allowExpression && !isMethod && !nonSimple,
+          allowExpression,
+          strictModeChanged,
+        );
+
+        // Ensure the function name isn't a forbidden identifier in strict mode, e.g. 'eval'
+        // @ts-expect-error id is not defined on ArrowFunctionExpression
+        if (node.id) {
+          this.checkStrictBindReservedWord(
+            // @ts-expect-error id is not defined on ArrowFunctionExpression
+            node.id,
+            BindingFlag.TYPE_OUTSIDE,
             strictModeChanged,
           );
+        }
 
-          // Ensure the function name isn't a forbidden identifier in strict mode, e.g. 'eval'
-          // @ts-expect-error id is not defined on ArrowFunctionExpression
-          if (node.id) {
-            this.checkStrictBindReservedWord(
-              // @ts-expect-error id is not defined on ArrowFunctionExpression
-              node.id,
-              BindingFlag.TYPE_OUTSIDE,
-              strictModeChanged,
-            );
-          }
-        },
-      );
+        if (!oldStrict) {
+          this.setStrict(false);
+        }
+        this.next(); // eat `}`
+        node.body = this.finishNode(body, "BlockStatement");
+      } else {
+        // Let plugins parse a body that is not a block (e.g. a placeholder),
+        // or report the missing `{`.
+        node.body = this.parseBlock(false);
+      }
       this.prodParam.exit();
-      this.state.labels = oldLabels;
+      if (oldLabels) this.state.labels = oldLabels;
     }
     this.expressionScope.exit();
   }
@@ -2655,22 +2756,37 @@ export default abstract class ExpressionParser extends LValParser {
     isArrowFunction?: boolean | null,
     strictModeChanged: boolean = true,
   ): void {
-    const checkClashes = !allowDuplicates && new Set<string>();
+    const { params } = node;
+    if (params.length === 0) return;
+    const checkClashes =
+      !allowDuplicates &&
+      (params.length > 1 || !this.isSimpleParameter(params[0]))
+        ? new Set<string>()
+        : undefined;
     // We create a fake node with the "ephemeral" type `FormalParameters`[1]
     // since we just store an array of parameters. Perhaps someday we can have
     // something like class FormalParameters extends Array { ... }, which would
     // also be helpful when traversing this node.
     //
     // 1. https://tc39.es/ecma262/#prod-FormalParameters
-    const formalParameters = { type: "FormalParameters" } as const;
-    for (const param of node.params) {
-      this.checkLVal(
-        param,
-        formalParameters,
-        BindingFlag.TYPE_VAR,
-        checkClashes,
-        strictModeChanged,
-      );
+    let formalParameters: { type: "FormalParameters" } | undefined;
+    for (const param of params) {
+      if (param.type === "Identifier") {
+        this.checkIdentifier(
+          param,
+          BindingFlag.TYPE_VAR,
+          strictModeChanged,
+          checkClashes,
+        );
+      } else {
+        this.checkLVal(
+          param,
+          (formalParameters ??= { type: "FormalParameters" }),
+          BindingFlag.TYPE_VAR,
+          checkClashes,
+          strictModeChanged,
+        );
+      }
     }
   }
 
@@ -2704,7 +2820,14 @@ export default abstract class ExpressionParser extends LValParser {
         }
       }
 
-      elts.push(this.parseExprListItem(close, allowEmpty, refExpressionErrors));
+      const elt = this.parseExprListItem(
+        close,
+        allowEmpty,
+        refExpressionErrors,
+      );
+      // On invalid input `new f(,)` in errorRecovery mode,
+      // do not leave a hole in the arguments list
+      if (elt !== null || allowEmpty) elts.push(elt);
     }
     return elts;
   }
@@ -2825,6 +2948,10 @@ export default abstract class ExpressionParser extends LValParser {
         this.replaceToken(tt.name);
       }
     } else {
+      // Plugins (e.g. v8intrinsic, flow) may call parseIdentifierName()
+      // without having started a node at this token, so record the location
+      // data for `start` in case checkReservedWord needs to raise at it.
+      this.setLoc(this.state.startLoc);
       this.checkReservedWord(
         name!,
         this.sourceToOffsetPos(start),
@@ -2899,11 +3026,18 @@ export default abstract class ExpressionParser extends LValParser {
 
   // Returns whether `await` is allowed or not in this context, and if it is
   // keeps track of it to determine whether a module uses top-level await.
-  recordAwaitIfAllowed(): boolean {
+  recordAwaitIfAllowed(unambiguous = false): boolean {
     const isAwaitAllowed = this.prodParam.hasAwait;
 
-    if (isAwaitAllowed && !this.scope.inFunction) {
+    if (isAwaitAllowed && this.prodParam.allowsTopLevelAwait) {
       this.state.hasTopLevelAwait = true;
+      // In `for await` and `await using`, `await` can only be a keyword.
+      if (
+        unambiguous &&
+        !(this.optionFlags & OptionFlags.AllowAwaitOutsideFunction)
+      ) {
+        this.sawUnambiguousESM = true;
+      }
     }
 
     return isAwaitAllowed;
@@ -2917,7 +3051,6 @@ export default abstract class ExpressionParser extends LValParser {
     soloAwait?: boolean,
   ): N.AwaitExpression {
     const startIndex = startLoc.index;
-    this.setLoc(startLoc);
     const node = this.startNodeAt<N.AwaitExpression>(startLoc);
 
     this.expressionScope.recordParameterInitializerError(
@@ -2930,7 +3063,7 @@ export default abstract class ExpressionParser extends LValParser {
     }
 
     if (
-      !this.scope.inFunction &&
+      this.prodParam.allowsTopLevelAwait &&
       !(this.optionFlags & OptionFlags.AllowAwaitOutsideFunction)
     ) {
       if (this.isAmbiguousPrefixOrIdentifier()) {
@@ -2972,7 +3105,6 @@ export default abstract class ExpressionParser extends LValParser {
   // Parses yield expression inside generator.
 
   parseYield(this: Parser, startLoc: Position): N.YieldExpression {
-    this.setLoc(startLoc);
     const node = this.startNodeAt<N.YieldExpression>(startLoc);
 
     this.expressionScope.recordParameterInitializerError(
@@ -2998,9 +3130,17 @@ export default abstract class ExpressionParser extends LValParser {
           // can start an AssignmentExpression
           if (!delegating) break;
         /* fallthrough */
+        case tt._in:
+          // `in` may follow an AssignmentExpression[~In] in an Annex B
+          // for-in initializer: `for (var x = yield in z)`
+          if (this.options.annexB && !delegating) break;
+        /* fallthrough */
         default:
           argument = this.parseMaybeAssign();
       }
+    }
+    if (!argument) {
+      this.state.regExpAllowedAt = this.state.lastTokEndLoc!.index;
     }
     node.delegate = delegating;
     node.argument = argument;
@@ -3012,7 +3152,7 @@ export default abstract class ExpressionParser extends LValParser {
     this: Parser,
     node: Undone<N.ImportExpression>,
   ): N.ImportExpression {
-    this.next(); // eat `(`
+    this.expect(tt.parenL);
     const args = this.parseCallExpressionArguments();
     if (args.length === 0 || args.length > 2) {
       this.raise(Errors.ImportCallArity, node, node);
@@ -3051,7 +3191,11 @@ export default abstract class ExpressionParser extends LValParser {
     }
   }
 
-  allowInAnd<T>(callback: () => T): T {
+  // Enter a production parameter frame with [+In] set, unless the current
+  // frame already has it. Returns whether a new frame was entered, in which
+  // case the caller must call `this.prodParam.exit()`.
+  // Lets hot-path callers manage the frame without allocating a closure.
+  enterAllowIn(): boolean {
     const flags = this.prodParam.currentFlags();
     const prodParamToSet =
       (ParamKind.PARAM_IN | ParamKind.PARAM_NOT_FSHARP_PIPELINE_DIRECT_BODY) &
@@ -3062,16 +3206,13 @@ export default abstract class ExpressionParser extends LValParser {
           ParamKind.PARAM_IN |
           ParamKind.PARAM_NOT_FSHARP_PIPELINE_DIRECT_BODY,
       );
-      try {
-        return callback();
-      } finally {
-        this.prodParam.exit();
-      }
+      return true;
     }
-    return callback();
+    return false;
   }
 
-  disallowInAnd<T>(callback: () => T): T {
+  // Same as `enterAllowIn`, but with [~In].
+  enterDisallowIn(): boolean {
     const flags = this.prodParam.currentFlags();
     const prodParamToClear = ParamKind.PARAM_IN & flags;
     const prodParamToSet =
@@ -3081,13 +3222,9 @@ export default abstract class ExpressionParser extends LValParser {
         (flags & ~ParamKind.PARAM_IN) |
           ParamKind.PARAM_NOT_FSHARP_PIPELINE_DIRECT_BODY,
       );
-      try {
-        return callback();
-      } finally {
-        this.prodParam.exit();
-      }
+      return true;
     }
-    return callback();
+    return false;
   }
 
   // Register the use of a topic reference within the current
@@ -3144,9 +3281,12 @@ export default abstract class ExpressionParser extends LValParser {
     const revertScopes = this.initializeScopes(/** inModule */ true);
     this.enterInitialScopes();
 
+    // A module block has its own source type regardless of the enclosing file.
+    const outerSawUnambiguousESM = this.sawUnambiguousESM;
     try {
       node.body = this.parseProgram(program, tt.braceR, "module");
     } finally {
+      this.sawUnambiguousESM = outerSawUnambiguousESM;
       revertScopes();
     }
     return this.finishNode<N.ModuleExpression>(node, "ModuleExpression");

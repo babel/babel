@@ -122,6 +122,9 @@
       "@babel/plugin-proposal-async-do-expressions": [
         "./packages/babel-plugin-proposal-async-do-expressions/src"
       ],
+      "@babel/plugin-proposal-bytes-modules": [
+        "./packages/babel-plugin-proposal-bytes-modules/src"
+      ],
       "@babel/plugin-proposal-decorators": [
         "./packages/babel-plugin-proposal-decorators/src"
       ],
@@ -136,6 +139,9 @@
       ],
       "@babel/plugin-proposal-export-default-from": [
         "./packages/babel-plugin-proposal-export-default-from/src"
+      ],
+      "@babel/plugin-proposal-filtered-namespaces": [
+        "./packages/babel-plugin-proposal-filtered-namespaces/src"
       ],
       "@babel/plugin-proposal-function-bind": [
         "./packages/babel-plugin-proposal-function-bind/src"
@@ -157,6 +163,9 @@
       ],
       "@babel/plugin-proposal-pipeline-operator": [
         "./packages/babel-plugin-proposal-pipeline-operator/src"
+      ],
+      "@babel/plugin-proposal-text-modules": [
+        "./packages/babel-plugin-proposal-text-modules/src"
       ],
       "@babel/plugin-proposal-throw-expressions": [
         "./packages/babel-plugin-proposal-throw-expressions/src"
@@ -545,22 +554,22 @@
       "@babel/plugin-syntax-import-reflection": [
         "./lib/archived-libs.d.ts"
       ],
-      "@babel/preset-modules/lib/plugins/transform-async-arrows-in-class": [
+      "@babel/preset-modules/lib/plugins/transform-async-arrows-in-class/index.js": [
         "./lib/third-party-libs.d.ts"
       ],
-      "@babel/preset-modules/lib/plugins/transform-edge-default-parameters": [
+      "@babel/preset-modules/lib/plugins/transform-edge-default-parameters/index.js": [
         "./lib/third-party-libs.d.ts"
       ],
-      "@babel/preset-modules/lib/plugins/transform-edge-function-name": [
+      "@babel/preset-modules/lib/plugins/transform-edge-function-name/index.js": [
         "./lib/third-party-libs.d.ts"
       ],
-      "@babel/preset-modules/lib/plugins/transform-tagged-template-caching": [
+      "@babel/preset-modules/lib/plugins/transform-tagged-template-caching/index.js": [
         "./lib/third-party-libs.d.ts"
       ],
-      "@babel/preset-modules/lib/plugins/transform-safari-block-shadowing": [
+      "@babel/preset-modules/lib/plugins/transform-safari-block-shadowing/index.js": [
         "./lib/third-party-libs.d.ts"
       ],
-      "@babel/preset-modules/lib/plugins/transform-safari-for-shadowing": [
+      "@babel/preset-modules/lib/plugins/transform-safari-for-shadowing/index.js": [
         "./lib/third-party-libs.d.ts"
       ],
       "babel-plugin-polyfill-corejs2": [

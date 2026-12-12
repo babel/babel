@@ -44,6 +44,7 @@ function BabelPluginProcessHelpersFactory(
         FunctionDeclaration: mangleFns
           ? path => {
               if (
+                path.parentPath.isExportDefaultDeclaration() ||
                 path.node.leadingComments?.find(c =>
                   c.value.includes("@no-mangle")
                 )
@@ -61,7 +62,7 @@ function BabelPluginProcessHelpersFactory(
 export default async function generateHelpers() {
   let output = `/*
  * This file is auto-generated! Do not modify it directly.
- * To re-generate run 'yarn gulp generate-runtime-helpers'
+ * To re-generate run 'make gulp generate-runtime-helpers'
  */
 
 import template from "@babel/template";
@@ -141,6 +142,7 @@ const helpers: Record<string, Helper> = {
     code = (
       await minify(code, {
         ecma: 5,
+        module: true,
         mangle: {
           keep_fnames: mangleFns
             ? noMangleFns.length

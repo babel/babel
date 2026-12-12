@@ -93,6 +93,26 @@ describe("scope", () => {
       });
     });
 
+    describe("catch parameter expression", function () {
+      it("should not have visibility of declarations inside catch body", () => {
+        expect(
+          getPath(`var a = "outside"; try {} catch ([b = a]) { let a; }`)
+            .get("body.1.handler.param.elements.0")
+            .scope.getBinding("a").path.node.init.value,
+        ).toBe("outside");
+      });
+      it("should have visibility on parameter bindings", () => {
+        const handler = getPath(
+          `var a = "outside"; try {} catch ([a, b = a]) {}`,
+        ).get("body.1.handler");
+        const binding = handler.get("param.elements.1").scope.getBinding("a");
+        expect(binding.path).toBe(handler);
+        expect(binding.referencePaths.map(p => p.node)).toEqual([
+          handler.node.param.elements[1].right,
+        ]);
+      });
+    });
+
     describe("import declaration", () => {
       it.each([
         [
@@ -440,6 +460,24 @@ describe("scope", () => {
       ).toBe(false);
     });
 
+    it("import bindings constantness", function () {
+      const isConstant = code =>
+        getPath(code, {
+          sourceType: "module",
+          plugins: ["sourcePhaseImports", "deferredImportEvaluation"],
+        }).scope.getBinding("a").constant;
+
+      // Live bindings, that the exporting module might reassign
+      expect(isConstant(`import a from "x";`)).toBe(false);
+      expect(isConstant(`import { a } from "x";`)).toBe(false);
+      expect(isConstant(`import { b as a } from "x";`)).toBe(false);
+
+      // They always refer to the same object
+      expect(isConstant(`import * as a from "x";`)).toBe(true);
+      expect(isConstant(`import defer * as a from "x";`)).toBe(true);
+      expect(isConstant(`import source a from "x";`)).toBe(true);
+    });
+
     it("variable constantness in loops", () => {
       let scopePath = null;
       const isAConstant = code => {
@@ -645,6 +683,17 @@ describe("scope", () => {
       expect(fnScope.getBinding("a").references).toBe(1);
     });
 
+    it("crawls again after a crawl threw", function () {
+      const path = getPath("let a;");
+      path.node.body.push(
+        t.variableDeclaration("let", [t.variableDeclarator(t.identifier("a"))]),
+      );
+      expect(() => path.scope.crawl()).toThrow('Duplicate declaration "a"');
+      path.node.body.pop();
+      path.scope.crawl();
+      expect(path.scope.hasOwnBinding("a")).toBe(true);
+    });
+
     test("generateUid collision check after re-crawling", function () {
       const path = getPath("function Foo() { var _jsx; }");
 
@@ -688,6 +737,50 @@ describe("scope", () => {
       path.scope.crawl();
 
       expect(path.scope.generateUid("Cls")).toBe("_Cls2");
+    });
+
+    test("generateUid many times with the same name", function () {
+      const path = getPath("var _ref3;");
+
+      const uids = [];
+      for (let i = 0; i < 13; i++) uids.push(path.scope.generateUid("ref"));
+
+      expect(uids).toEqual([
+        "_ref",
+        "_ref2",
+        "_ref4",
+        "_ref5",
+        "_ref6",
+        "_ref7",
+        "_ref8",
+        "_ref9",
+        "_ref0",
+        "_ref1",
+        "_ref10",
+        "_ref11",
+        "_ref12",
+      ]);
+    });
+
+    test("generateUid after re-crawling releases the unused uids", function () {
+      const path = getPath("");
+
+      expect(path.scope.generateUid("ref")).toBe("_ref");
+      expect(path.scope.generateUid("ref")).toBe("_ref2");
+
+      path.scope.crawl();
+
+      expect(path.scope.generateUid("ref")).toBe("_ref");
+    });
+
+    test("generateUid collision check with labels in a nested scope", function () {
+      const program = getPath("{ _foo: { } }");
+      const block = program.get("body.0");
+
+      expect(block.scope.generateUid("foo")).toBe("_foo2");
+      // `_foo` is only a label of the nested scope
+      expect(program.scope.generateUid("foo")).toBe("_foo");
+      expect(block.scope.generateUid("foo")).toBe("_foo3");
     });
 
     it("re-exports are not references", () => {
@@ -1036,7 +1129,128 @@ describe("scope", () => {
     });
   });
 
+  describe(".registerDeclaration", () => {
+    it("updates the binding of an identifier declared again", () => {
+      const program = getPath("let { a } = b; a;");
+      const binding = program.scope.getBinding("a");
+      const declaration = program.get("body.0");
+      const id = declaration.node.declarations[0].id.properties[0].value;
+      const [newPath] = declaration.replaceWith(
+        t.variableDeclaration("const", [
+          t.variableDeclarator(id, t.memberExpression(t.identifier("b"), id)),
+        ]),
+      );
+      program.scope.registerDeclaration(newPath);
+      expect(program.scope.getBinding("a")).toBe(binding);
+      expect(binding.kind).toBe("const");
+      expect(binding.path).toBe(newPath.get("declarations.0"));
+      expect(binding.referencePaths).toHaveLength(1);
+    });
+    it("moves the binding of a lexical declaration moved into a nested scope", () => {
+      const program = getPath("for (const { a } of b) { a; }");
+      const loop = program.get("body.0");
+      const binding = loop.scope.getBinding("a");
+      const id = loop.node.left.declarations[0].id.properties[0].value;
+      const [newPath] = loop
+        .get("body")
+        .unshiftContainer(
+          "body",
+          t.variableDeclaration("const", [
+            t.variableDeclarator(id, t.identifier("ref")),
+          ]),
+        );
+      loop.get("body").scope.registerDeclaration(newPath);
+      expect(loop.scope.hasOwnBinding("a")).toBe(false);
+      expect(loop.get("body").scope.getOwnBinding("a")).toBe(binding);
+      expect(binding.scope).toBe(loop.get("body").scope);
+      expect(binding.path).toBe(newPath.get("declarations.0"));
+      expect(binding.referencePaths).toHaveLength(1);
+    });
+    it("replaces the old declaration of a var in a loop as constant violation", () => {
+      const program = getPath("while (1) { var { a, ...b } = c; }");
+      const binding = program.scope.getBinding("b");
+      expect(binding.constantViolations).toEqual([binding.path]);
+      const declaration = program.get("body.0.body.body.0");
+      const pattern = declaration.node.declarations[0].id;
+      const id = pattern.properties.pop().argument;
+      const [newPath] = declaration.replaceWith(
+        t.variableDeclaration("var", [
+          t.variableDeclarator(pattern, t.identifier("c")),
+          t.variableDeclarator(id, t.identifier("c")),
+        ]),
+      );
+      program.scope.registerDeclaration(newPath);
+      expect(program.scope.getBinding("b")).toBe(binding);
+      expect(binding.path).toBe(newPath.get("declarations.1"));
+      expect(binding.constantViolations).toEqual([binding.path]);
+    });
+    it("marks a var declared again outside its loop as constant", () => {
+      const program = getPath("while (1) { var a = 1; }");
+      const binding = program.scope.getBinding("a");
+      expect(binding.constant).toBe(false);
+      const loop = program.get("body.0");
+      const declarator = loop.node.body.body[0].declarations[0];
+      const [newPath] = loop.replaceWith(
+        t.variableDeclaration("var", [declarator]),
+      );
+      program.scope.registerDeclaration(newPath);
+      expect(program.scope.getBinding("a")).toBe(binding);
+      expect(binding.path).toBe(newPath.get("declarations.0"));
+      expect(binding.constantViolations).toEqual([]);
+      expect(binding.constant).toBe(true);
+    });
+    it("keeps the binding when a crawl registers its identifier again", () => {
+      const program = getPath("function f(...a) {}");
+      const fn = program.get("body.0");
+      const binding = fn.scope.getBinding("a");
+      const id = fn.node.params[0].argument;
+      fn.get("body").unshiftContainer(
+        "body",
+        t.forStatement(
+          t.variableDeclaration("var", [t.variableDeclarator(id)]),
+          null,
+          null,
+          t.blockStatement([]),
+        ),
+      );
+      expect(fn.scope.getBinding("a")).toBe(binding);
+      expect(binding.kind).toBe("param");
+    });
+  });
+
   describe(".push", () => {
+    it("registers a var in the function scope", () => {
+      const program = getPath("function f() { { x; } }");
+      const block = program.get("body.0.body.body.0");
+      block.scope.push({ id: t.identifier("ref") });
+      expect(program.toString()).toMatchInlineSnapshot(`
+        "function f() {
+          {
+            var ref;
+            x;
+          }
+        }"
+      `);
+      expect(block.scope.hasOwnBinding("ref")).toBe(false);
+      expect(program.get("body.0").scope.hasOwnBinding("ref")).toBe(true);
+    });
+    it("does not register the body of a loop again when wrapping it in a block", () => {
+      const program = getPath("function f(x) { for (;;) x; }");
+      const loop = program.get("body.0.body.body.0");
+      loop.scope.push({ id: t.identifier("ref"), kind: "let" });
+      expect(program.toString()).toMatchInlineSnapshot(`
+        "function f(x) {
+          for (;;) {
+            let ref;
+            x;
+          }
+        }"
+      `);
+      expect(loop.get("body").scope.hasOwnBinding("ref")).toBe(true);
+      expect(
+        program.get("body.0").scope.getBinding("x").referencePaths,
+      ).toHaveLength(1);
+    });
     it("registers the new binding in the correct scope", () => {
       const program = getPath("class A {}");
       const classDeclaration = program.get("body.0");
@@ -1110,6 +1324,18 @@ describe("scope", () => {
       expect(program.scope.hasOwnBinding("ref")).toBe(false);
     });
 
+    it("should not register the new binding within IIFunctionExpression when it has a rest parameter", () => {
+      const program = getPath("(function(a, ...b) {})()");
+      const functionBody = program.get("body.0.expression.callee.body");
+      functionBody.scope.push({ id: t.identifier("ref") });
+      expect(program.toString()).toMatchInlineSnapshot(`
+        "(function (a, ...b) {
+          var ref;
+        })();"
+      `);
+      expect(functionBody.scope.hasOwnBinding("ref")).toBe(true);
+      expect(program.scope.hasOwnBinding("ref")).toBe(false);
+    });
     it("should not register the new binding within IIFunctionExpression when it has a function name", () => {
       const program = getPath("(function f(a, b = f.length) {})()");
       const functionBody = program.get("body.0.expression.callee.body");
@@ -1147,6 +1373,28 @@ describe("scope", () => {
       `);
       expect(functionBody.scope.hasOwnBinding("ref")).toBe(true);
       expect(program.scope.hasOwnBinding("ref")).toBe(false);
+    });
+    it("registers the bindings of multiple declarators in the same declaration", () => {
+      const program = getPath("foo;");
+      for (const name of ["a", "b", "c"]) {
+        program.scope.push({ id: t.identifier(name) });
+      }
+      expect(program.toString()).toMatchInlineSnapshot(`
+        "var a, b, c;
+        foo;"
+      `);
+      const declaration = program.get("body.0");
+      for (const name of ["a", "b", "c"]) {
+        expect(program.scope.getOwnBinding(name).path.context).toBe(
+          declaration.context,
+        );
+      }
+      const declarations = declaration.get("declarations");
+      for (const [i, name] of ["a", "b", "c"].entries()) {
+        const binding = program.scope.getOwnBinding(name);
+        expect(binding.path).toBe(declarations[i]);
+        expect(binding.path.key).toBe(i);
+      }
     });
   });
 
@@ -1355,6 +1603,49 @@ describe("scope", () => {
 
       const bindingA = program.get("body.1.body").scope.getBinding("a");
       expect(bindingA.constantViolations).toHaveLength(1);
+    });
+
+    it("assignments to an identifier in TypeScript assertions", () => {
+      const program = getPath(
+        `
+          let a, b, c, d, e, f, g;
+          (a as any) = 1;
+          b!++;
+          [<any>c] = [];
+          ({ x: (d satisfies any) = 1 } = {});
+          for ((e as any) of []);
+          for (f! in {});
+          (g as any).x = 1;
+        `,
+        { sourceType: "module", plugins: ["typescript"] },
+      );
+
+      for (const name of ["a", "b", "c", "d", "e", "f"]) {
+        const binding = program.scope.getBinding(name);
+        expect([name, binding.constant]).toEqual([name, false]);
+        expect(binding.constantViolations).toHaveLength(1);
+      }
+      expect(program.scope.getBinding("g").constant).toBe(true);
+    });
+
+    it("assignments to a parenthesized identifier", () => {
+      const program = getPath(
+        `
+          let a, b, c, d;
+          (a) = 1;
+          (b)++;
+          for ((c) of []);
+          (d).x = 1;
+        `,
+        { createParenthesizedExpressions: true },
+      );
+
+      for (const name of ["a", "b", "c"]) {
+        const binding = program.scope.getBinding(name);
+        expect([name, binding.constant]).toEqual([name, false]);
+        expect(binding.constantViolations).toHaveLength(1);
+      }
+      expect(program.scope.getBinding("d").constant).toBe(true);
     });
   });
 

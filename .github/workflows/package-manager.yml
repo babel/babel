@@ -7,6 +7,8 @@ on:
       - package.json
       - .yarn/releases/*
       - .yarnrc.yml
+      - scripts/ensure-yarn-version-integrity.ts
+      - .github/workflows/package-manager.yml
 
 permissions:
   contents: read
@@ -17,10 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
+        uses: actions/checkout@v7
         with:
-          node-version: latest
+          persist-credentials: false
+      - name: Use Node.js latest
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - run: |
           node ./scripts/ensure-yarn-version-integrity.ts

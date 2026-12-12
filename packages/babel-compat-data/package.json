@@ -1,6 +1,6 @@
 {
   "name": "@babel/compat-data",
-  "version": "8.0.5",
+  "version": "8.1.7",
   "author": "The Babel Team (https://babel.dev/team)",
   "license": "MIT",
   "description": "The compat-data to determine required Babel plugins",
@@ -28,7 +28,7 @@
     "compat-data"
   ],
   "devDependencies": {
-    "@mdn/browser-compat-data": "^6.0.8",
+    "@mdn/browser-compat-data": "^8.1.12",
     "core-js-compat": "catalog:",
     "electron-to-chromium": "^1.5.278"
   },

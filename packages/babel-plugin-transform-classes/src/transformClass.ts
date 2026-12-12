@@ -9,6 +9,9 @@ type ClassAssumptions = {
   constantSuper: boolean;
   superIsCallableConstructor: boolean;
   noClassCalls: boolean;
+  noClassPrototypeAssign: boolean;
+  noConstructorPrimitiveReturn: boolean;
+  noUninitializedThis: boolean;
 };
 
 type ClassConstructor = t.ClassMethod & { kind: "constructor" };
@@ -58,11 +61,35 @@ type PropertyInfo = {
   static: t.ObjectExpression[] | null;
 };
 
+/**
+ * Whether the key is a variable assigned once, before the key is evaluated
+ * and in the same function as the class, so that its value cannot change
+ * while the class is defined.
+ */
+function isAssignedOnceBefore(keyPath: NodePath, path: NodePath<t.Class>) {
+  if (!keyPath.isIdentifier()) return false;
+  const binding = path.scope.getBinding(keyPath.node.name);
+  if (
+    (binding?.kind !== "var" && binding?.kind !== "let") ||
+    !binding.path.isVariableDeclarator() ||
+    binding.path.node.init ||
+    binding.constantViolations.length !== 1
+  ) {
+    return false;
+  }
+  const [assignment] = binding.constantViolations;
+  const functionParent = path.scope.getFunctionParent();
+  return (
+    binding.scope.getFunctionParent() === functionParent &&
+    assignment.scope.getFunctionParent() === functionParent &&
+    assignment._guessExecutionStatusRelativeTo(keyPath) === "before"
+  );
+}
+
 export default function transformClass(
   path: NodePath<t.Class>,
   file: File,
   builtinClasses: ReadonlySet<string>,
-  isLoose: boolean,
   assumptions: ClassAssumptions,
   supportUnicodeId: boolean,
 ) {
@@ -144,6 +171,34 @@ export default function transformClass(
 
       if (path.isClassProperty() || path.isClassPrivateProperty()) {
         throw path.buildCodeFrameError("Missing class properties transform.");
+      }
+
+      if (path.isStaticBlock()) {
+        // @babel/plugin-transform-class-static-block alone is not enough: it
+        // turns static blocks into static fields so we also need class-properties.
+        throw path.buildCodeFrameError(
+          "Missing class static block transform. " +
+            'Please make sure that "@babel/plugin-transform-class-static-block" ' +
+            'and "@babel/plugin-transform-class-properties" come *before* ' +
+            '"@babel/plugin-transform-classes".',
+        );
+      }
+
+      if (path.isClassPrivateMethod()) {
+        throw path.buildCodeFrameError(
+          "Missing class private methods transform.",
+        );
+      }
+
+      if (path.isClassAccessorProperty()) {
+        // @babel/plugin-proposal-decorators alone is not enough: it turns
+        // accessor properties into private fields so we also need class-properties.
+        throw path.buildCodeFrameError(
+          "Class accessor properties are not compiled by this transform. " +
+            'Please make sure that "@babel/plugin-proposal-decorators" and ' +
+            '"@babel/plugin-transform-class-properties" come *before* ' +
+            '"@babel/plugin-transform-classes".',
+        );
       }
 
       if (node.decorators) {
@@ -351,6 +406,7 @@ export default function transformClass(
     };
 
     const buildAssertThisInitialized = function () {
+      if (assumptions.noUninitializedThis) return thisRef();
       return t.callExpression(file.addHelper("assertThisInitialized"), [
         thisRef(),
       ]);
@@ -470,7 +526,7 @@ export default function transformClass(
 
     let wrapReturn;
 
-    if (isLoose) {
+    if (assumptions.noConstructorPrimitiveReturn) {
       wrapReturn = (returnArg: t.Expression | void) => {
         const thisExpr = buildAssertThisInitialized();
         return returnArg
@@ -479,6 +535,9 @@ export default function transformClass(
       };
     } else {
       wrapReturn = (returnArg: t.Expression | undefined) => {
+        if (returnArg == null && assumptions.noUninitializedThis) {
+          return thisRef();
+        }
         const returnParams: t.Expression[] = [thisRef()];
         if (returnArg != null) {
           returnParams.push(returnArg);
@@ -518,8 +577,21 @@ export default function transformClass(
    * Push a method to its respective mutatorMap.
    */
   function pushMethod(node: t.ClassMethod, wrapped?: t.Expression) {
-    if (node.kind === "method") {
-      if (processMethod(node)) return;
+    if (assumptions.setClassMethods) {
+      if (node.kind === "method") {
+        processMethodToSet(node as Extract<typeof node, { kind: "method" }>);
+        return;
+      } else if (
+        (node.kind === "get" || node.kind === "set") &&
+        // If either 'setClassMethods' or 'noClassPrototypeAssign' is not
+        // enabled we need to emit `createClass` anyway
+        assumptions.noClassPrototypeAssign
+      ) {
+        processAccessorToDefine(
+          node as Extract<typeof node, { kind: "get" | "set" }>,
+        );
+        return;
+      }
     }
 
     const placement = node.static ? "static" : "instance";
@@ -563,40 +635,60 @@ export default function transformClass(
     }
   }
 
-  function processMethod(node: t.ClassMethod) {
-    if (assumptions.setClassMethods && !node.decorators) {
-      // use assignments instead of define properties for loose classes
-      let { classRef } = classState;
-      if (!node.static) {
-        insertProtoAliasOnce();
-        classRef = classState.protoAlias!;
-      }
+  function processMethodToSet(node: t.ClassMethod & { kind: "method" }) {
+    processMethodInline(node, (classRef, func) => {
       const methodName = t.memberExpression(
-        t.cloneNode(classRef!),
+        t.cloneNode(classRef),
         node.key,
         node.computed || t.isLiteral(node.key),
       );
+      return t.assignmentExpression("=", methodName, func);
+    });
+  }
 
-      const func: t.Expression = t.functionExpression(
-        // @ts-expect-error We actually set and id through .ensureFunctionName
-        node.id,
-        // @ts-expect-error Fixme: should throw when we see TSParameterProperty
-        node.params,
-        node.body,
-        node.generator,
-        node.async,
-      );
-      t.inherits(func, node);
+  function processAccessorToDefine(
+    node: t.ClassMethod & { kind: "get" | "set" },
+  ) {
+    processMethodInline(node, (classRef, func) => {
+      const key =
+        node.computed || t.isLiteral(node.key)
+          ? node.key
+          : t.stringLiteral(node.key.name);
+      return t.callExpression(file.addHelper("defineAccessor"), [
+        t.stringLiteral(node.kind),
+        t.cloneNode(classRef),
+        key,
+        func,
+      ]);
+    });
+  }
 
-      const expr = t.expressionStatement(
-        t.assignmentExpression("=", methodName, func),
-      );
-      t.inheritsComments(expr, node);
-      classState.body.push(expr);
-      return true;
+  function processMethodInline(
+    node: t.ClassMethod & { kind: "method" | "get" | "set" },
+    buildExpr: (
+      classRef: t.Identifier,
+      func: t.FunctionExpression,
+    ) => t.Expression,
+  ) {
+    let { classRef } = classState;
+    if (!node.static) {
+      insertProtoAliasOnce();
+      classRef = classState.protoAlias!;
     }
 
-    return false;
+    const func = t.functionExpression(
+      // @ts-expect-error We actually set and id through .ensureFunctionName
+      node.id,
+      // @ts-expect-error Fixme: should throw when we see TSParameterProperty
+      node.params,
+      node.body,
+      node.generator,
+      node.async,
+    );
+    t.inherits(func, node);
+    const expr = t.expressionStatement(buildExpr(classRef!, func));
+    t.inheritsComments(expr, node);
+    classState.body.push(expr);
   }
 
   function insertProtoAliasOnce() {
@@ -625,7 +717,11 @@ export default function transformClass(
     classState.body.unshift(
       t.expressionStatement(
         t.callExpression(
-          file.addHelper(isLoose ? "inheritsLoose" : "inherits"),
+          file.addHelper(
+            assumptions.setClassMethods && assumptions.noClassPrototypeAssign
+              ? "inheritsLoose"
+              : "inherits",
+          ),
           [
             t.cloneNode(classState.classRef!),
             t.cloneNode(classState.superName),
@@ -636,12 +732,13 @@ export default function transformClass(
   }
 
   function extractDynamicKeys() {
-    const node = path.node;
     const { dynamicKeys } = classState;
 
-    for (const elem of node.body.body) {
-      if (!t.isClassMethod(elem) || !elem.computed) continue;
+    for (const elemPath of path.get("body.body")) {
+      if (!elemPath.isClassMethod({ computed: true })) continue;
+      const elem = elemPath.node;
       if (scope.isPure(elem.key, /* constants only*/ true)) continue;
+      if (isAssignedOnceBefore(elemPath.get("key"), path)) continue;
 
       const id = scope.generateUidIdentifierBasedOnNode(elem.key);
       dynamicKeys.set(id.name, elem.key);
@@ -685,6 +782,12 @@ export default function transformClass(
 
   function classTransformer(path: NodePath<t.Class>) {
     const node = path.node;
+
+    if (node.decorators?.length) {
+      throw path.buildCodeFrameError(
+        "Class has decorators, put the decorator plugin before the classes one.",
+      );
+    }
 
     classState.superName = node.superClass;
     // this is the name of the binding that will **always** reference the class we've constructed
@@ -752,13 +855,15 @@ export default function transformClass(
     if (constructorOnly) {
       // named class with only a constructor
       const expr = t.toExpression(classState.construct);
-      return isLoose ? expr : createClassHelper([expr]);
+      return assumptions.noClassPrototypeAssign
+        ? expr
+        : createClassHelper([expr]);
     }
 
     if (!classState.pushedCreateClass) {
       body.push(
         t.returnStatement(
-          isLoose
+          assumptions.noClassPrototypeAssign
             ? t.cloneNode(classState.classRef)
             : createClassHelper([t.cloneNode(classState.classRef)]),
         ),

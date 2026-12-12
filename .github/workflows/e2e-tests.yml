@@ -19,13 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
+          persist-credentials: false
+          # "yarn release-tool version" looks for the latest tags in the
+          # commit history, but it doesn't need the old trees and blobs.
           fetch-depth: 0
+          filter: tree:0
       - name: Use Node.js latest
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: latest
+          node-version: 26
           cache: "yarn"
       - name: Publish
         run: ./scripts/integration-tests/publish-local.sh
@@ -47,6 +51,7 @@ jobs:
       matrix:
         project:
           - babel
+          - babel-old-version
           - create-react-app
           # - vue-cli
           # - react-native
@@ -58,38 +63,46 @@ jobs:
     steps:
       - name: Get yarn1 cache directory path
         id: yarn1-cache-dir-path
-        run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
+        run: |
+          dir=$(yarn cache dir)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       # Pin node to 22 for create-react-app project.
       # The create-react-app e2e breaking test throws
       # http fetch GET https://localhost:4873/zwitch/-/zwitch-1.0.5.tgz attempt 3 failed with ERR_SSL_WRONG_VERSION_NUMBER
       # when installing on Node.js 24. It might be an npm issue.
-      - name: Use Node.js ${{ matrix.project == 'create-react-app' && '22' || 'latest' }}
-        uses: actions/setup-node@v6
+      - name: Use Node.js ${{ matrix.project == 'create-react-app' && '22' || '26' }}
+        uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.project == 'create-react-app' && '22' || 'latest' }}
+          node-version: ${{ matrix.project == 'create-react-app' && '22' || '26' }}
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
-        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
-      - name: Use yarn1 cache
-        uses: actions/cache@v5
-        id: yarn1-cache # use this to check for `cache-hit` (`steps.yarn-cache.outputs.cache-hit != 'true'`)
+        run: |
+          dir=$(yarn config get cacheFolder)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+      - name: Restore yarn1 cache
+        uses: actions/cache/restore@v6
+        id: yarn1-cache
         with:
           path: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
           key: ${{ runner.os }}-yarn1-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
           restore-keys: ${{ runner.os }}-yarn1-e2e-${{ matrix.project }}-
-      - name: Use yarn cache
-        uses: actions/cache@v5
-        id: yarn-cache # use this to check for `cache-hit` (`steps.yarn-cache.outputs.cache-hit != 'true'`)
+      - name: Restore yarn cache
+        uses: actions/cache/restore@v6
+        id: yarn-cache
         with:
           path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
           key: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-${{ hashFiles('**/yarn.lock') }}
           restore-keys: ${{ runner.os }}-yarn-e2e-${{ matrix.project }}-
       - name: Clean babel cache
+        env:
+          YARN1_CACHE_DIR: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
+          YARN_CACHE_DIR: ${{ steps.yarn-cache-dir-path.outputs.dir }}
         run: |
-          rm -rf ${{ steps.yarn1-cache-dir-path.outputs.dir }}/*babel*
-          rm -rf ${{ steps.yarn-cache-dir-path.outputs.dir }}/*babel*
+          rm -rf -- "${YARN1_CACHE_DIR:?}"/*babel* "${YARN_CACHE_DIR:?}"/*babel*
       - uses: actions/download-artifact@v8
         with:
           name: verdaccio-workspace
@@ -98,3 +111,17 @@ jobs:
         run: tar -C /tmp -xf /tmp/verdaccio-workspace.tar
       - name: Test
         run: ./scripts/integration-tests/e2e-${{ matrix.project }}.sh
+      # The tests leave new yarn.lock files in scripts/integration-tests/tmp, so
+      # reuse the key computed by the restore step instead of hashing them again.
+      - name: Save yarn1 cache
+        if: github.event_name == 'push' && steps.yarn1-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.yarn1-cache-dir-path.outputs.dir }}
+          key: ${{ steps.yarn1-cache.outputs.cache-primary-key }}
+      - name: Save yarn cache
+        if: github.event_name == 'push' && steps.yarn-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
+          key: ${{ steps.yarn-cache.outputs.cache-primary-key }}

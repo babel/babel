@@ -1,6 +1,6 @@
 FLOW_COMMIT = ce660230358806c4d210ad24c170b02f5395bfce
-TEST262_COMMIT = d53ebc8b1931d9f1541e43d59650776e4b766248
-TYPESCRIPT_COMMIT = 2dfdbbabae955186f821925c629a37d8df76bab2
+TEST262_COMMIT = bbe9abba631d99776d5c7e083a1e30ff7537dafa
+TYPESCRIPT_COMMIT = 23091b541b898c22c9695f72b417bdb631261c37
 
 SOURCES = packages codemods eslint
 
@@ -11,13 +11,22 @@ COMMA_SEPARATED_SOURCES = $(subst $(SPACE),$(COMMA),$(SOURCES))
 
 YARN := yarn
 NODE := $(YARN) node
-MAKEJS := node Makefile.js
+MAKEJS := node Makefile.ts
 
+# `make gulp <task>...` runs the build tasks defined in Gulpfile.ts: the goals
+# after `gulp` are task names, not the targets below.
+ifeq ($(firstword $(MAKECMDGOALS)),gulp)
+GULP_TASKS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+
+.PHONY: gulp $(GULP_TASKS)
+gulp:
+	node Gulpfile.ts $(GULP_TASKS)
+
+$(GULP_TASKS):
+	@:
+else
 
 .PHONY: build build-dist watch lint fix clean test-clean test-only test test-ci publish bootstrap
-
-Makefile.js: Makefile.source.ts yarn.lock .yarn/install-state.gz
-	$(NODE) ./scripts/pack-script.ts
 
 build:
 	$(MAKEJS) build
@@ -40,15 +49,12 @@ bundle-babel-parser-dts:
 build-flow-typings:
 	$(MAKEJS) build-flow-typings
 
-# For TypeScript older than 3.7
-build-typescript-legacy-typings:
-	$(MAKEJS) build-typescript-legacy-typings
-
 build-standalone:
 	$(MAKEJS) build-standalone
 
-build-standalone-ci: build-no-bundle-ci
-	$(MAKEJS) build-standalone
+build-standalone-ci: bootstrap-only
+	node Gulpfile.ts build-dev-standalone
+	$(MAKE) build-flow-typings
 
 prepublish-build-standalone:
 	$(MAKEJS) prepublish-build-standalone
@@ -60,6 +66,9 @@ build-plugin-transform-runtime-dist:
 
 watch:
 	$(MAKEJS) watch
+
+watch-perf:
+	$(MAKEJS) watch-perf
 
 code-quality: lint
 
@@ -132,10 +141,8 @@ clean-all:
 
 
 build-no-bundle-ci: bootstrap-only
-	$(MAKE) bundle-babel-parser-dts
-	$(YARN) gulp build-dev
+	node Gulpfile.ts build-dev
 	$(MAKE) build-flow-typings
-	$(MAKE) build-dist
 
 # Does not work on Windows; use "$(YARN) jest" instead
 test-only:
@@ -197,12 +204,4 @@ new-version-checklist:
 new-version:
 	$(MAKEJS) new-version
 
-publish-test:
-ifneq ("$(I_AM_USING_VERDACCIO)", "I_AM_SURE")
-	echo "You probably don't know what you are doing"
-	exit 1
 endif
-	$(YARN) release-tool version $(VERSION) --all --yes --tag-version-prefix="version-e2e-test-"
-	$(MAKE) prepublish-no-test
-	YARN_NPM_PUBLISH_REGISTRY=http://localhost:4873 $(YARN) release-tool publish --yes --tag-version-prefix="version-e2e-test-"
-	$(MAKE) clean

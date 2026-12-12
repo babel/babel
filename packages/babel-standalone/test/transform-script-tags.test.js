@@ -1,6 +1,4 @@
 import fs from "node:fs";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
 
 describe("transformScriptTags", () => {
   let standaloneSource;
@@ -10,7 +8,7 @@ describe("transformScriptTags", () => {
       new URL("../babel.js", import.meta.url),
       "utf8",
     );
-    JSDOM = require("jsdom").JSDOM;
+    ({ JSDOM } = await import("jsdom"));
   });
   it("should transform script element with type 'text/babel'", () => {
     const dom = new JSDOM(

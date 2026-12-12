@@ -4,6 +4,8 @@ import { addNamed } from "@babel/helper-module-imports";
 
 import getSupport from "./platforms-support.ts";
 
+export { createImportTypeAsDefaultPlugin } from "./plugin-x-modules.ts";
+
 function imp(file: File, name: string, module: string) {
   return addNamed(file.path, name, module, { importedType: "es6" });
 }
@@ -315,7 +317,7 @@ export function injectParallelStaticImports(
   programPath: NodePath<t.Program>,
   data: { id: t.Identifier; fetch: t.Expression }[],
   needsAwait: boolean,
-): void {
+): NodePath<t.VariableDeclaration> | undefined {
   if (data.length === 0) return;
 
   const program = programPath.node;
@@ -337,8 +339,10 @@ export function injectParallelStaticImports(
   PREV_PARALLEL_IMPORTS.set(program, { node: varDecl, data, needsAwait });
 
   if (replacementIndex === -1) {
-    programPath.unshiftContainer("body", varDecl);
+    return programPath.unshiftContainer("body", varDecl)[0];
   } else {
-    programPath.get(`body.${replacementIndex}`).replaceWith(varDecl);
+    return (
+      programPath.get(`body.${replacementIndex}`) as NodePath<t.Statement>
+    ).replaceWith(varDecl)[0];
   }
 }

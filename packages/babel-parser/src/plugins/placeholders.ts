@@ -251,17 +251,11 @@ export default (superClass: typeof Parser) =>
     }
 
     parseBlock(
-      allowDirectives?: boolean,
       createNewLexicalScope?: boolean,
-      afterBlockParse?: (hasStrictModeDirective: boolean) => void,
     ): MaybePlaceholder<"BlockStatement"> {
       return (
         this.parsePlaceholder("BlockStatement") ||
-        super.parseBlock(
-          allowDirectives,
-          createNewLexicalScope,
-          afterBlockParse,
-        )
+        super.parseBlock(createNewLexicalScope)
       );
     }
 
@@ -404,7 +398,9 @@ export default (superClass: typeof Parser) =>
       if (!this.isContextual(tt._from) && !this.match(tt.comma)) {
         // import %%STRING%%;
         node.source = this.finishPlaceholder(placeholder, "StringLiteral");
+        this.maybeParseImportAttributes(node);
         this.semicolon();
+        this.sawUnambiguousESM = true;
         return this.finishNode(node, "ImportDeclaration");
       }
 
@@ -421,13 +417,11 @@ export default (superClass: typeof Parser) =>
         const hasStarImport = this.maybeParseStarImportSpecifier(node);
 
         // import %%DEFAULT%%, { ...
-        if (!hasStarImport) this.parseNamedImportSpecifiers(node);
+        if (!hasStarImport) this.parseNamedOrFilteredImportSpecifiers(node);
       }
 
       this.expectContextual(tt._from);
-      node.source = this.parseImportSource();
-      this.semicolon();
-      return this.finishNode(node, "ImportDeclaration");
+      return super.parseImportSourceAndAttributes(node);
     }
 
     parseImportSource(): MaybePlaceholder<"StringLiteral"> {

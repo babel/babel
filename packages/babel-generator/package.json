@@ -1,6 +1,6 @@
 {
   "name": "@babel/generator",
-  "version": "8.0.6",
+  "version": "8.1.7",
   "description": "Turns an AST into code.",
   "author": "The Babel Team (https://babel.dev/team)",
   "license": "MIT",
@@ -23,7 +23,7 @@
     "@babel/types": "workspace:^",
     "@jridgewell/gen-mapping": "catalog:",
     "@jridgewell/trace-mapping": "catalog:",
-    "@types/jsesc": "^2.5.0",
+    "@types/jsesc": "^3.0.3",
     "jsesc": "^3.0.2"
   },
   "devDependencies": {

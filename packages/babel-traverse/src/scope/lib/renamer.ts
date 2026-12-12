@@ -25,13 +25,22 @@ const getRenameVisitor = () =>
         if (path.isMethod()) {
           path.requeueComputedKeyAndDecorators();
         }
+        if (path.isFunction()) {
+          // Parameters cannot see the declarations of the function body.
+          const kind = path.scope.getOwnBinding(state.oldName)?.kind;
+          if (kind && kind !== "param" && kind !== "local") {
+            for (const param of path.get("params")) {
+              path.context.maybeQueue(param);
+            }
+          }
+        }
         if (path.isSwitchStatement()) {
           path.context.maybeQueue(path.get("discriminant"));
         }
       }
     },
 
-    ObjectProperty({ node, scope }, state) {
+    ObjectProperty({ node, parent, scope }, state) {
       const { name } = node.key as Identifier;
       if (
         node.shorthand &&
@@ -44,20 +53,31 @@ const getRenameVisitor = () =>
         scope.getBindingIdentifier(name) === state.binding.identifier
       ) {
         node.shorthand = false;
+        // `{ __proto__ }` defines an own property, while `{ __proto__: v }`
+        // sets the prototype.
+        if (name === "__proto__" && t.isObjectExpression(parent)) {
+          node.computed = true;
+          node.key = t.stringLiteral("__proto__");
+        }
       }
     },
 
-    "AssignmentExpression|Declaration|VariableDeclarator"(
+    "AssignmentExpression|ForXStatement|Declaration|VariableDeclarator"(
       path: NodePath<
-        t.AssignmentExpression | t.Declaration | t.VariableDeclarator
+        | t.AssignmentExpression
+        | t.ForXStatement
+        | t.Declaration
+        | t.VariableDeclarator
       >,
       state,
     ) {
       if (path.isVariableDeclaration()) return;
-      const ids = path.isAssignmentExpression()
-        ? // See https://github.com/babel/babel/issues/16694
-          getAssignmentIdentifiers(path.node)
-        : path.getOuterBindingIdentifiers();
+      const ids =
+        path.isAssignmentExpression() || path.isForXStatement()
+          ? // See https://github.com/babel/babel/issues/16694
+            // and https://github.com/babel/babel/issues/18561
+            getAssignmentIdentifiers(path.node)
+          : path.getOuterBindingIdentifiers();
 
       for (const name in ids) {
         if (name === state.oldName) ids[name].name = state.newName;

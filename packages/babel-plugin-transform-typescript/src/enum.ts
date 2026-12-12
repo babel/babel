@@ -40,7 +40,7 @@ export default function transpileEnum(
       // If the enum merges with an enum or namespace that comes before it,
       // the variable for this binding has already been declared by that
       // declaration's transform: assign to it instead of re-declaring it.
-      const existingBinding = path.scope.getOwnBinding(name);
+      const existingBinding = getMergedBinding(path);
       const isSeen =
         existingBinding != null && existingBinding.identifier !== node.id;
 
@@ -73,6 +73,19 @@ export default function transpileEnum(
 
     default:
       throw new Error(`Unexpected enum parent '${path.parent.type}`);
+  }
+}
+
+function getMergedBinding(path: NodePath<t.TSEnumDeclaration>) {
+  const binding = path.scope.getBinding(path.node.id.name);
+  if (!binding) return;
+  if (
+    binding.scope === path.scope ||
+    // Block-scoping may have already turned the let from a previous enum in
+    // this block into a var and moved it up to the function scope.
+    binding.path.parentPath?.parent === path.parent
+  ) {
+    return binding;
   }
 }
 
@@ -149,7 +162,7 @@ function isSyntacticallyString(expr: t.Expression): boolean {
  *     Z = X | Y,
  *   }
  */
-type PreviousEnumMembers = Map<string, number | string | undefined>;
+export type PreviousEnumMembers = Map<string, number | string | undefined>;
 
 type EnumSelfReferenceVisitorState = {
   seen: PreviousEnumMembers;
@@ -192,9 +205,16 @@ const enumSelfReferenceVisitor = {
   ReferencedIdentifier,
 };
 
-export function translateEnumValues(path: NodePath<t.TSEnumDeclaration>, t: t) {
-  const bindingIdentifier = path.scope.getBindingIdentifier(path.node.id.name)!;
-  const seen: PreviousEnumMembers = ENUMS.get(bindingIdentifier) ?? new Map();
+export function translateEnumValues(
+  path: NodePath<t.TSEnumDeclaration>,
+  t: t,
+  prevMembers?: PreviousEnumMembers,
+) {
+  const mergedBinding = getMergedBinding(path);
+  const seen: PreviousEnumMembers =
+    prevMembers ??
+    (mergedBinding && ENUMS.get(mergedBinding.identifier)) ??
+    new Map();
 
   // Start at -1 so the first enum member is its increment, 0.
   let constValue: number | string | undefined = -1;
@@ -214,7 +234,7 @@ export function translateEnumValues(path: NodePath<t.TSEnumDeclaration>, t: t) {
       const initializer = member.initializer;
       let value: t.Expression;
       if (initializer) {
-        constValue = computeConstantValue(initializerPath, seen);
+        constValue = computeConstantValue(initializerPath, path, seen);
         if (constValue !== undefined) {
           seen.set(name, constValue);
           assert(
@@ -254,7 +274,7 @@ export function translateEnumValues(path: NodePath<t.TSEnumDeclaration>, t: t) {
         }
       } else if (typeof constValue === "number") {
         constValue += 1;
-        value = t.numericLiteral(constValue);
+        value = t.valueToNode(constValue);
         seen.set(name, constValue);
       } else if (typeof constValue === "string") {
         throw path.buildCodeFrameError("Enum member must have initializer.");
@@ -284,6 +304,7 @@ export function translateEnumValues(path: NodePath<t.TSEnumDeclaration>, t: t) {
 // Based on the TypeScript repository's `computeConstantValue` in `checker.ts`.
 function computeConstantValue(
   path: NodePath,
+  enumPath: NodePath<t.TSEnumDeclaration>,
   prevMembers?: PreviousEnumMembers,
   seen = new Set<t.Identifier>(),
 ): number | string | undefined {
@@ -349,8 +370,10 @@ function computeConstantValue(
       ) {
         return;
       }
-      const bindingIdentifier = path.scope.getBindingIdentifier(obj.name);
-      const data = ENUMS.get(bindingIdentifier!);
+      const data =
+        obj.name === enumPath.node.id.name && enumPath.isAncestor(path)
+          ? prevMembers
+          : ENUMS.get(path.scope.getBindingIdentifier(obj.name)!);
       if (!data) return;
       // @ts-expect-error checked above
       return data.get(prop.computed ? prop.value : prop.name);
@@ -373,7 +396,7 @@ function computeConstantValue(
       if (seen.has(path.node)) return;
       seen.add(path.node);
 
-      value = computeConstantValue(path.resolve(), prevMembers, seen);
+      value = computeConstantValue(path.resolve(), enumPath, prevMembers, seen);
       return value;
     }
   }

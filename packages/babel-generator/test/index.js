@@ -4,12 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import fixtures from "@babel/helper-fixtures";
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
-import { commonJS } from "$repo-utils";
 import { encode } from "@jridgewell/sourcemap-codec";
 
 import generate from "../lib/index.js";
-
-const { __dirname } = commonJS(import.meta.url);
 
 describe("generation", function () {
   it("multiple sources", function () {
@@ -894,6 +891,87 @@ describe("generation", function () {
     `);
   });
 
+  it("disables source map ranges when an inputSourceMap is provided", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      const code = "var t = x => x * x;";
+      const opts = {
+        sourceMaps: true,
+        filename: "input.js",
+        inputSourceMap: {
+          version: 3,
+          names: ["t", "x"],
+          sources: ["source-maps/arrow-function/input.js"],
+          mappings:
+            "AAAA,IAAIA,CAAC,GAAG,SAAJA,CAACA,CAAGC,CAAC;EAAA,OAAIA,CAAC,GAAGA,CAAC;AAAA",
+        },
+      };
+
+      const withRanges = generate(parse(code), {
+        ...opts,
+        sourceMapRanges: true,
+      }).map;
+      const withoutRanges = generate(parse(code), opts).map;
+
+      expect(withRanges.rangeMappings).toBeUndefined();
+      expect(withRanges).toEqual(withoutRanges);
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "The code generator has disabled source map ranges for input.js",
+        ),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("source map ranges do not drop named mappings in compact mode", () => {
+    const code = "var a = b;";
+    const ast = parse(code, { sourceFilename: "inline" });
+    t.traverseFast(ast, node => {
+      if (node.type === "Identifier") node.name += "_";
+    });
+
+    const { rawMappings } = generate(
+      ast,
+      { sourceMaps: true, sourceMapRanges: true, compact: true },
+      code,
+    );
+
+    expect(rawMappings.filter(m => m.name).map(m => m.name)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("source map ranges do not drop mappings on different generated lines", () => {
+    const code = "debugger;";
+    const ast = parse(code, { sourceFilename: "inline" });
+    ast.program.body.push(t.cloneNode(ast.program.body[0], true, false));
+
+    const { rawMappings } = generate(
+      ast,
+      { sourceMaps: true, sourceMapRanges: true },
+      code,
+    );
+
+    expect(
+      rawMappings.map(({ generated, original }) => [generated, original]),
+    ).toEqual([
+      [
+        { line: 1, column: 0 },
+        { line: 1, column: 0 },
+      ],
+      [
+        { line: 2, column: 0 },
+        { line: 1, column: 0 },
+      ],
+    ]);
+  });
+
   it("should not throw when loc.column === 0 with inputSourceMap", () => {
     const ast = parseExpression("a(\n)");
 
@@ -1402,6 +1480,100 @@ describe("programmatic generation", function () {
     });
   });
 
+  describe("numeric literal with an infinite value", () => {
+    // `Infinity` is an identifier (it can be shadowed), not a numeric
+    // literal, so it must never be printed as the spelling of the node.
+    // @babel/types rejects t.numericLiteral(Infinity), but such a node can
+    // still come from the parser (`1e1000`) and lose its `extra.raw`.
+    const infinity = { type: "NumericLiteral", value: Infinity };
+
+    it("without raw", () => {
+      const output = generate(infinity).code;
+      expect(output).toBe("1e999");
+      expect(parseExpression(output)).toMatchObject({
+        type: "NumericLiteral",
+        value: Infinity,
+      });
+    });
+
+    it("jsescOption.numbers", () => {
+      const output = generate(infinity, {
+        jsescOption: { numbers: "hexadecimal" },
+      }).code;
+      expect(output).toBe("1e999");
+    });
+  });
+
+  it("numeric literal with a NaN value", () => {
+    // There is no NaN numeric literal, and `NaN` is an identifier that can be
+    // shadowed
+    const nan = { type: "NumericLiteral", value: NaN };
+    expect(generate(nan).code).toBe("(0 / 0)");
+    expect(
+      generate(t.memberExpression(nan, t.identifier("x")), { minified: true })
+        .code,
+    ).toBe("(0/0).x");
+  });
+
+  describe("JSX attribute strings", () => {
+    function generateAttribute(value, opts) {
+      const ast = parse(`<a b="x" />;`, { plugins: ["jsx"] });
+      ast.program.body[0].expression.openingElement.attributes[0].value = value;
+      return generate(ast, opts).code;
+    }
+
+    function parseAttribute(code) {
+      return parse(code, { plugins: ["jsx"] }).program.body[0].expression
+        .openingElement.attributes[0].value.value;
+    }
+
+    it.each([
+      [String.raw`"a\"b"`, `<a b='a"b' />;`],
+      [String.raw`"a\nb"`, `<a b="a\nb" />;`],
+      [String.raw`"\x5c"`, String.raw`<a b="\" />;`],
+      [`"&amp;"`, `<a b="&amp;amp;" />;`],
+    ])("does not reuse the raw of the JS string %s", (input, expected) => {
+      const value = parseExpression(input);
+      const code = generateAttribute(value);
+      expect(code).toBe(expected);
+      expect(parseAttribute(code)).toBe(value.value);
+      const minified = generateAttribute(value, { minified: true });
+      expect(parseAttribute(minified)).toBe(value.value);
+    });
+
+    it("keeps the raw of JSX strings", () => {
+      const input = `<a b='\\w' c="&quot;" d="&nbsp;&#65;" e="a & b" />;`;
+      const ast = parse(input, { plugins: ["jsx"] });
+      expect(generate(ast).code).toBe(input);
+    });
+
+    it("jsescOption.quotes", () => {
+      const quoted = (value, quotes) =>
+        generateAttribute(t.stringLiteral(value), { jsescOption: { quotes } });
+      expect(quoted("x", "single")).toBe(`<a b='x' />;`);
+      expect(quoted("x", "double")).toBe(`<a b="x" />;`);
+      expect(quoted("it's", "single")).toBe(`<a b="it's" />;`);
+      expect(quoted(`'"`, "single")).toBe(`<a b='&apos;"' />;`);
+      expect(quoted(`'"`, "double")).toBe(`<a b="'&quot;" />;`);
+    });
+
+    it("encodes only an `&` that starts an entity", () => {
+      for (const value of ["a&b", "a&amp;b", "&#65;"]) {
+        const code = generateAttribute(t.stringLiteral(value));
+        expect(parseAttribute(code)).toBe(value);
+      }
+      expect(generateAttribute(t.stringLiteral("a&b"))).toBe(`<a b="a&b" />;`);
+    });
+
+    it("counts the lines of a multiline value with retainLines", () => {
+      const ast = parse(`<a b="x\ny" />;\nfoo();`, { plugins: ["jsx"] });
+      for (const minified of [false, true]) {
+        const { code } = generate(ast, { retainLines: true, minified });
+        expect(code.split("\n")[2]).toBe("foo();");
+      }
+    });
+  });
+
   describe("jsescOption.minimal", () => {
     const string = t.stringLiteral("\u8868\u683C_\u526F\u672C");
 
@@ -1432,6 +1604,16 @@ describe("programmatic generation", function () {
       );
       const output = generate(tsInterfaceDeclaration).code;
       expect(output).toBe("interface A {}");
+    });
+  });
+
+  describe("using declaration", () => {
+    it("can be generated without a parent", () => {
+      const usingDeclaration = t.variableDeclaration("using", [
+        t.variableDeclarator(t.identifier("of"), t.identifier("x")),
+      ]);
+      const output = generate(usingDeclaration).code;
+      expect(output).toBe("using of = x;");
     });
   });
 
@@ -1622,7 +1804,7 @@ suites.forEach(function (testSuite) {
             };
             const actualAst = parse(actualCode, parserOpts);
             const options = {
-              sourceFileName: path.relative(__dirname, actual.loc),
+              sourceFileName: path.relative(import.meta.dirname, actual.loc),
               ...task.options,
               sourceMaps: task.sourceMap ? true : task.options.sourceMaps,
             };

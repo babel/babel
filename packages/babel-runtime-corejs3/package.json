@@ -1,6 +1,6 @@
 {
   "name": "@babel/runtime-corejs3",
-  "version": "8.0.7",
+  "version": "8.1.7",
   "description": "babel's modular runtime helpers with core-js@3 polyfilling",
   "license": "MIT",
   "publishConfig": {
@@ -76,6 +76,11 @@
       "node": "./helpers/awaitAsyncGenerator.js",
       "import": "./helpers/esm/awaitAsyncGenerator.js",
       "default": "./helpers/awaitAsyncGenerator.js"
+    },
+    "./helpers/callSpread": {
+      "node": "./helpers/callSpread.js",
+      "import": "./helpers/esm/callSpread.js",
+      "default": "./helpers/callSpread.js"
     },
     "./helpers/callSuper": {
       "node": "./helpers/callSuper.js",
@@ -167,6 +172,11 @@
       "import": "./helpers/esm/createForOfIteratorHelperLoose.js",
       "default": "./helpers/createForOfIteratorHelperLoose.js"
     },
+    "./helpers/createModuleNsFilter": {
+      "node": "./helpers/createModuleNsFilter.js",
+      "import": "./helpers/esm/createModuleNsFilter.js",
+      "default": "./helpers/createModuleNsFilter.js"
+    },
     "./helpers/createSuper": {
       "node": "./helpers/createSuper.js",
       "import": "./helpers/esm/createSuper.js",
@@ -192,6 +202,11 @@
       "import": "./helpers/esm/extends.js",
       "default": "./helpers/extends.js"
     },
+    "./helpers/filterModuleNamespace": {
+      "node": "./helpers/filterModuleNamespace.js",
+      "import": "./helpers/esm/filterModuleNamespace.js",
+      "default": "./helpers/filterModuleNamespace.js"
+    },
     "./helpers/get": {
       "node": "./helpers/get.js",
       "import": "./helpers/esm/get.js",
@@ -206,6 +221,11 @@
       "node": "./helpers/identity.js",
       "import": "./helpers/esm/identity.js",
       "default": "./helpers/identity.js"
+    },
+    "./helpers/immutableUint8Array": {
+      "node": "./helpers/immutableUint8Array.js",
+      "import": "./helpers/esm/immutableUint8Array.js",
+      "default": "./helpers/immutableUint8Array.js"
     },
     "./helpers/importDeferProxy": {
       "node": "./helpers/importDeferProxy.js",
@@ -321,6 +341,11 @@
       "node": "./helpers/possibleConstructorReturn.js",
       "import": "./helpers/esm/possibleConstructorReturn.js",
       "default": "./helpers/possibleConstructorReturn.js"
+    },
+    "./helpers/processResponse": {
+      "node": "./helpers/processResponse.js",
+      "import": "./helpers/esm/processResponse.js",
+      "default": "./helpers/processResponse.js"
     },
     "./helpers/readOnlyError": {
       "node": "./helpers/readOnlyError.js",

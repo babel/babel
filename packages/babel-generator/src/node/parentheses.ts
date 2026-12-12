@@ -48,15 +48,16 @@ const isClassExtendsClause = (
   node: t.Node,
   parent: any,
   parentId: number,
-): parent is t.Class => {
+): parent is t.Class | t.StructDeclaration => {
   return (
     (parentId === __node("ClassDeclaration") ||
-      parentId === __node("ClassExpression")) &&
+      parentId === __node("ClassExpression") ||
+      parentId === __node("StructDeclaration")) &&
     parent.superClass === node
   );
 };
 
-const hasPostfixPart = (node: t.Node, parent: any, parentId: number) => {
+export const hasPostfixPart = (node: t.Node, parent: any, parentId: number) => {
   switch (parentId) {
     case __node("MemberExpression"):
     case __node("OptionalMemberExpression"):
@@ -69,6 +70,8 @@ const hasPostfixPart = (node: t.Node, parent: any, parentId: number) => {
       return parent.tag === node;
     case __node("TSNonNullExpression"):
       return true;
+    case __node("TSInstantiationExpression"):
+      return parent.expression === node;
   }
 
   return false;
@@ -116,6 +119,16 @@ function needsParenBeforeExpressionBrace(tokenContext: number) {
       (TokenContext.expressionStatement | TokenContext.arrowBody)) >
     0
   );
+}
+
+export function ModuleExpression(
+  node: t.ModuleExpression,
+  parent: t.Node,
+  parentId: number,
+  tokenContext: number,
+): boolean {
+  // `class A extends module {} {}` has an identifier as its superclass
+  return (tokenContext & TokenContext.classHeritage) > 0;
 }
 
 export function ObjectExpression(
@@ -227,9 +240,10 @@ export function TSAsExpression(
   parentId: number,
 ): boolean {
   if (
-    (parentId === __node("AssignmentExpression") ||
+    parentId === __node("UpdateExpression") ||
+    ((parentId === __node("AssignmentExpression") ||
       parentId === __node("AssignmentPattern")) &&
-    parent.left === node
+      parent.left === node)
   ) {
     return true;
   }
@@ -245,7 +259,19 @@ export function TSAsExpression(
 
 export { TSAsExpression as TSSatisfiesExpression };
 
-export { UnaryLike as TSTypeAssertion };
+export function TSTypeAssertion(
+  node: t.TSTypeAssertion,
+  parent: any,
+  parentId: number,
+): boolean {
+  return (
+    parentId === __node("UpdateExpression") ||
+    ((parentId === __node("AssignmentExpression") ||
+      parentId === __node("AssignmentPattern")) &&
+      parent.left === node) ||
+    UnaryLike(node, parent, parentId)
+  );
+}
 
 export function TSConditionalType(
   node: t.TSConditionalType,
@@ -283,18 +309,24 @@ export function TSUnionType(
       return true;
     case __node("TSIndexedAccessType"):
       return parent.objectType === node;
+    case __node("TSUnionType"):
+      // A single-member union is printed with its leading `|`, which would
+      // merge with the parent: `A | (| B)` must not become `A | | B`
+      return node.type === "TSUnionType" && node.types.length === 1;
   }
   return false;
 }
 
 export function TSIntersectionType(
-  node: t.TSUnionType,
+  node: t.TSIntersectionType,
   parent: any,
   parentId: number,
 ): boolean {
   return (
     parentId === __node("TSTypeOperator") ||
-    TSTypeOperator(node, parent, parentId)
+    TSTypeOperator(node, parent, parentId) ||
+    // `A & (& B)` must not become `A & & B`
+    (parentId === __node("TSIntersectionType") && node.types.length === 1)
   );
 }
 
@@ -317,7 +349,7 @@ export function TSInferType(
 }
 
 export function TSTypeOperator(
-  node: t.TSTypeOperator | t.TSUnionType | t.TSInferType,
+  node: t.TSTypeOperator | t.TSUnionType | t.TSIntersectionType | t.TSInferType,
   parent: any,
   parentId: number,
 ): boolean {
@@ -342,8 +374,21 @@ export function TSInstantiationExpression(
     case __node("CallExpression"):
     case __node("OptionalCallExpression"):
     case __node("NewExpression"):
+      if (parent.callee !== node) return false;
+    // falls through
+    case __node("TaggedTemplateExpression"):
     case __node("TSInstantiationExpression"):
+      // `f<T><U>()` is not parsed as `(f<T>)<U>()`. Without type arguments
+      // on the parent, `(f<T>)()` is printed as `f<T>()`, which has the same
+      // runtime semantics.
       return parent.typeArguments != null;
+    case __node("MemberExpression"):
+    case __node("OptionalMemberExpression"):
+      // `a<b>.c` is invalid, and `a<b>[0]` is parsed as a comparison
+      return parent.object === node;
+    case __node("TSNonNullExpression"):
+      // `a<b>!` is invalid
+      return true;
   }
 
   return false;
@@ -404,7 +449,10 @@ export function SequenceExpression(
   ) {
     return false;
   }
-  if (parentId === __node("ClassDeclaration")) {
+  if (
+    parentId === __node("ClassDeclaration") ||
+    parentId === __node("StructDeclaration")
+  ) {
     return true;
   }
   if (parentId === __node("ForOfStatement")) {
@@ -418,7 +466,7 @@ export function SequenceExpression(
 }
 
 export function YieldExpression(
-  node: t.YieldExpression,
+  node: t.YieldExpression | t.AwaitExpression,
   parent: any,
   parentId: number,
 ): boolean {
@@ -435,7 +483,16 @@ export function YieldExpression(
   );
 }
 
-export { YieldExpression as AwaitExpression };
+export function AwaitExpression(
+  node: t.AwaitExpression,
+  parent: any,
+  parentId: number,
+): boolean {
+  // The argument-less `await` of F# pipelines (`x |> await`) is only valid
+  // as the pipeline body, and cannot be parenthesized
+  if (!node.argument) return false;
+  return YieldExpression(node, parent, parentId);
+}
 
 export function ClassExpression(
   node: t.ClassExpression,
@@ -469,7 +526,21 @@ function UnaryLike(
   );
 }
 
-export { UnaryLike as UnaryExpression, UnaryLike as SpreadElement };
+export function UnaryExpression(
+  node: t.UnaryExpression,
+  parent: any,
+  parentId: number,
+  tokenContext: number,
+): boolean {
+  return (
+    // `(throw a);` is not a throw statement
+    (node.operator === "throw" &&
+      (tokenContext & TokenContext.expressionStatement) > 0) ||
+    UnaryLike(node, parent, parentId)
+  );
+}
+
+export { UnaryLike as SpreadElement };
 
 export function FunctionExpression(
   node: t.FunctionExpression,
@@ -514,22 +585,6 @@ export function ConditionalExpression(
 
 export { ConditionalExpression as ArrowFunctionExpression };
 
-export function OptionalMemberExpression(
-  node: t.OptionalMemberExpression,
-  parent: any,
-  parentId: number,
-): boolean {
-  switch (parentId) {
-    case __node("CallExpression"):
-      return parent.callee === node;
-    case __node("MemberExpression"):
-      return parent.object === node;
-  }
-  return false;
-}
-
-export { OptionalMemberExpression as OptionalCallExpression };
-
 export function AssignmentExpression(
   node: t.AssignmentExpression,
   parent: any,
@@ -554,6 +609,12 @@ export function Identifier(
 ): boolean {
   if (getRawIdentifier && getRawIdentifier(node) !== node.name) {
     return false;
+  }
+
+  // With the `exportDefaultFrom` proposal, `export default from;` is
+  // ambiguous with `export default from "mod";`, so it is a syntax error
+  if (parentId === __node("ExportDefaultDeclaration") && node.name === "from") {
+    return true;
   }
 
   // 13.15.2 AssignmentExpression RS: Evaluation

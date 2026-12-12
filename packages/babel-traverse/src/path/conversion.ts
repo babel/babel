@@ -8,6 +8,7 @@ import {
   callExpression,
   conditionalExpression,
   expressionStatement,
+  functionExpression,
   identifier,
   jsxIdentifier,
   logicalExpression,
@@ -44,6 +45,7 @@ import { environmentVisitor, explode } from "../visitors.ts";
 import type NodePath from "./index.ts";
 import type { Visitor } from "../types.ts";
 import { setup } from "./context.ts";
+import { getOrCreateCachedPaths } from "../cache.ts";
 import type Scope from "../scope/index.ts";
 
 export function ensureBlock(
@@ -70,38 +72,35 @@ export function ensureBlock(
     return bodyNode;
   }
 
-  const statements: t.Statement[] = [];
-
-  let stringPath = "body";
-  let key;
-  let listKey;
+  // The path of the block is created while the block is empty: the body is
+  // then moved into it with its path, and the paths of its descendants, so
+  // that crawling the scope of the block does not register their scope
+  // information again through new paths.
+  const block = blockStatement([]);
+  this.node.body = block;
+  let parentPath = this.get("body") as NodePath;
+  const { scope } = parentPath;
+  let container: t.Node | t.Node[] = block.body;
+  let listKey: string | null = "body";
+  let key: string | number = 0;
   if (body.isStatement()) {
-    listKey = "body";
-    key = 0;
-    statements.push(body.node);
+    block.body.push(body.node);
   } else {
-    stringPath += ".body.0";
-    if (this.isFunction()) {
-      key = "argument";
-      statements.push(returnStatement(body.node));
-    } else {
-      key = "expression";
-      statements.push(expressionStatement(body.node));
-    }
+    const isFunction = this.isFunction();
+    container = isFunction
+      ? returnStatement(body.node)
+      : expressionStatement(body.node);
+    block.body.push(container);
+    parentPath = parentPath.get("body.0") as NodePath;
+    listKey = null;
+    key = isFunction ? "argument" : "expression";
   }
-
-  this.node.body = blockStatement(statements);
-  const parentPath = this.get(stringPath) as NodePath;
-  setup.call(
-    body,
-    parentPath,
-    listKey
-      ? // @ts-expect-error listKey must present in parent path
-        parentPath.node[listKey]
-      : parentPath.node,
-    listKey,
-    key,
-  );
+  getOrCreateCachedPaths(parentPath.node, parentPath).set(bodyNode, body);
+  (body as NodePath).parent = parentPath.node;
+  setup.call(body, parentPath, container, listKey, key);
+  // The block of a function body has no scope of its own: the body keeps the
+  // scope of the function
+  if (scope?.block === block) scope.crawl();
 
   // @ts-expect-error TS throws because ensureBlock returns the body node path
   // however, we don't use the return value and treat it as a transform and
@@ -135,10 +134,10 @@ export function unwrapFunctionEnvironment(
   hoistFunctionEnvironment(this);
 }
 
-function setType<N extends t.Node, T extends N["type"]>(
-  path: NodePath<N>,
+function setType<P extends NodePath, T extends P["type"]>(
+  path: P,
   type: T,
-): asserts path is NodePath<Extract<N, { type: T }>> {
+): asserts path is Extract<P, { type: T }> {
   path.node.type = type;
 }
 
@@ -174,7 +173,11 @@ export function arrowFunctionToExpression(
     self = self.ensureFunctionName(false) ?? self;
   }
 
-  const { thisBinding, fnPath: fn } = hoistFunctionEnvironment(
+  const {
+    thisBinding,
+    fnPath: fn,
+    capturedInParams,
+  } = hoistFunctionEnvironment(
     self,
     noNewArrows,
     allowInsertArrow,
@@ -210,7 +213,11 @@ export function arrowFunctionToExpression(
     return fn
       .replaceWith(
         callExpression(memberExpression(fn.node, identifier("bind")), [
-          checkBinding ? identifier(checkBinding.name) : thisExpression(),
+          checkBinding
+            ? identifier(checkBinding.name)
+            : capturedInParams
+              ? identifier(thisBinding)
+              : thisExpression(),
         ]),
       )[0]
       .get("callee.object") as NodePath<t.FunctionExpression>;
@@ -228,6 +235,24 @@ const getSuperCallsVisitor = environmentVisitor<{
   },
 });
 
+function isClassFieldPath(
+  path: NodePath,
+): path is NodePath<
+  t.ClassProperty | t.ClassPrivateProperty | t.ClassAccessorProperty
+> {
+  return (
+    path.isClassProperty() ||
+    path.isClassPrivateProperty() ||
+    path.isClassAccessorProperty()
+  );
+}
+
+const paramCaptureWrappers = new WeakSet<t.Node>();
+
+function isInParamsOf(path: NodePath, fn: NodePath) {
+  return path.find(p => p.parent === fn.node)?.listKey === "params";
+}
+
 /**
  * Given a function, traverse its contents, and if there are references to "this", "arguments", "super",
  * or "new.target", ensure that these references reference the parent environment around this function.
@@ -242,9 +267,16 @@ function hoistFunctionEnvironment(
   noNewArrows: boolean = true,
   allowInsertArrow: boolean = true,
   allowInsertArrowWithRest: boolean = true,
-): { thisBinding: string; fnPath: NodePath<t.Function> } {
+): {
+  thisBinding: string;
+  fnPath: NodePath<t.Function>;
+  capturedInParams: boolean;
+} {
   let arrowParent;
+  let child: NodePath = fnPath;
   let thisEnvFn: NodePath<t.Function> = fnPath.findParent(p => {
+    const fromValue = child.key === "value";
+    child = p;
     if (p.isArrowFunctionExpression()) {
       arrowParent ??= p;
       return false;
@@ -252,13 +284,13 @@ function hoistFunctionEnvironment(
     return (
       p.isFunction() ||
       p.isProgram() ||
-      p.isClassProperty({ static: false }) ||
-      p.isClassPrivateProperty({ static: false })
+      (isClassFieldPath(p) && fromValue) ||
+      p.isStaticBlock()
     );
   }) as NodePath<t.Function>;
   const inConstructor = thisEnvFn.isClassMethod({ kind: "constructor" });
 
-  if (thisEnvFn.isClassProperty() || thisEnvFn.isClassPrivateProperty()) {
+  if (isClassFieldPath(thisEnvFn)) {
     if (arrowParent) {
       thisEnvFn = arrowParent;
     } else if (allowInsertArrow) {
@@ -275,15 +307,63 @@ function hoistFunctionEnvironment(
         )[0]
         .get("callee") as NodePath<t.ArrowFunctionExpression>;
       fnPath = thisEnvFn.get("body") as NodePath<t.FunctionExpression>;
-    } else {
+    } else if (
+      !noNewArrows ||
+      Object.values(getScopeInformation(fnPath)).some(paths => paths.length)
+    ) {
       throw fnPath.buildCodeFrameError(
         "Unable to transform arrow inside class property",
       );
     }
   }
 
+  let scopeInfo = getScopeInformation(fnPath);
+  let capturedInParams = false;
+  const inDerivedConstructor = inConstructor && hasSuperClass(thisEnvFn);
+
+  if (
+    (scopeInfo.thisPaths.length > 0 ||
+      (!noNewArrows && !inDerivedConstructor) ||
+      scopeInfo.argumentsPaths.length > 0 ||
+      scopeInfo.newTargetPaths.length > 0 ||
+      scopeInfo.superProps.length > 0 ||
+      (inConstructor && scopeInfo.superCalls.length > 0)) &&
+    isInParamsOf(fnPath, thisEnvFn)
+  ) {
+    if (
+      inDerivedConstructor &&
+      (scopeInfo.thisPaths.length > 0 ||
+        scopeInfo.superProps.length > 0 ||
+        scopeInfo.superCalls.length > 0)
+    ) {
+      throw fnPath.buildCodeFrameError(
+        "When using '@babel/plugin-transform-arrow-functions', " +
+          "it's not possible to compile `this` or `super` in an arrow function in the parameters of a derived class constructor without compiling parameters.\n" +
+          "Please add '@babel/plugin-transform-parameters' to your Babel configuration.",
+      );
+    }
+
+    const wrapper = fnPath
+      .replaceWith(
+        callExpression(
+          functionExpression(
+            null,
+            [],
+            blockStatement([returnStatement(fnPath.node as t.Expression)]),
+          ),
+          [],
+        ),
+      )[0]
+      .get("callee") as NodePath<t.FunctionExpression>;
+    paramCaptureWrappers.add(wrapper.node);
+    thisEnvFn = wrapper;
+    fnPath = wrapper.get("body.body.0.argument") as NodePath<t.Function>;
+    scopeInfo = getScopeInformation(fnPath);
+    capturedInParams = true;
+  }
+
   const { thisPaths, argumentsPaths, newTargetPaths, superProps, superCalls } =
-    getScopeInformation(fnPath);
+    scopeInfo;
 
   // Convert all super() calls in the constructor, if super is used in an arrow.
   if (inConstructor && superCalls.length > 0) {
@@ -430,7 +510,10 @@ function hoistFunctionEnvironment(
 
   // Convert all "this" references in the arrow to point at the alias.
   let thisBinding: string | null;
-  if (thisPaths.length > 0 || !noNewArrows) {
+  if (
+    thisPaths.length > 0 ||
+    (!noNewArrows && !(capturedInParams && inDerivedConstructor))
+  ) {
     thisBinding = getThisBinding(thisEnvFn, inConstructor);
 
     if (
@@ -452,7 +535,7 @@ function hoistFunctionEnvironment(
     }
   }
 
-  return { thisBinding: thisBinding!, fnPath };
+  return { thisBinding: thisBinding!, fnPath, capturedInParams };
 }
 
 type LogicalOp = Parameters<typeof logicalExpression>[0];
@@ -718,10 +801,20 @@ function getBinding(
     data = id.name;
     thisEnvFn.setData(cacheKey, data);
 
-    thisEnvFn.scope.push({
-      id: id,
-      init: init(data),
-    });
+    if (paramCaptureWrappers.has(thisEnvFn.node)) {
+      const wrapper = thisEnvFn as NodePath<t.FunctionExpression>;
+      const [paramPath] = wrapper.pushContainer("params", id);
+      wrapper.scope.registerBinding("param", paramPath);
+      (wrapper.parentPath as NodePath<t.CallExpression>).pushContainer(
+        "arguments",
+        init(data)!,
+      );
+    } else {
+      thisEnvFn.scope.push({
+        id: id,
+        init: init(data),
+      });
+    }
   }
 
   return data;
@@ -828,19 +921,13 @@ export function splitExportDeclaration(
 
     // @ts-expect-error id is not defined in expressions other than function/class
     let id = declaration.node.id;
-    let needBindingRegistration = false;
-
     if (!id) {
-      needBindingRegistration = true;
-
       id = scope.generateUidIdentifier("default");
 
       if (standaloneDeclaration || exportExpr) {
         declaration.node.id = cloneNode(id);
       }
     } else if (exportExpr && scope.hasBinding(id.name)) {
-      needBindingRegistration = true;
-
       id = scope.generateUidIdentifier(id.name);
     }
 
@@ -861,9 +948,7 @@ export function splitExportDeclaration(
     this.insertAfter(updatedExportDeclaration);
     this.replaceWith(updatedDeclaration);
 
-    if (needBindingRegistration) {
-      scope.registerDeclaration(this);
-    }
+    scope.registerDeclaration(this);
 
     return this;
   } else if (this.get("specifiers").length > 0) {
@@ -900,6 +985,16 @@ const getRefersOuterBindingVisitor = (): Visitor<{
       }
     },
   });
+
+function registerLocalName(
+  path: NodePath<t.FunctionExpression | t.ClassExpression>,
+) {
+  path.scope.registerBinding(
+    "local",
+    path.get("id") as NodePath<t.Identifier>,
+    path,
+  );
+}
 
 export function ensureFunctionName<
   N extends t.FunctionExpression | t.ClassExpression,
@@ -961,6 +1056,8 @@ export function ensureFunctionName<
 
   if (!state.needsRename) {
     this.node.id = id;
+    // An own binding of the same name shadows the function name
+    if (!binding) registerLocalName(this);
 
     scope.getProgramParent().referencesSet.add(id.name);
 
@@ -971,6 +1068,7 @@ export function ensureFunctionName<
     // we can just munge the local binding
     scope.rename(id.name);
     this.node.id = id;
+    registerLocalName(this);
 
     scope.getProgramParent().referencesSet.add(id.name);
 

@@ -1,5 +1,5 @@
 import { template, types as t } from "@babel/core";
-import type { NodePath, Visitor, Scope } from "@babel/core";
+import type { NodePath, PluginPass, Visitor, Scope } from "@babel/core";
 
 interface LoopBodyBindingsState {
   blockScoped: Scope.Binding[];
@@ -16,9 +16,20 @@ const collectLoopBodyBindingsVisitor: Visitor<LoopBodyBindingsState> = {
     const init = path.get("init");
     if (!init.isVariableDeclaration() || init.node.kind === "var") return;
 
+    // explicit-resource-management lowers `for (using x = a; ...) body` to
+    // `{ using x = a; for (; ...) body }` when it reaches the inner loop,
+    // after this enclosing loop has been analyzed. `x` then becomes a
+    // binding of the enclosing loop body, so collect it now.
+    const isUsing =
+      init.node.kind === "using" || init.node.kind === "await using";
+
     for (const name of Object.keys(init.getBindingIdentifiers())) {
       const binding = path.scope.getOwnBinding(name);
       if (!binding) continue;
+      if (isUsing) {
+        state.blockScoped.push(binding);
+        continue;
+      }
       const capturedInHeadClosure = [
         ...binding.referencePaths,
         ...binding.constantViolations,
@@ -121,21 +132,160 @@ export function getUsageInBody(
   };
 }
 
+export function moveCapturingTestAndUpdateIntoBody(
+  loopPath: NodePath<t.ForStatement>,
+) {
+  const init = loopPath.get("init");
+
+  if (!init.isVariableDeclaration() || init.node.kind !== "let") return;
+
+  let testCaptures = false;
+  let updateCaptures = false;
+
+  for (const name of Object.keys(init.getBindingIdentifiers())) {
+    const binding = loopPath.scope.getOwnBinding(name);
+    if (!binding?.constantViolations.length) continue;
+    for (const ref of [
+      ...binding.referencePaths,
+      ...binding.constantViolations,
+    ]) {
+      const { inTest, inUpdate, inClosure } = relativeLoopLocation(
+        ref,
+        loopPath,
+      );
+      testCaptures ||= inTest && inClosure;
+      updateCaptures ||= inUpdate && inClosure;
+    }
+  }
+  if (!testCaptures && !updateCaptures) return;
+
+  makeAnnexBAssignmentsExplicit(loopPath);
+
+  const { node } = loopPath;
+  const bodyStmts: t.Statement[] = [];
+
+  if (updateCaptures && node.update) {
+    const first = loopPath.scope.generateUid("first");
+    init.node.declarations.push(
+      t.variableDeclarator(t.identifier(first), t.booleanLiteral(true)),
+    );
+    bodyStmts.push(
+      t.ifStatement(
+        t.unaryExpression("!", t.identifier(first)),
+        t.expressionStatement(node.update),
+      ),
+    );
+    node.update = t.assignmentExpression(
+      "=",
+      t.identifier(first),
+      t.booleanLiteral(false),
+    );
+  }
+
+  // The update must run before the test, so if the update has been moved the
+  // test needs to be moved too.
+  if (node.test) {
+    bodyStmts.push(
+      t.ifStatement(t.unaryExpression("!", node.test), t.breakStatement()),
+    );
+    node.test = null;
+  }
+
+  if (!t.isEmptyStatement(node.body)) bodyStmts.push(node.body);
+  node.body = t.blockStatement(bodyStmts);
+
+  loopPath.scope.crawl();
+}
+
+function makeAnnexBAssignmentsExplicit(loopPath: NodePath<t.ForStatement>) {
+  const declarations: NodePath<t.FunctionDeclaration>[] = [];
+  loopPath.get("body").traverse({
+    Function(path) {
+      if (
+        path.isFunctionDeclaration() &&
+        (path.parentPath.isBlockStatement() ||
+          path.parentPath.isSwitchCase()) &&
+        path.node.id &&
+        !path.node.generator &&
+        !path.node.async &&
+        !path.isInStrictMode() &&
+        !hasLexicalConflict(loopPath, path.node.id.name)
+      ) {
+        declarations.push(path);
+      }
+      path.skip();
+    },
+  });
+
+  if (declarations.length === 0) return;
+
+  const names = new Set<string>();
+  const renamed = new Map<Scope, Set<string>>();
+  for (const path of declarations) {
+    const name = path.node.id!.name;
+    names.add(name);
+
+    // The scope of the enclosing block or `switch`
+    const declScope = path.scope.parent!;
+    if (!renamed.has(declScope)) renamed.set(declScope, new Set());
+    if (!renamed.get(declScope)!.has(name)) {
+      renamed.get(declScope)!.add(name);
+      declScope.rename(name);
+    }
+    path.insertAfter(
+      t.expressionStatement(
+        t.assignmentExpression(
+          "=",
+          t.identifier(name),
+          t.cloneNode(path.node.id!),
+        ),
+      ),
+    );
+  }
+
+  const body = t.toBlock(loopPath.node.body);
+  body.body.unshift(
+    t.variableDeclaration(
+      "var",
+      Array.from(names, name => t.variableDeclarator(t.identifier(name))),
+    ),
+  );
+  loopPath.node.body = body;
+}
+
+function hasLexicalConflict(loopPath: NodePath, name: string) {
+  const binding = loopPath.scope.getBinding(name);
+  return !!binding && binding.kind !== "var" && binding.kind !== "hoisted";
+}
+
 function relativeLoopLocation(path: NodePath, loopPath: NodePath<t.Loop>) {
   const bodyPath = loopPath.get("body");
   const headPath = loopPath.isForStatement() ? loopPath.get("init") : null;
+  const testPath = loopPath.isForStatement() ? loopPath.get("test") : null;
+  const updatePath = loopPath.isForStatement() ? loopPath.get("update") : null;
   let inClosure = false;
 
   for (let currPath = path; currPath; currPath = currPath.parentPath) {
     if (currPath.isFunction() || currPath.isClass() || currPath.isMethod()) {
       inClosure = true;
     }
+    const location = {
+      inBody: false,
+      inHead: false,
+      inTest: false,
+      inUpdate: false,
+      inClosure,
+    };
     if (currPath === bodyPath) {
-      return { inBody: true, inHead: false, inClosure };
+      return { ...location, inBody: true };
     } else if (headPath && currPath === headPath) {
-      return { inBody: false, inHead: true, inClosure };
+      return { ...location, inHead: true };
+    } else if (testPath?.node && currPath === testPath) {
+      return { ...location, inTest: true };
+    } else if (updatePath?.node && currPath === updatePath) {
+      return { ...location, inUpdate: true };
     } else if (currPath === loopPath) {
-      return { inBody: false, inHead: false, inClosure };
+      return location;
     }
   }
 
@@ -153,12 +303,14 @@ interface CompletionsAndVarsState {
 
   vars: NodePath<t.VariableDeclaration>[];
   loopNode: t.Loop;
+  hasTryFinally: boolean;
 }
 
 export function wrapLoopBody(
   loopPath: NodePath<t.Loop>,
   captured: string[],
   updatedBindingsUsages: Map<string, NodePath<t.Identifier>[]>,
+  pluginPass: PluginPass,
 ) {
   const loopNode = loopPath.node;
   const state: CompletionsAndVarsState = {
@@ -169,10 +321,11 @@ export function wrapLoopBody(
     labellessContinueTargets: 0,
     vars: [],
     loopNode,
+    hasTryFinally: false,
   };
   loopPath.traverse(
     {
-      Function(path) {
+      FunctionParent(path) {
         path.skip();
       },
       LabeledStatement: {
@@ -225,6 +378,11 @@ export function wrapLoopBody(
       ReturnStatement(path, state) {
         state.returns.push(path);
       },
+      TryStatement(path, state) {
+        if (path.node.finalizer) {
+          state.hasTryFinally = true;
+        }
+      },
       VariableDeclaration(path, state) {
         if (path.parent === state.loopNode && isVarInLoopHead(path)) return;
         if (path.node.kind === "var") state.vars.push(path);
@@ -254,17 +412,40 @@ export function wrapLoopBody(
 
   const id = loopPath.scope.generateUid("loop");
   const fn = t.functionExpression(null, closureParams, t.blockStatement([]));
+  let init: t.Expression = fn;
   let call: t.Expression = t.callExpression(t.identifier(id), callArgs);
 
   const fnParent = loopPath.findParent(p => p.isFunctionParent());
+  let wrappedAsyncGenerators: WeakSet<t.Node> | undefined;
+  let isWrappedAsyncGenerator = false;
   if (fnParent) {
-    // @ts-expect-error: async and generator are not on t.FunctionParent, here we provide default values for static blocks.
-    const { async = false, generator = false } =
-      fnParent.node as t.FunctionParent;
-    fn.async = async;
-    fn.generator = generator;
-    if (generator) call = t.yieldExpression(call, true);
-    else if (async) call = t.awaitExpression(call);
+    wrappedAsyncGenerators = pluginPass.file.get(
+      "@babel/plugin-transform-async-generator-functions/wrapped_async_generators",
+    );
+    if (
+      state.hasTryFinally &&
+      fnParent.isFunction() &&
+      fnParent.node.generator &&
+      wrappedAsyncGenerators?.has(fnParent.node.body)
+    ) {
+      isWrappedAsyncGenerator = true;
+      fn.generator = true;
+      init = t.callExpression(pluginPass.addHelper("wrapAsyncGenerator"), [fn]);
+      call = t.yieldExpression(
+        t.callExpression(pluginPass.addHelper("asyncGeneratorDelegate"), [
+          call,
+        ]),
+        true,
+      );
+    } else {
+      // @ts-expect-error: async and generator are not on t.FunctionParent, here we provide default values for static blocks.
+      const { async = false, generator = false } =
+        fnParent.node as t.FunctionParent;
+      fn.async = async;
+      fn.generator = generator;
+      if (generator) call = t.yieldExpression(call, true);
+      else if (async) call = t.awaitExpression(call);
+    }
   }
 
   const updaterNode =
@@ -281,7 +462,9 @@ export function wrapLoopBody(
   // must not assume that loopPath still represents the loop.
   // TODO: Consider using a function declaration
   const [varPath] = loopPath.insertBefore(
-    t.variableDeclaration("var", [t.variableDeclarator(t.identifier(id), fn)]),
+    t.variableDeclaration("var", [
+      t.variableDeclarator(t.identifier(id), init),
+    ]),
   );
 
   const bodyStmts: t.Statement[] = [];
@@ -425,6 +608,9 @@ export function wrapLoopBody(
   const loopBlockBody = t.toBlock(loopNode.body);
   loopNode.body = t.blockStatement(bodyStmts);
   fn.body = loopBlockBody;
+  if (isWrappedAsyncGenerator) {
+    wrappedAsyncGenerators!.add(loopBlockBody);
+  }
   if (updaterNode) loopBlockBody.body.push(updaterNode);
 
   return varPath;

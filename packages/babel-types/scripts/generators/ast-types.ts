@@ -1,12 +1,9 @@
-// @ts-expect-error: Could not find type declarations for babel-types
-import * as _t from "../../lib/index.js";
+import * as t from "@babel/types";
 import { sortFieldNames } from "../utils/fieldHelpers.ts";
 import stringifyValidator, {
   isValueType,
 } from "../utils/stringifyValidator.ts";
 import type { FieldOptions, Validator } from "../../src/definitions/utils.ts";
-
-const t = _t as typeof import("@babel/types");
 
 const parentMaps = new Map([["File", new Set(["null"])]]);
 
@@ -29,7 +26,7 @@ function registerParentMaps(parent: string, nodes: string[]) {
  * corresponding node types.
  */
 export function getNodeTypesFromValidator(
-  validator: Validator<_t.Node> | undefined
+  validator: Validator<t.Node> | undefined
 ): string[] {
   if (validator === undefined) return [];
   if ("each" in validator) {
@@ -117,7 +114,7 @@ export type Node = ${t.TYPES.filter((k: string) => !t.FLIPPED_ALIAS_KEYS[k])
     const struct: string[] = [];
 
     fieldNames.forEach(fieldName => {
-      const field: FieldOptions<_t.Node> = fields[fieldName];
+      const field: FieldOptions<t.Node> = fields[fieldName];
       registerParentMaps(type, getNodeTypesFromValidator(field.validate));
 
       if (
@@ -206,9 +203,23 @@ export interface ${deprecatedAlias[type]} extends BaseNode {
   registerParentMaps("Node", ["Placeholder"]);
 
   const parentMapsKeys = [...parentMaps.keys()].sort();
+  // Many node types can have exactly the same parents (for example, all the
+  // expressions that are not also patterns). To keep the declaration file
+  // small, the union is printed only for the first of them, and the others
+  // refer to it.
+  const firstTypeWithParents = new Map<string, string>();
   for (const type of parentMapsKeys) {
-    const deduplicated = [...parentMaps.get(type)!].sort();
-    code += `  ${type}: ${deduplicated.join(" | ")};\n`;
+    const parents = [...parentMaps.get(type)!].sort().join(" | ");
+    const reference = `ParentMaps["${firstTypeWithParents.get(parents)}"]`;
+    if (
+      firstTypeWithParents.has(parents) &&
+      reference.length < parents.length
+    ) {
+      code += `  ${type}: ${reference};\n`;
+    } else {
+      firstTypeWithParents.set(parents, type);
+      code += `  ${type}: ${parents};\n`;
+    }
   }
   code += "}\n\n";
 

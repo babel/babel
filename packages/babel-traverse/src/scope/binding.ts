@@ -48,6 +48,17 @@ export default class Binding {
       this.reassign(path);
     }
 
+    // Imports are live bindings: even if this module never writes to them,
+    // the exporting module can reassign them whenever its code runs.
+    // Namespace and source phase imports always refer to the same object.
+    if (
+      kind === "module" &&
+      !path.isImportNamespaceSpecifier() &&
+      (path.parent as t.ImportDeclaration).phase !== "source"
+    ) {
+      this.constant = false;
+    }
+
     this.clearValue();
   }
 
@@ -111,6 +122,28 @@ export default class Binding {
   dereference() {
     this.references--;
     this.referenced = !!this.references;
+  }
+}
+
+/**
+ * Update `binding` when its identifier is declared by a new declaration,
+ * e.g. after the old one was replaced.
+ */
+export function redeclareBinding(
+  binding: Binding,
+  kind: BindingKind,
+  path: NodePath,
+) {
+  // The old declaration is not a constant violation anymore
+  const index = binding.constantViolations.indexOf(binding.path);
+  if (index !== -1) {
+    binding.constantViolations.splice(index, 1);
+    binding.constant = binding.constantViolations.length === 0;
+  }
+  binding.path = path;
+  binding.kind = kind;
+  if ((kind === "var" || kind === "hoisted") && isInitInLoop(path)) {
+    binding.reassign(path);
   }
 }
 

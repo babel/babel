@@ -16,14 +16,22 @@ import createDecoratorTransform, {
 } from "./decorators.ts";
 import type { DecoratorVersionKind } from "./decorators.ts";
 
-import { injectInitialization, extractComputedKeys } from "./misc.ts";
+import {
+  injectInitialization,
+  extractComputedKeys,
+  getLoopBodyScope,
+  registerInsertedNodes,
+} from "./misc.ts";
 import {
   enableFeature,
   FEATURES,
   isLoose,
   shouldTransform,
 } from "./features.ts";
-import { assertFieldTransformed } from "./typescript.ts";
+import {
+  assertFieldTransformed,
+  assertTypeScriptAccessorTransformed,
+} from "./typescript.ts";
 
 export {
   FEATURES,
@@ -137,6 +145,23 @@ export function createClassFeaturePlugin({
         const privateNames = new Set<string>();
         const body = path.get("body");
 
+        let accessorPath: NodePath<t.ClassAccessorProperty> | undefined;
+        for (const path of body.get("body")) {
+          if (!path.isClassAccessorProperty()) continue;
+          // Check all of them before suggesting the decorators plugin, which
+          // would compile TypeScript abstract accessors to real ones.
+          assertTypeScriptAccessorTransformed(path);
+          accessorPath ??= path;
+        }
+        if (accessorPath) {
+          // It would be compiled as a field, without its getter and setter.
+          throw accessorPath.buildCodeFrameError(
+            "Class accessor properties are not compiled by this transform. " +
+              'Please make sure that "@babel/plugin-proposal-decorators" comes ' +
+              "*before* the other class features plugins.",
+          );
+        }
+
         for (const path of body.get("body")) {
           if (
             // check path.node.computed is enough, but ts will complain
@@ -189,6 +214,7 @@ export function createClassFeaturePlugin({
           } else {
             elements.push(path);
             if (path.isProperty() || path.isPrivate() || path.isStaticBlock()) {
+              // Accessor properties have been rejected above
               props.push(path as PropPath);
             }
           }
@@ -210,11 +236,15 @@ export function createClassFeaturePlugin({
           privateFieldsAsSymbolsOrProperties ?? loose,
           props,
         );
+        const loopBody = getLoopBodyScope(path);
+        const loopScope = loopBody?.scope;
         const privateNamesNodes = buildPrivateNamesNodes(
           privateNamesMap,
           privateFieldsAsProperties ?? loose,
           privateFieldsAsSymbols ?? false,
           file,
+          loopScope,
+          loopBody?.reevaluated,
         );
 
         transformPrivateNamesUsage(
@@ -251,6 +281,7 @@ export function createClassFeaturePlugin({
           noUninitializedPrivateFieldAccess,
           constantSuper ?? loose,
           innerBinding,
+          loopScope,
         );
 
         if (instanceNodes.length > 0) {
@@ -270,18 +301,29 @@ export function createClassFeaturePlugin({
 
         // rename to make ts happy
         const wrappedPath = wrapClass(path);
-        wrappedPath.insertBefore([...privateNamesNodes, ...keysNodes]);
+        // The paths of the inserted statements, or the expression that
+        // replaced the class expression
+        const insertedPaths: NodePath[] = [];
+        const record = (paths: NodePath | NodePath[]) => {
+          if (pathIsClassDeclaration) insertedPaths.push(...[paths].flat());
+        };
+        record(wrappedPath.insertBefore([...privateNamesNodes, ...keysNodes]));
         if (staticNodes.length > 0) {
-          wrappedPath.insertAfter(staticNodes);
+          record(wrappedPath.insertAfter(staticNodes));
         }
         if (pureStaticNodes.length > 0) {
-          wrappedPath
-            .find(parent => parent.isStatement() || parent.isDeclaration())!
-            .insertAfter(pureStaticNodes);
+          record(
+            wrappedPath
+              .find(parent => parent.isStatement() || parent.isDeclaration())!
+              .insertAfter(pureStaticNodes),
+          );
         }
         if (classBindingNode != null && pathIsClassDeclaration) {
-          wrappedPath.insertAfter(classBindingNode);
+          record(wrappedPath.insertAfter(classBindingNode));
         }
+        registerInsertedNodes(
+          pathIsClassDeclaration ? insertedPaths : [wrappedPath],
+        );
       },
     },
   };

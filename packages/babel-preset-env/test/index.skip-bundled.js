@@ -1,11 +1,9 @@
+import path from "node:path";
 import * as babel from "@babel/core";
 
 import * as babelPresetEnv from "../lib/index.js";
 
 import availablePlugins from "../lib/available-plugins.js";
-
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
 
 // eslint-disable-next-line import/extensions
 import compatData from "@babel/compat-data/plugins" with { type: "json" };
@@ -81,8 +79,10 @@ describe("babel-preset-env", () => {
   });
 
   it("should add .browserslistrc to external dependencies when configPath is specified", () => {
-    const browserslistConfigFile =
-      require.resolve("./regressions/.browserslistrc");
+    const browserslistConfigFile = path.join(
+      import.meta.dirname,
+      "regressions/.browserslistrc",
+    );
     const { externalDependencies } = babel.transformSync("", {
       configFile: false,
       presets: [
@@ -101,8 +101,10 @@ describe("babel-preset-env", () => {
       delete process.env.BROWSERSLIST_CONFIG;
     });
     it("should add process.env.BROWSERSLIST_CONFIG to external dependencies using preset-env's resolveTarget", () => {
-      const browserslistConfigFile =
-        require.resolve("./regressions/.browserslistrc");
+      const browserslistConfigFile = path.join(
+        import.meta.dirname,
+        "regressions/.browserslistrc",
+      );
       process.env.BROWSERSLIST_CONFIG = browserslistConfigFile;
       const { externalDependencies } = babel.transformSync("", {
         configFile: false,

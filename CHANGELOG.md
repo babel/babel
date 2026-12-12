@@ -25,6 +25,407 @@ This file contains the changelog starting from v8.0.0-alpha.0.
 
 <!-- DO NOT CHANGE THESE COMMENTS -->
 <!-- insert-new-changelog-here -->
+## v8.1.7 (2026-12-11)
+
+#### :eyeglasses: Spec Compliance
+* `babel-helpers`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-modules-systemjs`, `babel-runtime-corejs3`
+  * [#18906](https://github.com/babel/babel/pull/18906) fix: follow the spec in `toPrimitive` ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-typescript`
+  * [#18894](https://github.com/babel/babel/pull/18894) fix(transform-typescript): don't inline declare const enum ([@joellemd](https://github.com/joellemd))
+
+#### :bug: Bug Fix
+* `babel-core`
+  * [#18913](https://github.com/babel/babel/pull/18913) fix(core): don't mutate the user's `parserOpts.plugins` ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`
+  * [#18899](https://github.com/babel/babel/pull/18899) fix(generator): keep parens before `!` when a comment ends the expression ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-proposal-decorators`, `babel-plugin-transform-modules-commonjs`, `babel-traverse`
+  * [#18718](https://github.com/babel/babel/pull/18718) fix: improve binding registration ([@JLHwung](https://github.com/JLHwung))
+* `babel-parser`
+  * [#18898](https://github.com/babel/babel/pull/18898) fix: Reject `#x as T` and `#x satisfies T` ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+  * [#18893](https://github.com/babel/babel/pull/18893) fix: Allow `await` and `yield` as TypeScript return type names ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+* `babel-plugin-transform-typescript`
+  * [#18853](https://github.com/babel/babel/pull/18853) fix(transform-typescript): resolve merged const enum members ([@joellemd](https://github.com/joellemd))
+* `babel-helpers`, `babel-plugin-transform-for-of`, `babel-runtime-corejs3`
+  * [#18863](https://github.com/babel/babel/pull/18863) fix(helpers): throw in for-of when `return()` gives a non-object ([@imssurya](https://github.com/imssurya))
+
+#### :house: Internal
+* `babel-build-external-helpers`, `babel-cli`, `babel-compat-data`, `babel-generator`, `babel-helper-globals`, `babel-plugin-transform-classes`, `babel-plugin-transform-regenerator`, `babel-preset-flow`, `babel-standalone`
+  * [#18903](https://github.com/babel/babel/pull/18903) chore: bump major versions of third-party dependencies ([@JLHwung](https://github.com/JLHwung))
+## v8.1.6 (2026-12-08)
+
+#### :bug: Bug Fix
+* `babel-parser`
+  * [#18875](https://github.com/babel/babel/pull/18875) refactor: avoid recursive parseExprOp call ([@JLHwung](https://github.com/JLHwung))
+  * [#18825](https://github.com/babel/babel/pull/18825) fix: Avoid quadratic scanning in `skipBlockComment` ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+  * [#18814](https://github.com/babel/babel/pull/18814) fix: Respect TypeScript import scopes ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+* `babel-helper-create-class-features-plugin`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-private-methods`, `babel-plugin-transform-private-property-in-object`
+  * [#18781](https://github.com/babel/babel/pull/18781) fix(class-features): use per-iteration variables and improve scope registration ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-spread`
+  * [#18826](https://github.com/babel/babel/pull/18826) fix(transform-spread): don't skip the helper for arrays that may have holes ([@joellemd](https://github.com/joellemd))
+* `babel-plugin-transform-block-scoping`, `babel-plugin-transform-optional-chaining`, `babel-plugin-transform-react-constant-elements`, `babel-traverse`, `babel-types`
+  * [#18847](https://github.com/babel/babel/pull/18847) fix: track assignments in transparent wrappers ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-member-expression-to-functions`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-classes`, `babel-plugin-transform-object-super`, `babel-plugin-transform-private-methods`
+  * [#18846](https://github.com/babel/babel/pull/18846) fix: handle transparent-expression-wrapped private and super members ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-fixtures`, `babel-plugin-transform-regenerator`
+  * [#18829](https://github.com/babel/babel/pull/18829) fix(regenerator): handle unregistered param ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-typescript`
+  * [#18694](https://github.com/babel/babel/pull/18694) Elide imports only referenced in ambient declarations ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-plugin-transform-modules-systemjs`
+  * [#18811](https://github.com/babel/babel/pull/18811) fix(plugin-transform-modules-systemjs): keep re-exported imports live ([@sep2](https://github.com/sep2))
+
+#### :house: Internal
+* `babel-plugin-transform-runtime`, `babel-types`
+  * [#18884](https://github.com/babel/babel/pull/18884) Use package imports in build scripts to get types ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+
+#### :running_woman: Performance
+* `babel-parser`
+  * [#18869](https://github.com/babel/babel/pull/18869) perf: Minor performance improvements to the parser ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+
+#### :microscope: Output optimization
+* `babel-plugin-proposal-filtered-namespaces`
+  * [#18793](https://github.com/babel/babel/pull/18793) fix(filtered-namespaces): keep static specifiers of dynamic imports ([@JLHwung](https://github.com/JLHwung))
+## v8.1.5 (2026-12-02)
+
+#### :eyeglasses: Spec Compliance
+* `babel-parser`
+  * [#18757](https://github.com/babel/babel/pull/18757) fix: infer ESM from `using` and `for await` ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+
+#### :bug: Bug Fix
+* `babel-plugin-transform-typescript`
+  * [#18779](https://github.com/babel/babel/pull/18779) fix(typescript): register the namespace assignment ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-arrow-functions`, `babel-traverse`
+  * [#18769](https://github.com/babel/babel/pull/18769) fix(traverse): capture this/arguments/new.target of arrows in parameter lists ([@joellemd](https://github.com/joellemd))
+* `babel-plugin-transform-modules-umd`
+  * [#18789](https://github.com/babel/babel/pull/18789) fix(umd): ignore inherited properties of the `globals` option ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-member-expression-to-functions`, `babel-plugin-transform-class-properties`
+  * [#18803](https://github.com/babel/babel/pull/18803) fix: read optional private members on the right of `=` ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-regenerator`
+  * [#18717](https://github.com/babel/babel/pull/18717) fix(regenerator): evaluate member object and key before yield ([@joellemd](https://github.com/joellemd))
+  * [#18732](https://github.com/babel/babel/pull/18732) fix(regenerator): support destructuring catch parameters ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-arrow-functions`, `babel-plugin-transform-async-to-generator`, `babel-plugin-transform-class-properties`, `babel-traverse`
+  * [#18759](https://github.com/babel/babel/pull/18759) fix(traverse): use the class this for arrows in static fields and blocks ([@joellemd](https://github.com/joellemd))
+* `babel-parser`
+  * [#18796](https://github.com/babel/babel/pull/18796) fix: Remove `importsStack` for TS ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+  * [#18783](https://github.com/babel/babel/pull/18783) fix: Parse TypeScript type suffixes after negative literals ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+* `babel-traverse`
+  * [#18778](https://github.com/babel/babel/pull/18778) fix(traverse): register the name added by `ensureFunctionName` ([@JLHwung](https://github.com/JLHwung))
+  * [#18730](https://github.com/babel/babel/pull/18730) fix(traverse): rename parameter defaults of functions that redeclare the name ([@JLHwung](https://github.com/JLHwung))
+  * [#18712](https://github.com/babel/babel/pull/18712) fix(traverse): resolve catch parameter bindings inside the parameter ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-member-expression-to-functions`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-optional-chaining`, `babel-plugin-transform-private-methods`
+  * [#18767](https://github.com/babel/babel/pull/18767) fix(optional-chaining): keep the receiver of parenthesized tags ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-proposal-partial-application`
+  * [#18766](https://github.com/babel/babel/pull/18766) fix(plugin-proposal-partial-application): keep computed member callees ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-async-generator-functions`
+  * [#18765](https://github.com/babel/babel/pull/18765) fix(async-generator-functions): support other LHS in wrapped `for await` targets ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-regenerator`, `babel-traverse`
+  * [#18763](https://github.com/babel/babel/pull/18763) fix(regenerator): catch-pattern support review issues ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-wrap-function`, `babel-plugin-proposal-function-sent`
+  * [#18733](https://github.com/babel/babel/pull/18733) fix: keep `async` on wrapped async generator methods ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-proposal-discard-binding`
+  * [#18737](https://github.com/babel/babel/pull/18737) fix(discard-binding): update assignment violation scope info ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-optional-catch-binding`
+  * [#18710](https://github.com/babel/babel/pull/18710) fix(optional-catch-binding): register the added `_unused` parameter ([@JLHwung](https://github.com/JLHwung))
+
+#### :memo: Documentation
+* [#18555](https://github.com/babel/babel/pull/18555) update AGENTS.md ([@JLHwung](https://github.com/JLHwung))
+
+#### :house: Internal
+* `babel-parser`
+  * [#18819](https://github.com/babel/babel/pull/18819) refactor(parser): remove afterBlockParse callback ([@JLHwung](https://github.com/JLHwung))
+* `babel-core`
+  * [#18770](https://github.com/babel/babel/pull/18770) refactor: remove unreachable native ESM config error ([@JLHwung](https://github.com/JLHwung))
+
+#### :running_woman: Performance
+* `babel-parser`
+  * [#18777](https://github.com/babel/babel/pull/18777) perf: Remove useless `toESTreeLocation` ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+## v8.1.4 (2026-11-27)
+
+#### :bug: Bug Fix
+* `babel-plugin-transform-typescript`
+  * [#18734](https://github.com/babel/babel/pull/18734) Fix ts enum negative and block merge ([@joellemd](https://github.com/joellemd))
+  * [#18719](https://github.com/babel/babel/pull/18719) fix(ts): don't share enum values between nested enums with the same name ([@joellemd](https://github.com/joellemd))
+* `babel-generator`
+  * [#18728](https://github.com/babel/babel/pull/18728) fix(generator): avoid newlines and parens after no-LineTerminator tokens ([@JLHwung](https://github.com/JLHwung))
+  * [#18723](https://github.com/babel/babel/pull/18723) fix: only separate `>` from `=` & `>` after TS instantiation expression ([@JLHwung](https://github.com/JLHwung))
+  * [#18649](https://github.com/babel/babel/pull/18649) fix: add generator `retainLines` roundtrip test ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-regenerator`, `babel-traverse`
+  * [#18617](https://github.com/babel/babel/pull/18617) fix(traverse,transform-regenerator): resolve var binding scope on removal ([@hoanle0126](https://github.com/hoanle0126))
+* `babel-helpers`, `babel-plugin-transform-spread`, `babel-runtime-corejs3`
+  * [#18415](https://github.com/babel/babel/pull/18415) Fix spread for arrays with a custom iterator ([@webdevelopersrinu](https://github.com/webdevelopersrinu))
+* `babel-plugin-bugfix-v8-spread-parameters-in-optional-chaining`, `babel-plugin-proposal-function-bind`, `babel-plugin-proposal-partial-application`, `babel-plugin-proposal-pipeline-operator`, `babel-plugin-transform-destructuring`, `babel-plugin-transform-for-of`, `babel-plugin-transform-logical-assignment-operators`, `babel-plugin-transform-optional-chaining`, `babel-plugin-transform-react-constant-elements`, `babel-plugin-transform-spread`, `babel-traverse`
+  * [#18699](https://github.com/babel/babel/pull/18699) Treat imported bindings as not constant ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-core`, `babel-traverse`
+  * [#17223](https://github.com/babel/babel/pull/17223) fix: Should respect `noScope` ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+* `babel-generator`, `babel-parser`
+  * [#18658](https://github.com/babel/babel/pull/18658) fix: handle TSInstantiation before `<` ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-regenerator`
+  * [#18709](https://github.com/babel/babel/pull/18709) fix(regenerator): compile `yield` in object spreads and computed keys ([@JLHwung](https://github.com/JLHwung))
+  * [#18679](https://github.com/babel/babel/pull/18679) fix: reject untranspiled ??, &&=, ||=, ??= before yield expression ([@JLHwung](https://github.com/JLHwung))
+* `babel-helpers`, `babel-plugin-transform-class-static-block`, `babel-runtime-corejs3`
+  * [#18707](https://github.com/babel/babel/pull/18707) fix(helpers): name functions "[]" for symbols with an empty description ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-block-scoping`
+  * [#18630](https://github.com/babel/babel/pull/18630) fix(block-scoping): don't add TDZ checks for loop head refs in the body ([@joellemd](https://github.com/joellemd))
+* `babel-traverse`
+  * [#18633](https://github.com/babel/babel/pull/18633) Make `getFunctionParent` skip decorators/keys ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-plugin-transform-proto-to-assign`
+  * [#18678](https://github.com/babel/babel/pull/18678) fix(proto-to-assign): only transform prototype setters ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-create-class-features-plugin`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-new-target`
+  * [#18677](https://github.com/babel/babel/pull/18677) fix(class-features): `new.target` is undefined in instance field initializers ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-replace-supers`, `babel-plugin-transform-classes`, `babel-plugin-transform-object-super`
+  * [#18676](https://github.com/babel/babel/pull/18676) fix(replace-supers): keep the receiver of super tagged templates ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-create-class-features-plugin`, `babel-plugin-proposal-decorators`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-private-methods`, `babel-plugin-transform-private-property-in-object`, `babel-plugin-transform-typescript`
+  * [#18673](https://github.com/babel/babel/pull/18673) fix(class-features): do not compile accessor properties as fields ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-classes`
+  * [#18663](https://github.com/babel/babel/pull/18663) fix(transform-classes): throw on class elements that are not compiled ([@JLHwung](https://github.com/JLHwung))
+* `babel-helpers`, `babel-plugin-proposal-import-defer`, `babel-plugin-transform-dynamic-import`, `babel-plugin-transform-modules-amd`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-modules-systemjs`, `babel-runtime-corejs3`
+  * [#18661](https://github.com/babel/babel/pull/18661) fix(modules): do not compile `import.{defer,source,sync}()` as `import()` ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-wrap-function`, `babel-plugin-transform-async-generator-functions`, `babel-plugin-transform-block-scoping`
+  * [#18684](https://github.com/babel/babel/pull/18684) fix: wrap loop closures inside transformed async generators ([@hoanle0126](https://github.com/hoanle0126))
+
+#### :house: Internal
+* `babel-preset-env`
+  * [#18687](https://github.com/babel/babel/pull/18687) refactor(preset-env): remove dead `useBuiltIns` and `corejs` code ([@JLHwung](https://github.com/JLHwung))
+
+#### :running_woman: Performance
+* `babel-core`
+  * [#18249](https://github.com/babel/babel/pull/18249) perf: improve `loadConfig` performance ([@JLHwung](https://github.com/JLHwung))
+
+#### :microscope: Output optimization
+* `babel-helper-module-transforms`, `babel-plugin-transform-dynamic-import`
+  * [#18681](https://github.com/babel/babel/pull/18681) fix(dynamic-import): treat template literals without expressions as static specifiers ([@JLHwung](https://github.com/JLHwung))
+## v8.1.3 (2026-11-20)
+
+#### :eyeglasses: Spec Compliance
+* `babel-helpers`, `babel-plugin-transform-optional-chaining`, `babel-plugin-transform-regenerator`, `babel-plugin-transform-spread`, `babel-runtime-corejs3`, `babel-runtime`
+  * [#18490](https://github.com/babel/babel/pull/18490) fix(transform-spread): evaluate arguments before checking callee ([@joellemd](https://github.com/joellemd))
+
+#### :bug: Bug Fix
+* `babel-plugin-transform-block-scoping`, `babel-plugin-transform-explicit-resource-management`
+  * [#18665](https://github.com/babel/babel/pull/18665) fix: support using in for lexcial declaration ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`
+  * [#18547](https://github.com/babel/babel/pull/18547) fix(generator): ensure `minified` generator roundtrip ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-module-transforms`, `babel-plugin-proposal-import-defer`, `babel-plugin-transform-modules-amd`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-modules-systemjs`, `babel-plugin-transform-modules-umd`
+  * [#18660](https://github.com/babel/babel/pull/18660) fix(modules): throw on import phase modifiers that are not handled ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-modules-systemjs`, `babel-plugin-transform-regenerator`
+  * [#18652](https://github.com/babel/babel/pull/18652) fix(modules-systemjs): throw on top level using declaration ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-modules-systemjs`
+  * [#18651](https://github.com/babel/babel/pull/18651) fix(modules-systemjs): support `export * as ns from` and `export v from` ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-block-scoping`
+  * [#18382](https://github.com/babel/babel/pull/18382) fix: wrong TDZ checks when a loop body closure is wrapped with `tdz: … ([@joellemd](https://github.com/joellemd))
+* `babel-helper-import-to-platform-api`, `babel-plugin-proposal-bytes-modules`, `babel-plugin-proposal-text-modules`, `babel-plugin-transform-json-modules`
+  * [#18648](https://github.com/babel/babel/pull/18648) fix(json, text, bytes modules): keep both default and namespace imports ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-wrap-function`, `babel-plugin-transform-async-to-generator`
+  * [#18644](https://github.com/babel/babel/pull/18644) fix: preserve comments following async function wrappers ([@lilyqin7](https://github.com/lilyqin7))
+* `babel-plugin-transform-spread`
+  * [#18613](https://github.com/babel/babel/pull/18613) fix(transform-spread): copy constant array when later elements have side effects ([@hoanle0126](https://github.com/hoanle0126))
+* `babel-parser`
+  * [#18534](https://github.com/babel/babel/pull/18534) fix(parser): check async arrow conditions for Flow generic async arrows ([@JLHwung](https://github.com/JLHwung))
+  * [#18606](https://github.com/babel/babel/pull/18606) fix: report a redeclared label once in error recovery mode ([@JLHwung](https://github.com/JLHwung))
+  * [#18604](https://github.com/babel/babel/pull/18604) fix: do not keep elided call arguments in error recovery ([@JLHwung](https://github.com/JLHwung))
+  * [#18603](https://github.com/babel/babel/pull/18603) fix: start recovered AssignmentPattern at the property key ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`, `babel-parser`, `babel-types`
+  * [#18546](https://github.com/babel/babel/pull/18546) fix(generator): add roundtrip test and fix reported bugs ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-regenerator`
+  * [#18624](https://github.com/babel/babel/pull/18624) fix(regenerator): throw on `using` declarations ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-duplicate-keys`
+  * [#18602](https://github.com/babel/babel/pull/18602) fix: do not make `__proto__` setters computed ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-proposal-export-default-from`, `babel-plugin-transform-export-namespace-from`
+  * [#18586](https://github.com/babel/babel/pull/18586) Keep import attributes whe transforming export namespace ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-computed-properties`
+  * [#18581](https://github.com/babel/babel/pull/18581) fix(computed-properties): keep object spread elements ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`, `babel-parser`
+  * [#18541](https://github.com/babel/babel/pull/18541) fix(parser): handle `module` as an identifier after class extends ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-explicit-resource-management`
+  * [#18628](https://github.com/babel/babel/pull/18628) fix(explicit-resource-management): keep await using in for-of heads ([@joellemd](https://github.com/joellemd))
+* `babel-core`
+  * [#16187](https://github.com/babel/babel/pull/16187) Reset `Error.prepareStackTrace` finally ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+* `babel-plugin-transform-for-of`
+  * [#18261](https://github.com/babel/babel/pull/18261) fix(for-of): also check the names the head reads ([@Kjubikstronk](https://github.com/Kjubikstronk))
+* `babel-helper-string-parser`, `babel-parser`
+  * [#18607](https://github.com/babel/babel/pull/18607) fix: don't advance past EOF on an unterminated Unicode code point escape ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-typescript`
+  * [#18501](https://github.com/babel/babel/pull/18501) Remove exported TS types named like JavaScript globals ([@TemRevil](https://github.com/TemRevil))
+
+#### :house: Internal
+* `babel-core`
+  * [#18622](https://github.com/babel/babel/pull/18622) Add dts integration test with minimum typescript version ([@JLHwung](https://github.com/JLHwung))
+* `babel-parser`, `babel-traverse`, `babel-types`
+  * [#18623](https://github.com/babel/babel/pull/18623) improve type checking speed ([@JLHwung](https://github.com/JLHwung))
+* `babel-types`
+  * [#18618](https://github.com/babel/babel/pull/18618) refactor: reduce babel types typing declarations size ([@JLHwung](https://github.com/JLHwung))
+  * [#18615](https://github.com/babel/babel/pull/18615) Remove `index-legacy.d.ts` ([@JLHwung](https://github.com/JLHwung))
+## v8.1.2 (2026-11-11)
+
+#### :eyeglasses: Spec Compliance
+* `babel-parser`
+  * [#18536](https://github.com/babel/babel/pull/18536) fix(parser): require `(` after `import.{source,defer,sync}` ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-regenerator`, `babel-plugin-transform-runtime`
+  * [#18489](https://github.com/babel/babel/pull/18489) fix(regenerator): read the method of a member call before its arguments ([@joellemd](https://github.com/joellemd))
+
+#### :bug: Bug Fix
+* `babel-helper-module-transforms`, `babel-plugin-transform-dynamic-import`, `babel-plugin-transform-modules-amd`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-modules-umd`
+  * [#18589](https://github.com/babel/babel/pull/18589) Respect `importInterop: none` for dynamic import ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-parser`
+  * [#18537](https://github.com/babel/babel/pull/18537) fix(parser): allow ASI between modifier-like field and @dec ([@JLHwung](https://github.com/JLHwung))
+  * [#18268](https://github.com/babel/babel/pull/18268) fix(parser): rework ts arrow param tracking ([@JLHwung](https://github.com/JLHwung))
+  * [#18524](https://github.com/babel/babel/pull/18524) fix(parser): record token location before checking reserved words ([@JLHwung](https://github.com/JLHwung))
+  * [#18533](https://github.com/babel/babel/pull/18533) fix(parser): reject arrow functions after an arrow in an earlier operand ([@JLHwung](https://github.com/JLHwung))
+  * [#18540](https://github.com/babel/babel/pull/18540) fix(parser): handle async do await in parameters ([@JLHwung](https://github.com/JLHwung))
+  * [#18515](https://github.com/babel/babel/pull/18515) fix(parser): start decorated object members at their first decorator ([@JLHwung](https://github.com/JLHwung))
+  * [#18484](https://github.com/babel/babel/pull/18484) fix(parser): allow TS imports to define exports declared before them ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-member-expression-to-functions`, `babel-plugin-transform-classes`, `babel-plugin-transform-object-super`, `babel-plugin-transform-private-methods`
+  * [#18576](https://github.com/babel/babel/pull/18576) Keep the receiver of TS-wrapped `super` and private member calls ([@brunoborta](https://github.com/brunoborta))
+* `babel-helper-string-parser`, `babel-parser`
+  * [#18580](https://github.com/babel/babel/pull/18580) fix(parser): recover from out-of-range `\u{...}` code points ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`
+  * [#18570](https://github.com/babel/babel/pull/18570) fix(generator): keep parens that end an optional chain before ([@joellemd](https://github.com/joellemd))
+  * [#18506](https://github.com/babel/babel/pull/18506) fix(generator): print override modifier of TSParameterProperty ([@JLHwung](https://github.com/JLHwung))
+  * [#18507](https://github.com/babel/babel/pull/18507) fix(generator): do not apply `jsesc` number radix to non-integer literals ([@JLHwung](https://github.com/JLHwung))
+  * [#18430](https://github.com/babel/babel/pull/18430) fix(generator): escape `of` binding of a using declaration in for-of head ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-class-static-block`
+  * [#18563](https://github.com/babel/babel/pull/18563) fix(class-static-block): skip class body path with stale ancestry ([@JLHwung](https://github.com/JLHwung))
+* `babel-template`
+  * [#18572](https://github.com/babel/babel/pull/18572) fix: avoid retaining the call site ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-module-transforms`, `babel-parser`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-react-pure-annotations`, `babel-plugin-transform-typescript`, `babel-traverse`, `babel-types`
+  * [#18504](https://github.com/babel/babel/pull/18504) fix: improve string module specifiers support ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-exponentiation-operator`, `babel-plugin-transform-logical-assignment-operators`
+  * [#18527](https://github.com/babel/babel/pull/18527) fix memoise wrapped targets in logical assignment ([@joellemd](https://github.com/joellemd))
+* `babel-plugin-transform-flow-comments`
+  * [#18564](https://github.com/babel/babel/pull/18564) fix(flow-comments): support anonymous classes ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-block-scoping`, `babel-traverse`
+  * [#18562](https://github.com/babel/babel/pull/18562) fix: rename assignment targets in forXStatement ([@JLHwung](https://github.com/JLHwung))
+* `babel-helpers`, `babel-plugin-transform-async-generator-functions`, `babel-plugin-transform-regenerator`, `babel-runtime-corejs3`
+  * [#18557](https://github.com/babel/babel/pull/18557) fix(regenerator): dispatch pending jump after finally to outer finally blocks ([@hoanle0126](https://github.com/hoanle0126))
+* `babel-traverse`
+  * [#18551](https://github.com/babel/babel/pull/18551) fix(traverse): do not evaluate var s whose initializer may not have run ([@joellemd](https://github.com/joellemd))
+* `babel-plugin-transform-regenerator`
+  * [#18486](https://github.com/babel/babel/pull/18486) fix(regenerator): only remove bindings declared by the hoisted declar… ([@joellemd](https://github.com/joellemd))
+* `babel-helper-module-transforms`, `babel-plugin-transform-modules-commonjs`
+  * [#18498](https://github.com/babel/babel/pull/18498) fix: commonjs namespace re-export with a string export name ([@bohdanprog](https://github.com/bohdanprog))
+
+#### :house: Internal
+* Other
+  * [#18568](https://github.com/babel/babel/pull/18568) chore: enable `strict` in `tsconfig.base.json` ([@JLHwung](https://github.com/JLHwung))
+  * [#18556](https://github.com/babel/babel/pull/18556) chore: cleanup eslint config ([@JLHwung](https://github.com/JLHwung))
+* `babel-core`, `babel-helper-fixtures`, `babel-helper-transform-fixture-test-runner`, `babel-helpers`, `babel-node`, `babel-plugin-transform-runtime`, `babel-register`, `babel-template`, `babel-traverse`, `babel-types`
+  * [#18565](https://github.com/babel/babel/pull/18565) chore: enable `useUnknownInCatchVariables` ts compiler option ([@JLHwung](https://github.com/JLHwung))
+
+#### :running_woman: Performance
+* `babel-parser`
+  * [#18513](https://github.com/babel/babel/pull/18513) perf: Avoid allocating useless TS nodes ([@liuxingbaoyu](https://github.com/liuxingbaoyu))
+  * [#18423](https://github.com/babel/babel/pull/18423) perf(parser): general improvement ([@JLHwung](https://github.com/JLHwung))
+## v8.1.0 (2026-11-02)
+
+#### :rocket: New Feature
+* `babel-helper-module-transforms`, `babel-helper-transform-fixture-test-runner`, `babel-helpers`, `babel-plugin-proposal-bytes-modules`, `babel-plugin-proposal-filtered-namespaces`, `babel-plugin-proposal-import-wasm-source`, `babel-plugin-proposal-text-modules`, `babel-plugin-transform-dynamic-import`, `babel-plugin-transform-json-modules`, `babel-runtime-corejs3`, `babel-runtime`, `babel-standalone`
+  * [#18316](https://github.com/babel/babel/pull/18316) Add transform support for filtered namespaces ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-generator`, `babel-helper-import-to-platform-api`, `babel-helper-module-transforms`, `babel-parser`, `babel-plugin-transform-export-namespace-from`, `babel-plugin-transform-json-modules`, `babel-plugin-transform-modules-amd`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-modules-systemjs`, `babel-plugin-transform-modules-umd`, `babel-traverse`, `babel-types`
+  * [#18311](https://github.com/babel/babel/pull/18311) Add parsing&printing support for filtered namespaces ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* Other
+  * [#18009](https://github.com/babel/babel/pull/18009) Add `babel/no-empty` eslint rule ([@JLHwung](https://github.com/JLHwung))
+  * [#17956](https://github.com/babel/babel/pull/17956) Add eslint-plugin configs ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-import-to-platform-api`, `babel-helper-transform-fixture-test-runner`, `babel-helpers`, `babel-plugin-proposal-bytes-modules`, `babel-plugin-proposal-import-wasm-source`, `babel-plugin-proposal-text-modules`, `babel-plugin-transform-json-modules`, `babel-runtime-corejs3`, `babel-runtime`
+  * [#17817](https://github.com/babel/babel/pull/17817) Add support for `type: bytes` and `type: text` imports ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-generator`, `babel-parser`, `babel-traverse`, `babel-types`
+  * [#17624](https://github.com/babel/babel/pull/17624) Add parse support for the "structs" proposal (only non-shared) ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`, `babel-parser`, `babel-types`
+  * [#17980](https://github.com/babel/babel/pull/17980) Parse Import Sync proposal ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`, `babel-helper-module-transforms`, `babel-parser`, `babel-plugin-transform-export-namespace-from`, `babel-plugin-transform-modules-amd`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-modules-systemjs`, `babel-plugin-transform-modules-umd`, `babel-types`
+  * [#18310](https://github.com/babel/babel/pull/18310) Add parsing&printing support for `export defer` ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-cli`, `babel-core`, `babel-generator`, `babel-helper-transform-fixture-test-runner`
+  * [#18006](https://github.com/babel/babel/pull/18006) Add experimental support for range mappings in source maps ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+* `babel-core`
+  * [#18275](https://github.com/babel/babel/pull/18275) feat(core): export generate from babel-generator ([@JLHwung](https://github.com/JLHwung))
+* `babel-core`, `babel-plugin-transform-classes`
+  * [#18387](https://github.com/babel/babel/pull/18387) Add `noUninitializedThis` assumption ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+  * [#18386](https://github.com/babel/babel/pull/18386) Add `noClassPrototypeAssign` and `noConstructorPrimitiveReturn` ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+
+#### :bug: Bug Fix
+* `babel-parser`
+  * [#18444](https://github.com/babel/babel/pull/18444) fix(parser): allow lone `yield` before `in` in an Annex B for-in init ([@JLHwung](https://github.com/JLHwung))
+  * [#18443](https://github.com/babel/babel/pull/18443) fix(parser): respect unicode escape in `isUnparsedContextual` ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-skip-transparent-expression-wrappers`, `babel-plugin-transform-optional-chaining`
+  * [#18477](https://github.com/babel/babel/pull/18477) Fix optional call losing the receiver through a TS instantiation expression ([@Kjubikstronk](https://github.com/Kjubikstronk))
+
+#### :microscope: Output optimization
+* `babel-helpers`, `babel-runtime-corejs3`
+  * [#18435](https://github.com/babel/babel/pull/18435) polish: shrink `importDeferProxy` size ([@JLHwung](https://github.com/JLHwung))
+
+## v8.0.10 (2026-10-29)
+
+#### :bug: Bug Fix
+* `babel-parser`
+  * [#18420](https://github.com/babel/babel/pull/18420) fix(parser): improve radix literal rounding ([@JLHwung](https://github.com/JLHwung))
+  * [#18372](https://github.com/babel/babel/pull/18372) fix(parser): allow parenthesized assignment target in arrow initializer ([@JLHwung](https://github.com/JLHwung))
+  * [#18410](https://github.com/babel/babel/pull/18410) fix(parser): do not record strict mode errors during lookahead ([@JLHwung](https://github.com/JLHwung))
+  * [#18433](https://github.com/babel/babel/pull/18433) fix(parser): invalid expectOnePlugin usage ([@JLHwung](https://github.com/JLHwung))
+  * [#18409](https://github.com/babel/babel/pull/18409) fix(parser): handle ASI after let followed by a reserved word on the next line ([@JLHwung](https://github.com/JLHwung))
+  * [#18406](https://github.com/babel/babel/pull/18406) fix(parser): parser should not crash for `import defer {}` ([@JLHwung](https://github.com/JLHwung))
+  * [#18407](https://github.com/babel/babel/pull/18407) fix(parser): record start location in `startNodeAt` ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-block-scoping`
+  * [#18371](https://github.com/babel/babel/pull/18371) fix: closures in for-loop test and update capture wrong binding ([@joellemd](https://github.com/joellemd))
+* `babel-generator`
+  * [#18418](https://github.com/babel/babel/pull/18418) fix(generator): keep aliases of string-literal module specifiers ([@JLHwung](https://github.com/JLHwung))
+  * [#18427](https://github.com/babel/babel/pull/18427) Fix missing parentheses around TypeScript assertion targets ([@dagemawinegash](https://github.com/dagemawinegash))
+  * [#18324](https://github.com/babel/babel/pull/18324) fix: invalid `minified: true` output for new expression ([@JLHwung](https://github.com/JLHwung))
+  * [#18437](https://github.com/babel/babel/pull/18437) fix(generator): preserve type modifier in TSImportEqualsDeclaration ([@saiyam-jain-dev](https://github.com/saiyam-jain-dev))
+  * [#18424](https://github.com/babel/babel/pull/18424) Keep parentheses around TSInstantiationExpression operand ([@yulman2207](https://github.com/yulman2207))
+  * [#18417](https://github.com/babel/babel/pull/18417) fix(generator): do not disallow line break after import source ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-optional-chaining`, `babel-traverse`
+  * [#18422](https://github.com/babel/babel/pull/18422) fix: `Scope#push` should not push iife param after rest element ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-create-class-features-plugin`, `babel-plugin-proposal-decorators`
+  * [#18224](https://github.com/babel/babel/pull/18224) fix: avoid removable fields as decorator evaluation hosts ([@nyan-left](https://github.com/nyan-left))
+* `babel-types`
+  * [#18411](https://github.com/babel/babel/pull/18411) Allow member expression values in `ObjectPattern` properties ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-classes`
+  * [#18384](https://github.com/babel/babel/pull/18384) Leave loose class prototype mutable with accessors ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+
+#### :house: Internal
+* `babel-build-external-helpers`, `babel-core`, `babel-helpers`, `babel-plugin-transform-async-generator-functions`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-modules-systemjs`, `babel-plugin-transform-regenerator`, `babel-runtime-corejs3`, `babel-runtime`
+  * [#18397](https://github.com/babel/babel/pull/18397) Mangle top level names in helpers ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+
+#### :running_woman: Performance
+* `babel-traverse`
+  * [#18413](https://github.com/babel/babel/pull/18413) perf(traverse): improve generateUid and push ([@JLHwung](https://github.com/JLHwung))
+
+#### :microscope: Output optimization
+* `babel-helpers`, `babel-runtime-corejs3`
+  * [#18325](https://github.com/babel/babel/pull/18325) Shrink jsx helper size ([@JLHwung](https://github.com/JLHwung))
+## v8.0.8 (2026-10-23)
+
+#### :eyeglasses: Spec Compliance
+* `babel-parser`
+  * [#18366](https://github.com/babel/babel/pull/18366) fix(parser): disallow named specifiers after * as ns ([@JLHwung](https://github.com/JLHwung))
+  * [#18336](https://github.com/babel/babel/pull/18336) fix(parser): disallow const x followed by linebreak and of ([@JLHwung](https://github.com/JLHwung))
+  * [#18343](https://github.com/babel/babel/pull/18343) fix(parser): reject delete (x) when createParenthesizedExpressions: true ([@JLHwung](https://github.com/JLHwung))
+  * [#18276](https://github.com/babel/babel/pull/18276) fix: report expression errors in object literals used as member base ([@JLHwung](https://github.com/JLHwung))
+  * [#18286](https://github.com/babel/babel/pull/18286) Disallow arrow functions as `new` callee and `await` operand ([@JLHwung](https://github.com/JLHwung))
+  * [#18309](https://github.com/babel/babel/pull/18309) Disallow call expressions as arrow function parameters in sloppy mode ([@JLHwung](https://github.com/JLHwung))
+  * [#18315](https://github.com/babel/babel/pull/18315) Disallow `eval` and `arguments` as class names ([@JLHwung](https://github.com/JLHwung))
+
+#### :bug: Bug Fix
+* `babel-parser`
+  * [#18392](https://github.com/babel/babel/pull/18392) fix(parser): set phase: null for non-deferred imports with deferredImportEvaluation (#18313) ([@bhushan4work](https://github.com/bhushan4work))
+  * [#18344](https://github.com/babel/babel/pull/18344) fix(parser): ASI between arrow body and `/=` regex ([@JLHwung](https://github.com/JLHwung))
+  * [#18342](https://github.com/babel/babel/pull/18342) fix(parser): allow arguments as a label in class ([@JLHwung](https://github.com/JLHwung))
+  * [#18365](https://github.com/babel/babel/pull/18365) fix(parser): allow ASI between property init and escaped in ([@JLHwung](https://github.com/JLHwung))
+  * [#18327](https://github.com/babel/babel/pull/18327) fix(parser): register function id in labeled function declaration ([@JLHwung](https://github.com/JLHwung))
+  * [#18323](https://github.com/babel/babel/pull/18323) Skip HTML-like comments in the parser's character lookahead ([@JLHwung](https://github.com/JLHwung))
+  * [#18322](https://github.com/babel/babel/pull/18322) Allow ASI after `export default from` without `exportDefaultFrom` ([@JLHwung](https://github.com/JLHwung))
+* `babel-helpers`, `babel-plugin-transform-destructuring`, `babel-plugin-transform-modules-commonjs`, `babel-runtime-corejs3`, `babel-runtime`
+  * [#18186](https://github.com/babel/babel/pull/18186) Fix `_arrayWithHoles` bypassing custom `Symbol.iterator` on array-backed Proxies ([@webdevelopersrinu](https://github.com/webdevelopersrinu))
+* `babel-plugin-transform-typescript`, `babel-types`
+  * [#18380](https://github.com/babel/babel/pull/18380) fix(types): visit decorators of TSParameterProperty ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-block-scoping`
+  * [#18331](https://github.com/babel/babel/pull/18331) fix: wrap enclosing loop when a nested for head closure captures its bindings ([@joellemd](https://github.com/joellemd))
+
+#### :house: Internal
+* `babel-plugin-transform-classes`
+  * [#18383](https://github.com/babel/babel/pull/18383) Remove internal usage of `loose` in class transform ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
+
+#### :microscope: Output optimization
+* `babel-plugin-transform-spread`
+  * [#18318](https://github.com/babel/babel/pull/18318) Avoid `arrayLikeToArray` for spreading literals ([@nicolo-ribaudo](https://github.com/nicolo-ribaudo))
 ## v8.0.7 (2026-10-07)
 
 #### :bug: Bug Fix

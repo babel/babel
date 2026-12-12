@@ -4,9 +4,6 @@
     "./tsconfig.base.json",
     "./tsconfig.paths.json"
   ],
-  "compilerOptions": {
-    "strict": true
-  },
   "include": [
     "lib/libdom-minimal.d.ts",
     "dts/codemods/*/src/**/*.ts",
@@ -15,6 +12,8 @@
     "*.mts",
     "*.ts",
     "scripts/**/*.ts",
+    "codemods/*/test/*.tst.ts",
+    "eslint/*/test/*.tst.ts",
     "packages/*/test/*.tst.ts"
   ],
   "exclude": [],
@@ -155,6 +154,9 @@
       "path": "./packages/babel-plugin-proposal-async-do-expressions"
     },
     {
+      "path": "./packages/babel-plugin-proposal-bytes-modules"
+    },
+    {
       "path": "./packages/babel-plugin-proposal-decorators"
     },
     {
@@ -168,6 +170,9 @@
     },
     {
       "path": "./packages/babel-plugin-proposal-export-default-from"
+    },
+    {
+      "path": "./packages/babel-plugin-proposal-filtered-namespaces"
     },
     {
       "path": "./packages/babel-plugin-proposal-function-bind"
@@ -189,6 +194,9 @@
     },
     {
       "path": "./packages/babel-plugin-proposal-pipeline-operator"
+    },
+    {
+      "path": "./packages/babel-plugin-proposal-text-modules"
     },
     {
       "path": "./packages/babel-plugin-proposal-throw-expressions"

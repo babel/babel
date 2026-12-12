@@ -23,6 +23,7 @@ import {
   updateExpression,
 } from "@babel/types";
 import type * as t from "@babel/types";
+import { isTransparentExprWrapper } from "@babel/helper-skip-transparent-expression-wrappers";
 import { willPathCastToBoolean } from "./util.ts";
 
 class AssignmentMemoiser {
@@ -122,9 +123,11 @@ const handler = {
   },
 
   handle(this: HandlerState, member: Member, noDocumentAll: boolean) {
-    const { node, parent, parentPath, scope } = member;
+    const { scope } = member;
 
     if (member.isOptionalMemberExpression()) {
+      const { node, parent, parentPath } = member;
+
       // Transforming optional chaining requires we replace ancestors.
       if (isInDetachedTree(member)) return;
 
@@ -233,7 +236,13 @@ const handler = {
       const isOptionalCall = (_: t.Node): _ is t.OptionalCallExpression =>
         parentIsOptionalCall;
       // if parentIsCall is true, it implies that node.extra.parenthesized is always true
-      const parentIsCall = parentPath.isCallExpression({ callee: node });
+      const parentIsCall =
+        parentPath.isCallExpression({ callee: node }) ||
+        parentPath.isTaggedTemplateExpression({ tag: node });
+      // Only `a?.#b = c` assigns to the member: `c = a?.#b` reads it
+      const parentIsAssignment = parentPath.isAssignmentExpression({
+        left: node,
+      });
       startingOptional.replaceWith(toNonOptional(startingOptional, baseRef));
       if (isOptionalCall(parent)) {
         if (parent.optional) {
@@ -243,10 +252,11 @@ const handler = {
         }
       } else if (parentIsCall) {
         // `(a?.#b)()` to `(a == null ? void 0 : a.#b.bind(a))()`
+        // `(a?.#b)``  to `(a == null ? void 0 : a.#b.bind(a))``
         member.replaceWith(this.boundGet(member));
       } else if (parentPath.isUnaryExpression({ operator: "delete" })) {
         parentPath.replaceWith(this.delete(member));
-      } else if (parentPath.isAssignmentExpression()) {
+      } else if (parentIsAssignment) {
         // `a?.#b = c` to `(a == null ? void 0 : a.#b = c)`
         handleAssignment(this, member, parentPath);
       } else {
@@ -360,6 +370,15 @@ const handler = {
       return;
     }
 
+    // Type assertions and parentheses don't change how a member is used:
+    // `(MEMBER as any) = VALUE`, `MEMBER!++` and `MEMBER!(ARGS)` assign to,
+    // update and call MEMBER too.
+    let wrapped: NodePath = member;
+    while (isTransparentExprWrapper(wrapped.parent)) {
+      wrapped = wrapped.parentPath!;
+    }
+    const { node, parent, parentPath } = wrapped;
+
     // MEMBER++   ->   _set(MEMBER, (ref = _get(MEMBER), ref2 = ref++, ref)), ref2
     // ++MEMBER   ->   _set(MEMBER, (ref = _get(MEMBER), ++ref))
     if (isUpdateExpression(parent, { argument: node })) {
@@ -375,7 +394,7 @@ const handler = {
       // assignment.
       this.memoise!(member, 2);
 
-      const ref = scope.generateUidIdentifierBasedOnNode(node);
+      const ref = scope.generateUidIdentifierBasedOnNode(member.node);
       scope.push({ id: ref });
 
       const seq: t.Expression[] = [
@@ -392,7 +411,7 @@ const handler = {
 
         return;
       } else {
-        const ref2 = scope.generateUidIdentifierBasedOnNode(node);
+        const ref2 = scope.generateUidIdentifierBasedOnNode(member.node);
         scope.push({ id: ref2 });
 
         seq.push(

@@ -200,6 +200,14 @@ export default declare<PluginState, Options>((api, options: Options) => {
         state: PluginState,
       ) {
         if (path.isCallExpression() && !t.isImport(path.node.callee)) return;
+        // `import.source()`, `import.defer()` and `import.sync()` can't be
+        // compiled to a regular dynamic import.
+        if (
+          path.isImportExpression() &&
+          (path.node.phase != null || path.node.sync)
+        ) {
+          return;
+        }
         if (path.isCallExpression()) {
           if (!this.file.has("@babel/plugin-proposal-dynamic-import")) {
             throw new Error(MISSING_PLUGIN_ERROR);
@@ -327,17 +335,46 @@ export default declare<PluginState, Options>((api, options: Options) => {
                 ),
               );
             } else if (path.isVariableDeclaration()) {
+              const { kind } = path.node;
+              if (kind === "using" || kind === "await using") {
+                // Hoisting the declaration as a variable would silently skip
+                // the disposal of the resource.
+                throw path.buildCodeFrameError(
+                  `Top-level \`${kind}\` declarations are not supported by the SystemJS modules transform. ` +
+                    "Please add @babel/plugin-transform-explicit-resource-management to your Babel config.",
+                );
+              } else if (kind !== "var" && kind !== "let" && kind !== "const") {
+                throw path.buildCodeFrameError(
+                  `Top-level \`${kind}\` declarations are not supported by the SystemJS modules transform.`,
+                );
+              }
               // Convert top-level variable declarations to "var",
               // because they must be hoisted
               path.node.kind = "var";
             } else if (path.isImportDeclaration()) {
+              if (path.node.phase != null) {
+                // The import would be loaded and evaluated as a regular one.
+                throw path.buildCodeFrameError(
+                  `Transforming \`import ${path.node.phase} ... from '...'\` is not supported yet.`,
+                );
+              }
+              for (const specifier of path.node.specifiers) {
+                if (
+                  t.isImportNamespaceSpecifier(specifier) &&
+                  specifier.exportsFilter
+                ) {
+                  throw path.buildCodeFrameError(
+                    "Transforming `import { x, y } as ns from '...'` is not supported yet.",
+                  );
+                }
+              }
               const source = path.node.source.value;
               pushModule(source, "imports", path.node.specifiers);
               for (const name of Object.keys(path.getBindingIdentifiers())) {
-                scope.removeBinding(name);
                 variableIds.push(t.identifier(name));
               }
-              path.remove();
+              // Keep import bindings visible to export declarations in either source order.
+              removedPaths.push(path);
             } else if (path.isExportAllDeclaration()) {
               pushModule(path.node.source.value, "exports", path.node);
               path.remove();
@@ -424,6 +461,21 @@ export default declare<PluginState, Options>((api, options: Options) => {
                 const specifiers = path.node.specifiers;
                 if (specifiers?.length) {
                   if (path.node.source) {
+                    if (path.node.phase === "defer") {
+                      throw path.buildCodeFrameError(
+                        "Transforming `export defer ... from '...'` is not supported yet.",
+                      );
+                    }
+                    for (const specifier of specifiers) {
+                      if (
+                        t.isExportNamespaceSpecifier(specifier) &&
+                        specifier.exportsFilter
+                      ) {
+                        throw path.buildCodeFrameError(
+                          "Transforming `export { x, y } as ns from '...'` is not supported yet.",
+                        );
+                      }
+                    }
                     pushModule(path.node.source.value, "exports", specifiers);
                     path.remove();
                   } else {
@@ -467,6 +519,8 @@ export default declare<PluginState, Options>((api, options: Options) => {
             const setterBody = [];
             const target = scope.generateUid(specifiers.key);
 
+            const exportNames: string[] = [];
+            const exportValues: t.Expression[] = [];
             for (let specifier of specifiers.imports) {
               if (t.isImportNamespaceSpecifier(specifier)) {
                 setterBody.push(
@@ -501,11 +555,14 @@ export default declare<PluginState, Options>((api, options: Options) => {
                   ),
                 );
               }
+
+              for (const name of exportMap[specifier.local.name] ?? []) {
+                exportNames.push(name);
+                exportValues.push(t.cloneNode(specifier.local));
+              }
             }
 
-            if (specifiers.exports.length) {
-              const exportNames = [];
-              const exportValues = [];
+            if (exportNames.length || specifiers.exports.length) {
               let hasExportStar = false;
 
               for (const node of specifiers.exports) {
@@ -524,8 +581,21 @@ export default declare<PluginState, Options>((api, options: Options) => {
                       t.isStringLiteral(node.local),
                     ),
                   );
+                } else if (t.isExportNamespaceSpecifier(node)) {
+                  // export * as ns from "mod"
+                  exportNames.push(
+                    getExportSpecifierName(node.exported, stringSpecifiers),
+                  );
+                  exportValues.push(t.identifier(target));
                 } else {
-                  // todo
+                  // export v from "mod"
+                  exportNames.push(node.exported.name);
+                  exportValues.push(
+                    t.memberExpression(
+                      t.identifier(target),
+                      t.identifier("default"),
+                    ),
+                  );
                 }
               }
 

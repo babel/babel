@@ -2,12 +2,9 @@ name: CI
 
 on:
   push:
-    # "personal" branches for stacked PRs; will run when opening the PR
-    branches-ignore:
-      - "nicolo-ribaudo/**"
-      - "jlhwung/**"
-      - "liuxingbaoyu/**"
+    branches: ["main"]
   pull_request:
+  merge_group:
 
 permissions:
   contents: read
@@ -21,12 +18,16 @@ jobs:
     name: Prepare Cache
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
+      - &checkout
+        name: Checkout code
+        uses: actions/checkout@v7
         with:
-          node-version: latest
+          persist-credentials: false
+      - &setup-node
+        name: Use Node.js latest
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
           check-latest: true
           cache: "yarn"
       - name: 'Check or update Yarn cache (fix w/ "yarn install")'
@@ -42,14 +43,8 @@ jobs:
     needs: prepare-yarn-cache
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: 'Check for unmet constraints (fix w/ "yarn constraints --fix")'
         run: |
           yarn constraints
@@ -74,14 +69,8 @@ jobs:
     # env:
     #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Build babel artifacts
         run: |
           make -j build-standalone-ci
@@ -89,9 +78,8 @@ jobs:
           BABEL_ENV: test-legacy
           BABEL_9_BREAKING: false
           STRIP_BABEL_VERSION_FLAG: true
-      - name: Build Makefile.js
-        run: |
-          node ./scripts/pack-script.ts
+          # Type checking is done by the "Lint" jobs
+          TSCHECK_EMIT_ONLY: true
       - name: Generate readmes
         run: |
           make generate-readme
@@ -120,18 +108,13 @@ jobs:
   build-windows:
     name: Build Babel Artifacts on Windows
     runs-on: windows-latest
+    timeout-minutes: 30
     # Yarn PnP does not support native ESM yet (https://github.com/yarnpkg/berry/issues/638)
     # env:
     #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Build babel artifacts
         shell: bash
         run: |
@@ -140,6 +123,8 @@ jobs:
           BABEL_ENV: test-legacy
           BABEL_9_BREAKING: false
           STRIP_BABEL_VERSION_FLAG: true
+          # Type checking is done by the "Lint" jobs
+          TSCHECK_EMIT_ONLY: true
       - name: Ensure cwd does not contain uncommitted changes
         run: |
           node ./scripts/assert-dir-git-clean.ts build
@@ -147,19 +132,17 @@ jobs:
   prepublish-windows:
     name: Prepublish on Windows
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - name: Prepublish
         # Linting is done by the "Lint" job
+        # cmd runs make.cmd, which Windows contributors without GNU make use
+        # ("Build Babel Artifacts on Windows" runs the Makefile).
+        shell: cmd
         run: make prepublish-no-lint
 
   lint:
@@ -167,14 +150,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -185,6 +162,9 @@ jobs:
       - name: Ensure cwd does not contain uncommitted changes
         run: |
           node ./scripts/assert-dir-git-clean.ts "lint-ci check-compat-data"
+      # Uses the .d.ts files bundled by lint-ci
+      - name: Check type declarations with engines.typescript in package.json
+        run: node ./scripts/check-dts-min-typescript.ts
       - name: Compile agentic workflows
         env:
           GH_TOKEN: ${{ github.token }}
@@ -208,14 +188,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: |
           yarn install
@@ -230,7 +204,7 @@ jobs:
           BABEL_ENV: test
           BABEL_COVERAGE: true
       - name: Upload coverage report
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           name: babel-7
@@ -239,19 +213,15 @@ jobs:
     name: Test on Node.js ${{matrix.node-version}}
     needs: build
     runs-on: ubuntu-latest
+    # Alpha Node.js versions are tested, but their failures do not fail the CI
+    continue-on-error: ${{ contains(matrix.node-version, 'alpha') }}
     strategy:
       fail-fast: false
       matrix:
-        node-version: [25, 24, 22]
+        node-version: [24, 22, ">=27.0.0-alpha <27.0.0"]
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest # Run yarn on latest node
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node # Run yarn on latest node
       - name: Install
         run: |
           yarn install
@@ -259,14 +229,14 @@ jobs:
         with:
           name: babel-artifact
       - name: Use Node.js ${{ matrix.node-version }} # Checkout node version for test executor
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
       - name: Ensure that @babel/node's list of node flags is up to date
+        if: ${{ !contains(matrix.node-version, 'alpha') }}
         run: |
           node ./packages/babel-node/scripts/list-node-flags.js
       - name: Test on node.js ${{ matrix.node-version }}
-        # Todo(Babel 8): Jest execution path is hardcoded because Yarn 2 does not support node 6
         run: |
           node ./node_modules/.bin/jest --ci
         env:
@@ -281,15 +251,10 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -308,14 +273,8 @@ jobs:
     # env:
     #    YARN_NODE_LINKER: pnp # use pnp linker for better linking performance and stricter checks
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Build babel artifacts
         run: |
           make -j build-standalone-ci
@@ -323,6 +282,8 @@ jobs:
           BABEL_ENV: test-legacy
           BABEL_9_BREAKING: true
           STRIP_BABEL_VERSION_FLAG: true
+          # Type checking is done by the "Lint" jobs
+          TSCHECK_EMIT_ONLY: true
       - uses: actions/upload-artifact@v7
         with:
           name: babel9-artifact
@@ -341,14 +302,8 @@ jobs:
     needs: build-babel9
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -365,14 +320,8 @@ jobs:
     needs: build-babel9
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: |
           yarn install
@@ -387,7 +336,7 @@ jobs:
           BABEL_COVERAGE: true
           BABEL_9_BREAKING: true
       - name: Upload coverage report
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           name: babel-9
@@ -400,15 +349,10 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -425,14 +369,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - uses: actions/download-artifact@v8
@@ -447,118 +385,35 @@ jobs:
       - name: Run TypeScript Tests
         run: make test-typescript
 
-  runtime-interop-prepare:
-    name: Prepare runtime integration tests
+  runtime-interop:
+    name: Test @babel/runtime integrations
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
+      - *checkout
       - name: Use Node.js latest
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: latest
+          node-version: 26
           check-latest: true
-          cache: "yarn"
-      # See https://github.com/babel/babel/pull/12906
-      - name: Support self-references on old Node.js
-        run: |
-          echo '{
-            "type": "commonjs",
-            "private": true,
-            "devDependencies": {
-              "@babel/runtime": "workspace:^",
-              "@babel/runtime-corejs3": "workspace:^"
-            }
-          }' > packages/package.json
-          node -e "
-            const pkg = require('./package.json');
-            pkg.workspaces.push('packages');
-            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2))
-          "
+          cache: "npm"
+          cache-dependency-path: test/runtime-integration/*/package-lock.json
       - name: Install
-        run: yarn install
-        env:
-          # The "Support self-references on old Node.js" step mutates the
-          # package.json file, causing a yarn.lock update.
-          YARN_ENABLE_IMMUTABLE_INSTALLS: false
+        run: |
+          printf '%s\n' test/runtime-integration/*/ |
+            xargs -P 0 -I {} npm ci --prefix {} --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@v8
         with:
           name: babel-artifact
       - name: Generate absoluteRuntime tests
-        run: yarn test:runtime:generate-absolute-runtime
+        run: node test/runtime-integration/generate-absolute-runtime.cjs
       - name: Test bundlers
-        run: yarn test:runtime:bundlers
+        run: node test/runtime-integration/bundlers.cjs
       - name: Test Node.js latest
         run: node test/runtime-integration/node.cjs
-
-  runtime-interop:
-    name: Test @babel/runtime integrations on Node.js
-    needs: [build, runtime-interop-prepare]
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version:
-          [
-            10,
-            "12.0",
-            12.12,
-            12.13,
-            12.15,
-            12.16,
-            13.2,
-            13.6,
-            13.7,
-            14.2,
-            16.5,
-            16.6,
-            22.11,
-            22.12,
-            "23.10",
-          ]
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
-      # See https://github.com/babel/babel/pull/12906
-      - name: Support self-references on old Node.js
-        run: |
-          echo '{
-            "type": "commonjs",
-            "private": true,
-            "devDependencies": {
-              "@babel/runtime": "workspace:^",
-              "@babel/runtime-corejs3": "workspace:^"
-            }
-          }' > packages/package.json
-          node -e "
-            const pkg = require('./package.json');
-            pkg.workspaces.push('packages');
-            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2))
-          "
-      - name: Install
-        run: yarn install
-        env:
-          # The "Support self-references on old Node.js" step mutates the
-          # package.json file, causing a yarn.lock update.
-          YARN_ENABLE_IMMUTABLE_INSTALLS: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: babel-artifact
-      - name: Generate absoluteRuntime tests
-        run: yarn test:runtime:generate-absolute-runtime
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ matrix.node-version }}
-      - name: Test Node.js ${{ matrix.node-version }}
-        run: node test/runtime-integration/node.cjs
+      - name: Test older Node.js versions
+        if: ${{ !cancelled() }}
+        run: node test/runtime-integration/node-versions.mjs
 
   eslint-version-test:
     name: Test @babel/eslint-* with ESLint
@@ -569,12 +424,11 @@ jobs:
       matrix:
         eslint-version: [9]
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
+      - *checkout
       - name: Use Node.js latest
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: latest
+          node-version: 26
           cache: "yarn"
       - name: Install
         run: yarn install
@@ -582,7 +436,7 @@ jobs:
         with:
           name: babel-artifact
       - name: Downgrade ESLint to ${{ matrix.eslint-version }}
-        run: yarn up eslint@catalog:babel-eslint--${{ matrix.eslint-version }} eslint-plugin-import@catalog:babel-eslint--${{ matrix.eslint-version }}
+        run: yarn up eslint@catalog:babel-eslint--${{ matrix.eslint-version }} eslint-plugin-import@catalog:babel-eslint--${{ matrix.eslint-version }} @eslint/js@catalog:babel-eslint--${{ matrix.eslint-version }}
       - name: Run babel/eslint tests
         run: node ./node_modules/.bin/jest eslint
 
@@ -590,27 +444,36 @@ jobs:
     name: test262 - Prepare for running in parallel
     runs-on: ubuntu-latest
     if: github.repository == 'babel/babel'
+    outputs:
+      test262-commit: ${{ steps.test262-commit.outputs.sha1 }}
+      runner-commit: ${{ steps.runner.outputs.commit }}
     steps:
-      - name: Checkout Babel
-        uses: actions/checkout@v6
+      - *checkout
       - name: Use Node.js latest
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: latest
+          node-version: 26
           check-latest: true
       - name: Checkout test runner
-        uses: actions/checkout@v6
+        id: runner
+        uses: actions/checkout@v7
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
           ref: main
       - name: Download test262
         run: make bootstrap-test262
+      - name: Get test262 commit
+        id: test262-commit
+        run: |
+          sha=$(git -C build/test262 rev-parse HEAD)
+          echo "sha1=$sha" >> "$GITHUB_OUTPUT"
       - name: Prepare test262 chunks
         run: |
           cd babel-test262-runner
           npm ci
-          node lib/prepare-chunks 8 > ~/test262-chunks.json
+          node lib/prepare-chunks 2 > ~/test262-chunks.json
         env:
           TEST262_PATH: ../build/test262
       - name: Upload chunks artifact
@@ -624,16 +487,15 @@ jobs:
     name: test262
     strategy:
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+        chunk: [0, 1]
     runs-on: ubuntu-latest
     needs: [build, test262-prepare]
     steps:
-      - name: Checkout Babel
-        uses: actions/checkout@v6
+      - *checkout
       - name: Use Node.js latest
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: latest
+          node-version: 26
           check-latest: true
       - name: Install
         run: yarn install
@@ -641,11 +503,12 @@ jobs:
         with:
           name: babel-artifact
       - name: Checkout test runner
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
+          persist-credentials: false
           repository: babel/babel-test262-runner
           path: babel-test262-runner
-          ref: main
+          ref: ${{ needs.test262-prepare.outputs.runner-commit }}
       - name: Install test runner
         run: |
           cd babel-test262-runner
@@ -657,6 +520,12 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: test262-chunks
+      - name: Restore test262 result cache
+        uses: actions/cache/restore@v6
+        with:
+          path: babel-test262-runner/cache.lmdb*
+          key: test262-${{ matrix.chunk }}-${{ hashFiles('babel-test262-runner/package-lock.json', 'babel-test262-runner/lib/run-tests/**') }}-${{ github.sha }}
+          restore-keys: test262-${{ matrix.chunk }}-${{ hashFiles('babel-test262-runner/package-lock.json', 'babel-test262-runner/lib/run-tests/**') }}-
       - name: Run test262
         run: |
           cd babel-test262-runner
@@ -670,6 +539,12 @@ jobs:
           THREADS: 4
           CHUNKS_FILE: ../test262-chunks.json
           CHUNK: ${{ matrix.chunk }}
+      - name: Save test262 result cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: babel-test262-runner/cache.lmdb*
+          key: test262-${{ matrix.chunk }}-${{ hashFiles('babel-test262-runner/package-lock.json', 'babel-test262-runner/lib/run-tests/**') }}-${{ github.sha }}
       - name: Create artifact with report results
         uses: actions/upload-artifact@v7
         with:
@@ -680,68 +555,80 @@ jobs:
   test262-finish:
     name: test262 - Analyze results
     runs-on: ubuntu-latest
-    needs: test262
+    needs: [test262-prepare, test262]
+    permissions:
+      actions: read # to download the previous run's results
+      contents: read
     steps:
+      - name: Checkout test runner
+        uses: actions/checkout@v7
+        with:
+          repository: babel/babel-test262-runner
+          path: babel-test262-runner
+          ref: ${{ needs.test262-prepare.outputs.runner-commit }}
+          persist-credentials: false
+      - name: Install test runner
+        working-directory: babel-test262-runner
+        run: npm ci
       - uses: actions/download-artifact@v8
-        with: { name: test262-result-0 }
+        with:
+          name: test262-result-0
+          path: ${{ runner.temp }}/test262-result-0
       - uses: actions/download-artifact@v8
-        with: { name: test262-result-1 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-2 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-3 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-4 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-5 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-6 }
-      - uses: actions/download-artifact@v8
-        with: { name: test262-result-7 }
+        with:
+          name: test262-result-1
+          path: ${{ runner.temp }}/test262-result-1
       - name: Merge chunk results
+        shell: bash
         run: |
-          cat test262-0.tap test262-1.tap test262-2.tap test262-3.tap \
-              test262-4.tap test262-5.tap test262-6.tap test262-7.tap \
-            | npx tap-merge > test262.tap
+          cat "$RUNNER_TEMP/test262-result-0/test262-0.tap" "$RUNNER_TEMP/test262-result-1/test262-1.tap" \
+            | babel-test262-runner/node_modules/.bin/tap-merge > test262.tap
       - name: Create artifact with report results
         uses: actions/upload-artifact@v7
         with:
           name: test262-result
           path: test262.tap
-      - name: Checkout test runner
-        uses: actions/checkout@v6
-        with:
-          repository: babel/babel-test262-runner
-          path: babel-test262-runner
-          ref: main
       - name: Download previous results
+        working-directory: babel-test262-runner
         run: |
-          cd babel-test262-runner
-          npm ci
           node lib/download-main-artifact/index.mjs ~/test262-main.tap
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Compare previous main branch & current results
+        id: compare
         run: |
           cd babel-test262-runner
           node lib/compare-results ~/test262-main.tap ../test262.tap | tee ~/diff.tap
         # Specify bash to enable pipefail, so that "| tee" does not suppress the failure exit code.
         # https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstepsshell
         shell: bash
+      # The comment is posted by the "Test262 comment" workflow, since this one
+      # does not have write permissions when running on PRs from forks.
+      - name: Prepare data for the PR comment
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.compare.outcome != 'skipped' }}
+        run: |
+          mkdir ~/test262-comment-data
+          cp ~/diff.tap ~/test262-comment-data/diff.tap
+          echo "$PR_NUMBER" > ~/test262-comment-data/pr-number
+          echo "$TEST262_COMMIT" > ~/test262-comment-data/test262-commit
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TEST262_COMMIT: ${{ needs.test262-prepare.outputs.test262-commit }}
+      - name: Upload data for the PR comment
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.compare.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test262-comment-data
+          path: ~/test262-comment-data
+          retention-days: 1
 
   ensure-npm-packages-exist:
     name: Ensure npm packages exist
     needs: yarn-validate
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-      - name: Use Node.js latest
-        uses: actions/setup-node@v6
-        with:
-          node-version: latest
-          check-latest: true
-          cache: "yarn"
+      - *checkout
+      - *setup-node
       - name: Install
         run: yarn install
       - name: Ensure npm packages exist
@@ -751,15 +638,96 @@ jobs:
     name: Publint
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
+      - *checkout
       - name: Use Node.js latest
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: "*"
+          node-version: 26
           cache: "yarn"
       - name: Build
-        # Linting is done by the "Lint" job
-        run: make prepublish-no-lint
+        # Linting is done by the "Lint" job, and the tests by "Prepublish on Windows"
+        run: make prepublish-no-test
       - name: Publint
         run: node ./scripts/publint.ts
+
+  codspeed:
+    name: Codspeed (${{ matrix.mode }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read # required for actions/checkout
+      id-token: write # required for OIDC authentication with CodSpeed
+    needs: prepare-yarn-cache
+    # CodSpeed does not support the merge_group event
+    if: github.event_name != 'merge_group'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Valgrind runs all threads of a process on one core, so run one
+          # process per suite and fixture, as many at a time as there are
+          # cores, split across two jobs.
+          - mode: simulation
+            shard: 1/2
+            parallel: "$(nproc)"
+            args: ""
+          - mode: simulation
+            shard: 2/2
+            parallel: "$(nproc)"
+            args: ""
+          # Cases too slow for simulation mode. Walltime measures elapsed
+          # time, so the cases run one at a time. 40 samples per case make
+          # this job take about as long as the simulation ones.
+          - mode: walltime
+            parallel: "1"
+            args: "--iterations=40"
+    steps:
+      - *checkout
+      - *setup-node
+      - name: Install
+        run: yarn install
+      - name: Build
+        run: make gulp build
+        env:
+          NODE_ENV: "production"
+          BABEL_ENV: "production"
+          STRIP_BABEL_VERSION_FLAG: "true"
+          IS_PUBLISH: "true"
+      # Listed outside of the CodSpeed step, which runs every process under
+      # Valgrind in simulation mode.
+      - name: List benchmark cases
+        run: |
+          node ./benchmark/index.mjs --list=${{ matrix.mode }} ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }} > benchmark-cases.txt
+          cat benchmark-cases.txt
+      - name: Run benchmarks
+        uses: CodSpeedHQ/action@v5
+        with:
+          mode: ${{ matrix.mode }}
+          # CodSpeed's node wrapper first runs each process only to read the
+          # V8 flags the plugin needs. --import loads the plugin first, so that
+          # run ends before the Babel packages are loaded.
+          run: >-
+            xargs -P "${{ matrix.parallel }}" -L 1 sh -c
+            'exec node --import @codspeed/tinybench-plugin --expose-gc --no-allocation-site-pretenuring "./benchmark/$0" --only-current --fixture="$1" ${{ matrix.args }}'
+            < benchmark-cases.txt
+
+  required-checks:
+    name: Required Checks
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - yarn-validate
+      - prepublish-windows
+      - publint
+      - lint
+      - test
+      - test-coverage
+      - test-windows-mac
+      - runtime-interop
+      - eslint-version-test
+      - external-parser-tests
+      - test262-finish
+    steps:
+      - name: Check whether the needed jobs succeeded
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}

@@ -4,6 +4,7 @@ import * as charCodes from "charcodes";
 import { _functionHead, _param, _parameters } from "./methods.ts";
 import { _classMethodHead } from "./classes.ts";
 import { _printTemplate } from "./template-literals.ts";
+import { LAST_CHAR_KINDS } from "../buffer.ts";
 
 export function TSTypeAnnotation(
   this: Printer,
@@ -89,6 +90,11 @@ export function TSParameterProperty(
 ) {
   if (node.accessibility) {
     this.word(node.accessibility);
+    this.space();
+  }
+
+  if (node.override) {
+    this.word("override");
     this.space();
   }
 
@@ -370,9 +376,15 @@ function tsPrintUnionOrIntersectionType(
   sep: "|" | "&",
 ) {
   let hasLeadingToken = 0;
-  if (printer.tokenMap?.startMatches(node, sep)) {
+  if (
+    // `type A = | B` is a union with a single member, print the leading `|`
+    // so that it is not parsed as `B`
+    node.types.length === 1 ||
+    printer.tokenMap?.startMatches(node, sep)
+  ) {
     hasLeadingToken = 1;
     printer.token(sep);
+    printer.space();
   }
 
   printer.printJoin(node.types, undefined, undefined, function (i) {
@@ -569,7 +581,7 @@ export function TSSatisfiesExpression(
 
 export function TSTypeAssertion(this: Printer, node: t.TSTypeAssertion) {
   const { typeAnnotation, expression } = node;
-  this.token("<");
+  this.token("<", false, 0, true);
   this.print(typeAnnotation);
   this.token(">");
   this.space();
@@ -583,6 +595,9 @@ export function TSInstantiationExpression(
   this.print(node.expression);
 
   this.print(node.typeArguments);
+  // Unlike after other type arguments, a `>` or `=` printed right after these
+  // would be tokenized together with the closing `>`: see Printer#token.
+  this.setLastChar(LAST_CHAR_KINDS.TS_INSTANTIATION_TYPE_ARGUMENTS);
 }
 
 export function TSEnumDeclaration(this: Printer, node: t.TSEnumDeclaration) {
@@ -681,10 +696,14 @@ export function TSImportEqualsDeclaration(
   this: Printer,
   node: t.TSImportEqualsDeclaration,
 ) {
-  const { id, moduleReference } = node;
+  const { id, moduleReference, importKind } = node;
 
   this.word("import");
   this.space();
+  if (importKind === "type") {
+    this.word("type");
+    this.space();
+  }
   this.print(id);
   this.space();
   this.token("=");
@@ -706,7 +725,7 @@ export function TSNonNullExpression(
   this: Printer,
   node: t.TSNonNullExpression,
 ) {
-  this.print(node.expression);
+  this.print(node.expression, true);
   this.token("!");
   this.setLastChar(charCodes.exclamationMark);
 }
@@ -757,7 +776,7 @@ export function _tsPrintClassMemberModifiers(
   const isPublicField =
     node.type === "ClassAccessorProperty" || node.type === "ClassProperty";
   printModifiersList(this, node, [
-    isPublicField && node.declare && "declare",
+    (isPublicField || isPrivateField) && node.declare && "declare",
     !isPrivateField && node.accessibility,
   ]);
   if (node.static) {

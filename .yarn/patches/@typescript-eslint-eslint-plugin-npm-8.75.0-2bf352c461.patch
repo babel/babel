@@ -1,0 +1,16 @@
+diff --git a/dist/rules/no-unnecessary-type-assertion.js b/dist/rules/no-unnecessary-type-assertion.js
+--- a/dist/rules/no-unnecessary-type-assertion.js
++++ b/dist/rules/no-unnecessary-type-assertion.js
+@@ -719,10 +719,10 @@ exports.default = (0, util_1.createRule)({
+                         !containsAny(uncastType) &&
+                         anyInvolvedInContextualCheck &&
+                         !hasPhantomTypeArgumentMismatch(node, uncastType, contextualType) &&
+-                        (castIsAny || !genericsMismatch(uncastType, contextualType)) &&
++                        !isNullishLiteralToUnion &&
+                         (contextualTypeIsAny ||
+                             checker.isTypeAssignableTo(uncastType, contextualType)) &&
+-                        !isNullishLiteralToUnion;
++                        (castIsAny || !genericsMismatch(uncastType, contextualType));
+                     if (isContextuallyUnnecessary) {
+                         context.report({
+                             node,

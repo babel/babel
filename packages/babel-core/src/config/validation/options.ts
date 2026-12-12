@@ -122,33 +122,12 @@ const COMMON_VALIDATORS: ValidatorSet = {
   generatorOpts: assertObject as Validator<InputOptions["generatorOpts"]>,
 };
 
-type Assumptions = {
-  arrayLikeIsIterable?: boolean;
-  constantReexports?: boolean;
-  constantSuper?: boolean;
-  enumerableModuleMeta?: boolean;
-  ignoreFunctionLength?: boolean;
-  ignoreToPrimitiveHint?: boolean;
-  iterableIsArray?: boolean;
-  mutableTemplateObject?: boolean;
-  noClassCalls?: boolean;
-  noDocumentAll?: boolean;
-  noIncompleteNsImportDetection?: boolean;
-  noNewArrows?: boolean;
-  noUninitializedPrivateFieldAccess?: boolean;
-  objectRestNoSymbols?: boolean;
-  privateFieldsAsProperties?: boolean;
-  privateFieldsAsSymbols?: boolean;
-  pureGetters?: boolean;
-  setClassMethods?: boolean;
-  setComputedProperties?: boolean;
-  setPublicClassFields?: boolean;
-  setSpreadProperties?: boolean;
-  skipForOfIteratorClosing?: boolean;
-  superIsCallableConstructor?: boolean;
-};
+export type AssumptionName = (typeof knownAssumptions)[number];
 
-export type AssumptionName = keyof Assumptions;
+// eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- we have optional properties
+type Assumptions = {
+  [Name in AssumptionName]?: boolean;
+};
 
 type EnvSet<T> = Record<string, T>;
 
@@ -356,10 +335,13 @@ const knownAssumptions = [
   "iterableIsArray",
   "mutableTemplateObject",
   "noClassCalls",
+  "noClassPrototypeAssign",
+  "noConstructorPrimitiveReturn",
   "noDocumentAll",
   "noIncompleteNsImportDetection",
   "noNewArrows",
   "noUninitializedPrivateFieldAccess",
+  "noUninitializedThis",
   "objectRestNoSymbols",
   "privateFieldsAsSymbols",
   "privateFieldsAsProperties",
@@ -391,8 +373,9 @@ export function validate(
       opts,
     );
   } catch (error) {
-    const configError = new ConfigError(error.message, filename);
-    if (error.code) configError.code = error.code;
+    const configError = new ConfigError((error as Error).message, filename);
+    if ((error as NodeJS.ErrnoException).code)
+      configError.code = (error as NodeJS.ErrnoException).code!;
     throw configError;
   }
 }

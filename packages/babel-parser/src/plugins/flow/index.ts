@@ -2118,7 +2118,6 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
       this.expect(tt.question);
       const state = this.state.clone();
-      const originalNoArrowAt = this.state.noArrowAt;
       const node = this.startNodeAt<N.ConditionalExpression>(startLoc);
       let { consequent, failed } = this.tryParseConditionalConsequent();
       const result = this.getArrowLikeExpressions(consequent);
@@ -2126,14 +2125,11 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       const invalid = result[1];
 
       if (failed || invalid.length > 0) {
-        const noArrowAt = [...originalNoArrowAt];
-
         if (invalid.length > 0) {
           this.state = state;
-          this.state.noArrowAt = noArrowAt;
 
           for (let i = 0; i < invalid.length; i++) {
-            noArrowAt.push(invalid[i].start!);
+            this.noArrowAt.add(this.offsetToSourcePos(invalid[i].start!));
           }
 
           ({ consequent, failed } = this.tryParseConditionalConsequent());
@@ -2151,15 +2147,13 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
         if (failed && valid.length === 1) {
           this.state = state;
-          noArrowAt.push(valid[0].start!);
-          this.state.noArrowAt = noArrowAt;
+          this.noArrowAt.add(this.offsetToSourcePos(valid[0].start!));
           ({ consequent } = this.tryParseConditionalConsequent());
         }
       }
 
       this.getArrowLikeExpressions(consequent, true);
 
-      this.state.noArrowAt = originalNoArrowAt;
       this.expect(tt.colon);
 
       node.test = expr;
@@ -2373,6 +2367,21 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         this.unexpected(startLoc);
       }
       return hasNamespace;
+    }
+
+    maybeParseExportNamedSpecifiers(
+      node: Undone<N.Node>,
+    ): node is Undone<N.ExportNamedDeclaration> {
+      if (!super.maybeParseExportNamedSpecifiers(node)) return false;
+      const specifier = node.specifiers[node.specifiers.length - 1];
+      // `export type { x } as ns`
+      if (
+        node.exportKind === "type" &&
+        specifier?.type === "ExportNamespaceSpecifier"
+      ) {
+        this.unexpected(specifier.start);
+      }
+      return true;
     }
 
     parseClassId(
@@ -2867,15 +2876,26 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       }
     }
 
+    parseNamedOrFilteredImportSpecifiers(node: Undone<N.ImportDeclaration>) {
+      super.parseNamedOrFilteredImportSpecifiers(node);
+      const specifier = node.specifiers[node.specifiers.length - 1];
+      // `import type { x } as ns`, `import typeof { x } as ns`
+      if (
+        hasTypeImportKind(node) &&
+        specifier?.type === "ImportNamespaceSpecifier"
+      ) {
+        this.unexpected(specifier.start);
+      }
+    }
+
     // parse import-type/typeof shorthand
     parseImportSpecifier(
       specifier: any,
+      /* eslint-disable @typescript-eslint/no-unused-vars */
       importedIsString: boolean,
       isInTypeOnlyImport: boolean,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       isMaybeTypeOnly: boolean,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      bindingType: BindingFlag | undefined,
+      /* eslint-enable @typescript-eslint/no-unused-vars */
     ): N.ImportSpecifier {
       const firstIdent = specifier.imported;
 
@@ -2888,7 +2908,6 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         }
       }
 
-      let isBinding = false;
       if (this.isContextual(tt._as) && !this.isLookaheadContextual("as")) {
         const as_ident = this.parseIdentifier(true);
         if (
@@ -2914,13 +2933,6 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
           specifier.imported = this.parseIdentifier(true);
           specifier.importKind = specifierTypeKind;
         } else {
-          if (importedIsString) {
-            /*:: invariant(firstIdent instanceof N.StringLiteral) */
-            throw this.raise(Errors.ImportBindingIsString, specifier, {
-              importName: firstIdent.value,
-            });
-          }
-          /*:: invariant(firstIdent instanceof N.Node) */
           specifier.imported = firstIdent;
           specifier.importKind = null;
         }
@@ -2928,35 +2940,36 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         if (this.eatContextual(tt._as)) {
           specifier.local = this.parseIdentifier();
         } else {
-          isBinding = true;
           specifier.local = this.cloneIdentifier(specifier.imported);
         }
       }
 
+      return this.finishNode(specifier, "ImportSpecifier");
+    }
+
+    checkImportSpecifier(
+      specifier: N.ImportSpecifier,
+      isInTypeOnlyImport: boolean,
+    ): void {
       const specifierIsTypeImport = hasTypeImportKind(specifier);
-
-      if (isInTypeOnlyImport && specifierIsTypeImport) {
-        this.raise(FlowErrors.ImportTypeShorthandOnlyInPureImport, specifier);
-      }
-
-      if (isInTypeOnlyImport || specifierIsTypeImport) {
+      const isTypeImport = isInTypeOnlyImport || specifierIsTypeImport;
+      if (isTypeImport) {
+        if (isInTypeOnlyImport && specifierIsTypeImport) {
+          this.raise(FlowErrors.ImportTypeShorthandOnlyInPureImport, specifier);
+        }
+        const { local } = specifier;
         this.checkReservedType(
-          specifier.local.name,
-          specifier.local.start,
+          local.name,
+          local.start!,
           /* declaration */ true,
         );
       }
-
-      if (isBinding && !isInTypeOnlyImport && !specifierIsTypeImport) {
-        this.checkReservedWord(
-          specifier.local.name,
-          specifier.start,
-          true,
-          true,
-        );
-      }
-
-      return this.finishImportSpecifier(specifier, "ImportSpecifier");
+      super.checkImportSpecifier(
+        specifier,
+        isInTypeOnlyImport,
+        BindingFlag.TYPE_LEXICAL,
+        /* checkReservedWord */ !isTypeImport,
+      );
     }
 
     parseBindingAtom() {
@@ -3010,9 +3023,12 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       return super.parseAsyncArrowFromCallExpression(node, call);
     }
 
-    // todo description
-    shouldParseAsyncArrow(): boolean {
-      return this.match(tt.colon) || super.shouldParseAsyncArrow();
+    parseAsyncArrowHead(
+      startLoc: Position,
+    ): Undone<N.ArrowFunctionExpression> | undefined {
+      return this.match(tt.colon)
+        ? this.startNodeAt<N.ArrowFunctionExpression>(startLoc)
+        : super.parseAsyncArrowHead(startLoc);
     }
 
     // We need to support type parameter declarations for arrow functions. This
@@ -3251,10 +3267,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
 
     parseParenAndDistinguishExpression(canStartArrow: boolean): N.Expression {
       return super.parseParenAndDistinguishExpression(
-        canStartArrow &&
-          !this.state.noArrowAt.includes(
-            this.sourceToOffsetPos(this.state.start),
-          ),
+        canStartArrow && !this.noArrowAt.has(this.state.start),
       );
     }
 
@@ -3281,7 +3294,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       if (
         base.type === "Identifier" &&
         base.name === "async" &&
-        this.state.noArrowAt.includes(startLoc.index)
+        this.noArrowAt.has(this.offsetToSourcePos(startLoc.index))
       ) {
         this.next();
 
@@ -3289,11 +3302,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         node.callee = base;
         node.arguments = super.parseCallExpressionArguments();
         base = this.finishNode(node, "CallExpression");
-      } else if (
-        base.type === "Identifier" &&
-        base.name === "async" &&
-        this.match(tt.lt)
-      ) {
+      } else if (this.match(tt.lt) && this.atPossibleAsyncArrow(base)) {
         const state = this.state.clone();
         const arrow = this.tryParse(
           abort => this.parseAsyncArrowWithTypeParameters(startLoc) || abort(),

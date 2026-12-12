@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-transform-modules-commonjs",
-  "version": "8.0.1",
+  "version": "8.1.5",
   "description": "This plugin transforms ES2015 modules to CommonJS",
   "repository": {
     "type": "git",
@@ -25,7 +25,8 @@
   "devDependencies": {
     "@babel/core": "workspace:^",
     "@babel/helper-plugin-test-runner": "workspace:^",
-    "@babel/plugin-external-helpers": "workspace:^"
+    "@babel/plugin-external-helpers": "workspace:^",
+    "@babel/plugin-transform-dynamic-import": "workspace:^"
   },
   "homepage": "https://babel.dev/docs/en/next/babel-plugin-transform-modules-commonjs",
   "engines": {

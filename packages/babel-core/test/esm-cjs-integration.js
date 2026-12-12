@@ -1,16 +1,27 @@
 import { execFile } from "node:child_process";
-import { createRequire } from "node:module";
+import path from "node:path";
 
-const require = createRequire(import.meta.url);
+// jest-light-runner does not enforce a test timeout, so a child process that
+// never exits would hang the whole test run. This happens occasionally on
+// Windows CI; kill the child instead and report which fixture got stuck.
+const TIMEOUT = 30_000;
 
 async function run(name, ...flags) {
   return new Promise((res, rej) => {
     execFile(
       process.execPath,
-      [...flags, require.resolve(`./fixtures/esm-cjs-integration/${name}`)],
-      { env: process.env },
+      [
+        ...flags,
+        path.join(import.meta.dirname, "fixtures/esm-cjs-integration", name),
+      ],
+      { env: process.env, timeout: TIMEOUT },
       (error, stdout, stderr) => {
-        if (error) rej(error);
+        if (error?.killed) {
+          error.message =
+            `${name} did not exit within ${TIMEOUT}ms and was killed.\n` +
+            `stdout: ${stdout}\nstderr: ${stderr}`;
+        }
+        if (error) return rej(error);
         res({ stdout: stdout.toString(), stderr: stderr.toString() });
       },
     );
@@ -118,28 +129,24 @@ describe("usage from cjs", () => {
 });
 
 describe("sync loading of ESM plugins", () => {
-  describe("without --experimental-require-module flag", () => {
-    it("sync", async () => {
-      const { stdout } = await run(
-        "transform-sync-esm-plugin.mjs",
-        "--experimental-require-module",
-      );
-      expect(stdout).toMatchInlineSnapshot(`
-        ""Replaced!";
-        "
-      `);
-    });
+  it("sync", async () => {
+    const { stdout } = await run("transform-sync-esm-plugin.mjs");
+    expect(stdout).toMatchInlineSnapshot(`
+      ""Replaced!";
+      "
+    `);
+  });
 
-    it("top-level await", async () => {
-      await expect(
-        run(
-          "transform-sync-esm-plugin-tla.mjs",
-          "--experimental-require-module",
+  it("top-level await", async () => {
+    await expect(run("transform-sync-esm-plugin-tla.mjs")).rejects.toEqual(
+      expect.objectContaining({
+        killed: false,
+        code: 1,
+        message: expect.stringContaining(
+          "You appear to be using a plugin that contains top-level await, " +
+            "which is only supported when running Babel asynchronously.",
         ),
-      ).rejects.toThrow(
-        "You appear to be using a plugin that contains top-level await, " +
-          "which is only supported when running Babel asynchronously.",
-      );
-    });
+      }),
+    );
   });
 });

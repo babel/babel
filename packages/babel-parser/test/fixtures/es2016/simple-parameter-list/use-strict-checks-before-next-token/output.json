@@ -1,0 +1,141 @@
+{
+  "type": "File",
+  "start":0,"end":78,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":2,"column":40,"index":78}},
+  "errors": [
+    "SyntaxError: Argument name clash. (1:14)",
+    "SyntaxError: A numeric separator is only allowed between two digits. (1:35)",
+    "SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list. (2:0)",
+    "SyntaxError: Expected number in radix 2. (2:38)"
+  ],
+  "program": {
+    "type": "Program",
+    "start":0,"end":78,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":2,"column":40,"index":78}},
+    "sourceType": "script",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start":0,"end":33,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":33,"index":33}},
+        "id": {
+          "type": "Identifier",
+          "start":9,"end":10,"loc":{"start":{"line":1,"column":9,"index":9},"end":{"line":1,"column":10,"index":10},"identifierName":"f"},
+          "name": "f"
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start":11,"end":12,"loc":{"start":{"line":1,"column":11,"index":11},"end":{"line":1,"column":12,"index":12},"identifierName":"a"},
+            "name": "a"
+          },
+          {
+            "type": "Identifier",
+            "start":14,"end":15,"loc":{"start":{"line":1,"column":14,"index":14},"end":{"line":1,"column":15,"index":15},"identifierName":"a"},
+            "name": "a"
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start":17,"end":33,"loc":{"start":{"line":1,"column":17,"index":17},"end":{"line":1,"column":33,"index":33}},
+          "body": [],
+          "directives": [
+            {
+              "type": "Directive",
+              "start":19,"end":31,"loc":{"start":{"line":1,"column":19,"index":19},"end":{"line":1,"column":31,"index":31}},
+              "value": {
+                "type": "DirectiveLiteral",
+                "start":19,"end":31,"loc":{"start":{"line":1,"column":19,"index":19},"end":{"line":1,"column":31,"index":31}},
+                "extra": {
+                  "rawValue": "use strict",
+                  "raw": "\"use strict\"",
+                  "expressionValue": "use strict"
+                },
+                "value": "use strict"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start":34,"end":37,"loc":{"start":{"line":1,"column":34,"index":34},"end":{"line":1,"column":37,"index":37}},
+        "expression": {
+          "type": "NumericLiteral",
+          "start":34,"end":36,"loc":{"start":{"line":1,"column":34,"index":34},"end":{"line":1,"column":36,"index":36}},
+          "extra": {
+            "rawValue": 1,
+            "raw": "1_"
+          },
+          "value": 1
+        }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start":38,"end":72,"loc":{"start":{"line":2,"column":0,"index":38},"end":{"line":2,"column":34,"index":72}},
+        "id": {
+          "type": "Identifier",
+          "start":47,"end":48,"loc":{"start":{"line":2,"column":9,"index":47},"end":{"line":2,"column":10,"index":48},"identifierName":"g"},
+          "name": "g"
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "AssignmentPattern",
+            "start":49,"end":54,"loc":{"start":{"line":2,"column":11,"index":49},"end":{"line":2,"column":16,"index":54}},
+            "left": {
+              "type": "Identifier",
+              "start":49,"end":50,"loc":{"start":{"line":2,"column":11,"index":49},"end":{"line":2,"column":12,"index":50},"identifierName":"b"},
+              "name": "b"
+            },
+            "right": {
+              "type": "NumericLiteral",
+              "start":53,"end":54,"loc":{"start":{"line":2,"column":15,"index":53},"end":{"line":2,"column":16,"index":54}},
+              "extra": {
+                "rawValue": 1,
+                "raw": "1"
+              },
+              "value": 1
+            }
+          }
+        ],
+        "body": {
+          "type": "BlockStatement",
+          "start":56,"end":72,"loc":{"start":{"line":2,"column":18,"index":56},"end":{"line":2,"column":34,"index":72}},
+          "body": [],
+          "directives": [
+            {
+              "type": "Directive",
+              "start":58,"end":70,"loc":{"start":{"line":2,"column":20,"index":58},"end":{"line":2,"column":32,"index":70}},
+              "value": {
+                "type": "DirectiveLiteral",
+                "start":58,"end":70,"loc":{"start":{"line":2,"column":20,"index":58},"end":{"line":2,"column":32,"index":70}},
+                "extra": {
+                  "rawValue": "use strict",
+                  "raw": "\"use strict\"",
+                  "expressionValue": "use strict"
+                },
+                "value": "use strict"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start":73,"end":78,"loc":{"start":{"line":2,"column":35,"index":73},"end":{"line":2,"column":40,"index":78}},
+        "expression": {
+          "type": "NumericLiteral",
+          "start":73,"end":77,"loc":{"start":{"line":2,"column":35,"index":73},"end":{"line":2,"column":39,"index":77}},
+          "extra": {
+            "rawValue": 2,
+            "raw": "0b12"
+          },
+          "value": 2
+        }
+      }
+    ],
+    "directives": []
+  }
+}
