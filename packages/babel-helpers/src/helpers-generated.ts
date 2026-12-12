@@ -289,10 +289,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 108, gzip size: 111
+  // size: 128, gzip size: 125
   classCallCheck: helper(
     "7.0.0-beta.0",
-    'function _classCallCheck(a,n){if(!(a instanceof n))throw new TypeError("Cannot call a class as a function")}',
+    'function _classCallCheck(a,o){if(!{}.isPrototypeOf.call(o.prototype,a))throw new TypeError("Cannot call a class as a function")}',
     {
       globals: ["TypeError"],
       locals: { _classCallCheck: ["body.0.id"] },
