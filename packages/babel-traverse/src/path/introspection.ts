@@ -576,17 +576,20 @@ export function resolve(
 
     if (target.isObjectExpression()) {
       const props = target.get("properties");
-      for (const prop of props as any[]) {
+      for (const prop of props) {
         if (!prop.isProperty()) continue;
 
         const key = prop.get("key");
 
         // { foo: obj }
         let match =
-          prop.isnt("computed") && key.isIdentifier({ name: targetName });
+          !prop.node.computed && key.isIdentifier({ name: targetName });
 
         // { "foo": "obj" } or { ["foo"]: "obj" }
-        match = match || key.isLiteral({ value: targetName });
+        match ||=
+          key.isLiteral() &&
+          "value" in key.node &&
+          key.node.value === targetName;
 
         if (match) return prop.get("value").resolve(dangerous, resolved);
       }
