@@ -9,6 +9,14 @@ export default function _iterableToArrayLimit<T>(arr: Iterable<T>, i: number) {
       ? null
       : (typeof Symbol !== "undefined" && arr[Symbol.iterator]) ||
         (arr as any)["@@iterator"];
+  if (
+    Array.isArray(arr) &&
+    (iterator == null ||
+      iterator === (typeof Symbol !== "undefined" && [][Symbol.iterator]) ||
+      iterator === []["@@iterator"])
+  ) {
+    return arr;
+  }
   if (iterator == null) return;
 
   var _arr: T[] = [];
