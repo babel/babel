@@ -35,8 +35,8 @@ export default function _iterableToArrayLimit<T>(arr: Iterable<T>, i: number) {
     iteratorError = err;
   } finally {
     try {
-      if (!iteratorNormalCompletion && iterator["return"] != null) {
-        _return = iterator["return"]();
+      if (!iteratorNormalCompletion && (_return = iterator["return"]) != null) {
+        _return = _return.call(iterator);
         // eslint-disable-next-line no-unsafe-finally
         if (Object(_return) !== _return) return;
       }
