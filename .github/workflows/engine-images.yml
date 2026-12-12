@@ -1,0 +1,177 @@
+name: Engine images
+
+# Builds the Docker images of old JavaScript engines used to test the bugfix
+# plugins of @babel/preset-env, and publishes them to
+# ghcr.io/<owner>/engine-<engine>:<tag>. The images are listed in
+# test/engines/images/images.json.
+#
+# Each image is built natively on an amd64 and/or arm64 runner, pushed by
+# digest, and the digests are then merged into one multi-platform tag. Tests
+# should pin the images by the digest printed in the summary of the publish
+# job, so that republishing a tag never changes what they run.
+#
+# Pull requests, and pushes to forks, only build the images, without
+# pushing them.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - test/engines/images/**
+      - "!test/engines/images/**/*.md"
+      - .github/workflows/engine-images.yml
+  pull_request:
+    paths:
+      - test/engines/images/**
+      - "!test/engines/images/**/*.md"
+      - .github/workflows/engine-images.yml
+
+permissions:
+  contents: read
+
+# Don't cancel runs in progress on main: a publish cut off halfway would leave
+# the tags of some images behind the others. (A pending run is still replaced
+# by a newer one.)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  matrix:
+    name: List images
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.matrix.outputs.build }}
+      publish: ${{ steps.matrix.outputs.publish }}
+      push: ${{ github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.repository != 'babel/babel') || github.event_name == 'push' && github.repository == 'babel/babel' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: test/engines/images/images.json
+          sparse-checkout-cone-mode: false
+
+      - name: Expand images.json
+        id: matrix
+        run: |
+          {
+            echo "build=$(jq -c '[.[] | .platforms[] as $arch | {
+              engine, tag, arch: $arch,
+              "build-args": (.args | to_entries | map("\(.key)=\(.value)") | join("\n"))
+            }]' test/engines/images/images.json)"
+            echo "publish=$(jq -c 'map({engine, tag, platforms: (.platforms | length)})' test/engines/images/images.json)"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.engine }}:${{ matrix.tag }} (${{ matrix.arch }})
+    needs: matrix
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 120
+    permissions:
+      contents: read # required for actions/checkout
+      packages: write # to push the image by digest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.build) }}
+    env:
+      PUSH: ${{ needs.matrix.outputs.push }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set image name
+        env:
+          OWNER: ${{ github.repository_owner }}
+          ENGINE: ${{ matrix.engine }}
+        run: echo "IMAGE=ghcr.io/${OWNER,,}/engine-$ENGINE" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - if: env.PUSH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: test/engines/images/${{ matrix.engine }}
+          platforms: linux/${{ matrix.arch }}
+          build-args: ${{ matrix.build-args }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ env.PUSH }}
+
+      - if: env.PUSH == 'true'
+        name: Save digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p digests
+          touch "digests/${DIGEST#sha256:}"
+
+      - if: env.PUSH == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          # Docker tags can't contain "@", so the pattern of the publish job
+          # can't match the digests of another tag.
+          name: digest@${{ matrix.engine }}@${{ matrix.tag }}@${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          # Long enough for "Re-run failed jobs" to find the digests of the
+          # builds that succeeded.
+          retention-days: 7
+
+  publish:
+    name: Publish ${{ matrix.engine }}:${{ matrix.tag }}
+    needs: [matrix, build]
+    if: needs.matrix.outputs.push == 'true'
+    # `docker buildx imagetools` needs a Docker daemon, which ubuntu-slim lacks.
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write # to push the multi-platform tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.publish) }}
+    steps:
+      - name: Set image name
+        env:
+          OWNER: ${{ github.repository_owner }}
+          ENGINE: ${{ matrix.engine }}
+        run: echo "IMAGE=ghcr.io/${OWNER,,}/engine-$ENGINE" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: digests
+          pattern: digest@${{ matrix.engine }}@${{ matrix.tag }}@*
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-platform tag
+        env:
+          TAG: ${{ matrix.tag }}
+          PLATFORMS: ${{ matrix.platforms }}
+        run: |
+          shopt -s nullglob
+          sources=()
+          for digest in digests/*; do sources+=("$IMAGE@sha256:${digest#digests/}"); done
+          # The digests of a re-run may have expired.
+          if [ "${#sources[@]}" -ne "$PLATFORMS" ]; then
+            echo "::error::Found ${#sources[@]} of the $PLATFORMS digests of $IMAGE:$TAG; run the whole workflow again."
+            exit 1
+          fi
+          docker buildx imagetools create -t "$IMAGE:$TAG" "${sources[@]}"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          echo "\`$IMAGE:$TAG@$digest\`" >> "$GITHUB_STEP_SUMMARY"
