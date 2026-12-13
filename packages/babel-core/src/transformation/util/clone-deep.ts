@@ -1,5 +1,46 @@
 const circleSet = new Set();
 let depth = 0;
+
+// The prototypes found to have no enumerable properties: Babel assumes
+// that they are not modified, like built-in prototypes.
+const plainPrototypes = new WeakSet<object>();
+
+function hasInheritedKeys(value: object): boolean {
+  const proto = Object.getPrototypeOf(value);
+  if (
+    proto === Object.prototype ||
+    proto === null ||
+    plainPrototypes.has(proto)
+  ) {
+    return false;
+  }
+  // Any enumerable property of `proto` or of its own prototypes
+  // eslint-disable-next-line guard-for-in
+  for (const _ in proto) return true;
+  plainPrototypes.add(proto);
+  return false;
+}
+
+function cloneProperty(
+  value: any,
+  key: string,
+  cache: Map<any, any>,
+  allowCircle: boolean,
+): any {
+  const property = value[key];
+  return typeof property !== "object"
+    ? property
+    : deepClone(
+        property,
+        cache,
+        allowCircle ||
+          key === "leadingComments" ||
+          key === "innerComments" ||
+          key === "trailingComments" ||
+          key === "extra",
+      );
+}
+
 // https://github.com/babel/babel/pull/14583#discussion_r882828856
 function deepClone(
   value: any,
@@ -30,21 +71,17 @@ function deepClone(
     } else {
       cloned = {};
       if (allowCircle) cache.set(value, cloned);
-      const keys = Object.keys(value);
-      for (let i = 0; i < keys.length; i++) {
-        const key = keys[i];
-        cloned[key] =
-          typeof value[key] !== "object"
-            ? value[key]
-            : deepClone(
-                value[key],
-                cache,
-                allowCircle ||
-                  key === "leadingComments" ||
-                  key === "innerComments" ||
-                  key === "trailingComments" ||
-                  key === "extra",
-              );
+      if (hasInheritedKeys(value)) {
+        for (const key of Object.keys(value)) {
+          cloned[key] = cloneProperty(value, key, cache, allowCircle);
+        }
+      } else {
+        // Perf: Without inherited keys, `for...in` lists the keys
+        // `Object.keys` would return, without allocating an array.
+        // eslint-disable-next-line guard-for-in
+        for (const key in value) {
+          cloned[key] = cloneProperty(value, key, cache, allowCircle);
+        }
       }
     }
     if (!allowCircle) {

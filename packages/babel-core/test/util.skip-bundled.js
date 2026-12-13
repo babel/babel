@@ -25,6 +25,36 @@ describe("util", () => {
     expect(cloned.extra.circle === cloned.extra.circle.circle).toBe(true);
   });
 
+  it("deep clone copies own enumerable properties only", () => {
+    class Node {
+      constructor() {
+        this.type = "Identifier";
+        this.name = "x";
+      }
+      method() {}
+    }
+    const proto = { inherited: true };
+    const withInheritedKey = Object.create(proto);
+    withInheritedKey.type = "Identifier";
+    withInheritedKey.name = "y";
+    Object.defineProperty(withInheritedKey, "hidden", { value: 1 });
+
+    const ast = {
+      type: "Program",
+      body: [new Node(), withInheritedKey, new Node()],
+    };
+    const cloned = cloneDeep(ast);
+
+    for (const node of cloned.body) {
+      expect(Object.getPrototypeOf(node)).toBe(Object.prototype);
+    }
+    expect(Object.keys(cloned.body[0])).toEqual(["type", "name"]);
+    expect(Object.keys(cloned.body[2])).toEqual(["type", "name"]);
+    expect(cloned.body[1]).toEqual({ type: "Identifier", name: "y" });
+    expect("inherited" in cloned.body[1]).toBe(false);
+    expect("hidden" in cloned.body[1]).toBe(false);
+  });
+
   it("deep clone circle", () => {
     const circle = {};
     circle.circle = circle;
