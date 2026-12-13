@@ -474,6 +474,76 @@ function collectBindings(path: NodePath, state: CollectVisitorState) {
 }
 
 /**
+ * The identifier that `getOuterBindingIdentifiers` returns for `node` when it
+ * is the only one, as in `let a` or `function a() {}`, or `null` when there
+ * is none. `undefined` when `getOuterBindingIdentifiers` must be called.
+ */
+function getLoneBindingIdentifier(
+  node: t.Node | null,
+): t.Identifier | null | undefined {
+  // e.g. the `id` of `export default function () {}`
+  if (node == null) return null;
+  let id;
+  switch (node.type) {
+    case "Identifier":
+      return node;
+    case "VariableDeclarator":
+      id = node.id;
+      break;
+    case "FunctionDeclaration":
+    case "ClassDeclaration":
+      id = node.id;
+      if (id == null) return null;
+      break;
+    case "ImportSpecifier":
+    case "ImportDefaultSpecifier":
+    case "ImportNamespaceSpecifier":
+      id = node.local;
+      break;
+    default:
+      return undefined;
+  }
+  return id.type === "Identifier" ? id : undefined;
+}
+
+function registerBindingIdentifier(
+  scope: Scope,
+  kind: Binding["kind"],
+  name: string,
+  id: t.Identifier,
+  bindingPath: NodePath,
+) {
+  let local = scope.getOwnBinding(name);
+
+  if (
+    !local &&
+    (kind === "let" || kind === "const") &&
+    collectingBindings === 0 &&
+    (local = getMovedBinding(scope, name, id))
+  ) {
+    // A lexical declaration moved into a nested scope keeps its
+    // binding, with the references and constant violations recorded
+    local.scope.moveBindingTo(name, scope);
+  }
+
+  if (!local) {
+    scope.bindings[name] = new Binding({
+      identifier: id,
+      scope,
+      path: bindingPath,
+      kind: kind,
+    });
+  } else if (local.identifier !== id) {
+    scope.checkBlockScopedCollisions(local, kind, name, id);
+    // A redeclaration of an existing variable is a modification
+    local.reassign(bindingPath);
+  } else if (collectingBindings === 0 && local.path !== bindingPath) {
+    // The same identifier, registered again by a new declaration
+    redeclareBinding(local, kind, bindingPath);
+  }
+}
+
+/**
  * The binding of `id` in a parent scope of `scope`, when the declaration of
  * `id` was moved into `scope`.
  */
@@ -883,40 +953,21 @@ class Scope {
     }
 
     const parent = this.getProgramParent();
-    const ids = path.getOuterBindingIdentifiers(true);
+    const id = getLoneBindingIdentifier(path.node);
+    if (id !== undefined) {
+      if (id !== null) {
+        parent.referencesSet.add(id.name);
+        registerBindingIdentifier(this, kind, id.name, id, bindingPath);
+      }
+      return;
+    }
 
+    const ids = path.getOuterBindingIdentifiers(true);
     for (const name of Object.keys(ids)) {
       parent.referencesSet.add(name);
 
       for (const id of ids[name]) {
-        let local = this.getOwnBinding(name);
-
-        if (
-          !local &&
-          (kind === "let" || kind === "const") &&
-          collectingBindings === 0 &&
-          (local = getMovedBinding(this, name, id))
-        ) {
-          // A lexical declaration moved into a nested scope keeps its
-          // binding, with the references and constant violations recorded
-          local.scope.moveBindingTo(name, this);
-        }
-
-        if (!local) {
-          this.bindings[name] = new Binding({
-            identifier: id,
-            scope: this,
-            path: bindingPath,
-            kind: kind,
-          });
-        } else if (local.identifier !== id) {
-          this.checkBlockScopedCollisions(local, kind, name, id);
-          // A redeclaration of an existing variable is a modification
-          local.reassign(bindingPath);
-        } else if (collectingBindings === 0 && local.path !== bindingPath) {
-          // The same identifier, registered again by a new declaration
-          redeclareBinding(local, kind, bindingPath);
-        }
+        registerBindingIdentifier(this, kind, name, id, bindingPath);
       }
     }
   }
