@@ -1,9 +1,14 @@
 // This file contains methods responsible for maintaining a TraversalContext.
 
-import { SHOULD_SKIP, SHOULD_STOP, getOwnScope } from "./index.ts";
+import {
+  REMOVED,
+  SHOULD_SKIP,
+  SHOULD_STOP,
+  OWN_STATE_OR_OPTS,
+  getOwnScope,
+} from "./index.ts";
 import type TraversalContext from "../context.ts";
 import type NodePath from "./index.ts";
-import type { ExplodedVisitor, TraverseOptions } from "../types.ts";
 import * as t from "@babel/types";
 
 const { Scopable, Pattern, Function: FunctionTypes } = t.FLIPPED_ALIAS_KEYS;
@@ -59,7 +64,9 @@ export function _call(this: NodePath, fns?: Function[]): boolean {
     if (this.node !== node) return true;
 
     // this.shouldSkip || this.shouldStop || this.removed
-    if (this._traverseFlags > 0) return true;
+    if (this._traverseFlags & (SHOULD_SKIP | SHOULD_STOP | REMOVED)) {
+      return true;
+    }
   }
 
   return false;
@@ -151,14 +158,18 @@ export function setContext<S = unknown>(
   if (this.skipKeys != null) {
     this.skipKeys = {};
   }
-  // this.shouldSkip = false; this.shouldStop = false; this.removed = false;
-  this._traverseFlags = 0;
-
+  // `this.state` and `this.opts` are read from the context
   if (context) {
+    if (this._traverseFlags & OWN_STATE_OR_OPTS) {
+      delete this.state;
+      // @ts-expect-error They are accessors on the prototype
+      delete this.opts;
+    }
+    // this.shouldSkip = false; this.shouldStop = false; this.removed = false;
+    this._traverseFlags = 0;
     this.context = context as TraversalContext;
-    this.state = context.state;
-    // Discard the S type parameter from context.opts
-    this.opts = context.opts as TraverseOptions & ExplodedVisitor<unknown>;
+  } else {
+    this._traverseFlags &= OWN_STATE_OR_OPTS;
   }
 
   setScope.call(this);

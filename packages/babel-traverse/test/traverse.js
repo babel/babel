@@ -287,6 +287,28 @@ describe("traverse", function () {
     expect(stack).toEqual([]);
   });
 
+  it("path.state and path.opts follow the context once assigned", function () {
+    const ast = parse("x;");
+    const visitor = {
+      Identifier(path, state) {
+        seen.push([path.state === state, path.opts.Identifier !== undefined]);
+        if (state.assign) {
+          path.state = "assigned";
+          path.opts = "assigned";
+          seen.push([path.state, path.opts]);
+        }
+      },
+    };
+    const seen = [];
+    traverse(ast, visitor, undefined, { assign: true });
+    traverse(ast, visitor, undefined, {});
+    expect(seen).toEqual([
+      [true, true],
+      ["assigned", "assigned"],
+      [true, true],
+    ]);
+  });
+
   describe("path.skip()", function () {
     it("replaced paths can be skipped", function () {
       const ast = parse("id");

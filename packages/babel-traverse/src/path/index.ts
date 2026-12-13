@@ -37,6 +37,9 @@ const debug = createDebug("babel");
 export const REMOVED = 1 << 0;
 export const SHOULD_STOP = 1 << 1;
 export const SHOULD_SKIP = 1 << 2;
+// `path.state` or `path.opts` was assigned: `setContext` removes the own
+// properties, as it overwrote the values before they were accessors
+export const OWN_STATE_OR_OPTS = 1 << 3;
 
 declare const bit: import("../../../../scripts/babel-plugin-bit-decorator/types.d.ts").BitDecorator<
   NodePath_Final<t.Node>
@@ -72,6 +75,20 @@ export function getOwnScope(path: NodePath_Final): Scope {
   return new Scope(path as NodePath_Final<t.Scopable | t.Pattern>);
 }
 
+function defineOwn(
+  path: { _traverseFlags: number },
+  key: "state" | "opts",
+  value: unknown,
+) {
+  path._traverseFlags |= OWN_STATE_OR_OPTS;
+  Object.defineProperty(path, key, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
+}
+
 const NodePath_Final = class NodePath {
   constructor(hub: HubInterface | undefined, parent: t.Node) {
     this.parent = parent;
@@ -99,8 +116,21 @@ const NodePath_Final = class NodePath {
   set contexts(contexts: TraversalContext[]) {
     NodePath_context.setContexts.call(this, contexts);
   }
-  state: any = null;
-  declare opts: TraverseOptions & ExplodedVisitor;
+  // `state` and `opts` are those of the context: they are accessors rather
+  // than fields, to keep paths small. Assigning them shadows the accessor.
+  get state(): any {
+    const { context } = this;
+    return context ? context.state : null;
+  }
+  set state(state: any) {
+    defineOwn(this, "state", state);
+  }
+  get opts(): TraverseOptions & ExplodedVisitor {
+    return this.context?.opts;
+  }
+  set opts(opts: TraverseOptions & ExplodedVisitor) {
+    defineOwn(this, "opts", opts);
+  }
 
   @bit.storage _traverseFlags: number = 0;
   @bit(REMOVED) accessor removed = false;
