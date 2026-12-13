@@ -252,8 +252,8 @@ function resetScope(scope: Scope) {
     scope.uidsSet = new Set();
   }
 
-  scope.bindings = Object.create(null);
-  scope.globals = Object.create(null);
+  scope._bindings = undefined;
+  scope._globals = undefined;
 }
 
 function isAnonymousFunctionExpression(
@@ -499,15 +499,46 @@ class Scope {
   _parent: Scope | undefined;
   _parentEpoch!: number;
 
-  labels!: Map<string, NodePath<t.LabeledStatement>>;
-  bindings!: Record<string, Binding>;
   /** Only defined in the program scope */
   referencesSet?: Set<string>;
-  globals!: Record<string, t.Identifier | t.JSXIdentifier>;
   /** Only defined in the program scope */
   uidsSet?: Set<string>;
-  data!: Record<string | symbol, unknown>;
   crawling!: boolean;
+
+  // Created when first read, and reset by each crawl: many scopes have no
+  // binding, and few have labels, globals or data.
+  _bindings: Record<string, Binding> | undefined;
+  _labels: Map<string, NodePath<t.LabeledStatement>> | undefined;
+  _globals: Record<string, t.Identifier | t.JSXIdentifier> | undefined;
+  _data: Record<string | symbol, unknown> | undefined;
+
+  get bindings(): Record<string, Binding> {
+    return (this._bindings ??= Object.create(null));
+  }
+  set bindings(bindings: Record<string, Binding>) {
+    this._bindings = bindings;
+  }
+
+  get labels(): Map<string, NodePath<t.LabeledStatement>> {
+    return (this._labels ??= new Map());
+  }
+  set labels(labels: Map<string, NodePath<t.LabeledStatement>>) {
+    this._labels = labels;
+  }
+
+  get globals(): Record<string, t.Identifier | t.JSXIdentifier> {
+    return (this._globals ??= Object.create(null));
+  }
+  set globals(globals: Record<string, t.Identifier | t.JSXIdentifier>) {
+    this._globals = globals;
+  }
+
+  get data(): Record<string | symbol, unknown> {
+    return (this._data ??= Object.create(null));
+  }
+  set data(data: Record<string | symbol, unknown>) {
+    this._data = data;
+  }
 
   /**
    * This searches the current "scope" and collects all references/bindings
@@ -528,7 +559,10 @@ class Scope {
     this.block = node;
     this.path = path;
 
-    this.labels = new Map();
+    this._bindings = undefined;
+    this._labels = undefined;
+    this._globals = undefined;
+    this._data = undefined;
     this.inited = false;
     this._parent = undefined;
     this._parentEpoch = 0;
@@ -770,7 +804,7 @@ class Scope {
   }
 
   getLabel(name: string) {
-    return this.labels.get(name);
+    return this._labels?.get(name);
   }
 
   registerLabel(path: NodePath<t.LabeledStatement>) {
@@ -899,7 +933,7 @@ class Scope {
     let scope: Scope | undefined = this;
 
     do {
-      if (scope.globals[name]) return true;
+      if (scope._globals?.[name]) return true;
     } while ((scope = scope.parent));
 
     return false;
@@ -1020,7 +1054,7 @@ class Scope {
   getData(key: string | symbol): any {
     let scope: Scope | undefined = this;
     do {
-      const data = scope.data[key];
+      const data = scope._data?.[key];
       if (data != null) return data;
     } while ((scope = scope.parent));
   }
@@ -1033,8 +1067,8 @@ class Scope {
   removeData(key: string) {
     let scope: Scope | undefined = this;
     do {
-      const data = scope.data[key];
-      if (data != null) scope.data[key] = null;
+      const data = scope._data?.[key];
+      if (data != null) scope._data![key] = null;
     } while ((scope = scope.parent));
   }
 
@@ -1047,7 +1081,7 @@ class Scope {
 
   crawl() {
     resetScope(this);
-    this.data = Object.create(null);
+    this._data = undefined;
 
     let scope: Scope | undefined = this;
     do {
@@ -1337,7 +1371,7 @@ class Scope {
   }
 
   getOwnBinding(name: string): Binding | undefined {
-    return this.bindings[name];
+    return this._bindings?.[name];
   }
 
   getBindingIdentifier(name: string): t.Identifier | undefined {
@@ -1345,7 +1379,7 @@ class Scope {
   }
 
   getOwnBindingIdentifier(name: string): t.Identifier | undefined {
-    const binding = this.bindings[name];
+    const binding = this._bindings?.[name];
     return binding?.identifier;
   }
 
