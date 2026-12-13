@@ -12,30 +12,41 @@ import type NodePath from "./index.ts";
 import * as t from "@babel/types";
 
 const { Scopable, Pattern, Function: FunctionTypes } = t.FLIPPED_ALIAS_KEYS;
-const scopableTypes = new Set<string>(Scopable);
-const patternTypes = new Set<string>(Pattern);
 const functionTypes = new Set<string>(FunctionTypes);
+
+// Whether nodes of a type are scopes, by `isScopePath`
+const SCOPE = 1;
+// a block, except as the body of a function or a catch clause
+const BLOCK = 2;
+// a pattern, only as a parameter of a function or a catch clause
+const PATTERN = 3;
+// Placeholders match some aliases depending on their `expectedNode`
+const PLACEHOLDER = 4;
+const scopeKinds = new Map<string, number>();
+for (const type of Scopable) scopeKinds.set(type, SCOPE);
+scopeKinds.set("BlockStatement", BLOCK);
+for (const type of Pattern) scopeKinds.set(type, PATTERN);
+scopeKinds.set("Placeholder", PLACEHOLDER);
 
 /**
  * Equivalent to `path.isScope()`, with fewer calls: this runs for every
  * visited path.
  */
 export function isScopePath(path: NodePath<t.Node | null>): boolean {
-  const { node, parent } = path;
+  const { node } = path;
   if (node == null) return false;
-  const { type } = node;
-  // Placeholders match some aliases depending on their `expectedNode`
-  if (type === "Placeholder" || parent?.type === "Placeholder") {
-    return path.isScope();
-  }
-  if (type === "BlockStatement" || patternTypes.has(type)) {
-    // The body or the parameters of a function or a catch clause
-    const inFunction =
-      parent != null &&
-      (functionTypes.has(parent.type) || parent.type === "CatchClause");
-    return type === "BlockStatement" ? !inFunction : inFunction;
-  }
-  return scopableTypes.has(type);
+  const kind = scopeKinds.get(node.type);
+  if (kind === undefined) return false;
+  if (kind === SCOPE) return true;
+  if (kind === PLACEHOLDER) return path.isScope();
+  const { parent } = path;
+  if (parent == null) return kind === BLOCK;
+  const parentType = parent.type;
+  if (parentType === "Placeholder") return path.isScope();
+  // The body or the parameters of a function or a catch clause
+  const inFunction =
+    functionTypes.has(parentType) || parentType === "CatchClause";
+  return kind === BLOCK ? !inFunction : inFunction;
 }
 
 export function _call(this: NodePath, fns?: Function[]): boolean {
