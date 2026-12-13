@@ -75,12 +75,7 @@ export function getOwnScope(path: NodePath_Final): Scope {
   return new Scope(path as NodePath_Final<t.Scopable | t.Pattern>);
 }
 
-function defineOwn(
-  path: { _traverseFlags: number },
-  key: "state" | "opts",
-  value: unknown,
-) {
-  path._traverseFlags |= OWN_STATE_OR_OPTS;
+function defineOwn(path: object, key: string, value: unknown) {
   Object.defineProperty(path, key, {
     value,
     writable: true,
@@ -93,7 +88,6 @@ const NodePath_Final = class NodePath {
   constructor(hub: HubInterface | undefined, parent: t.Node) {
     this.parent = parent;
     this.hub = hub!;
-    this.data = null;
 
     // @ts-expect-error Set it in setContext
     this.context = null;
@@ -103,7 +97,6 @@ const NodePath_Final = class NodePath {
 
   declare parent: t.Node;
   declare hub: HubInterface;
-  declare data: Record<string | symbol, unknown> | null;
   // TraversalContext is configured by setContext
   declare context: TraversalContext;
   declare scope: Scope;
@@ -123,12 +116,28 @@ const NodePath_Final = class NodePath {
     return context ? context.state : null;
   }
   set state(state: any) {
+    this._traverseFlags |= OWN_STATE_OR_OPTS;
     defineOwn(this, "state", state);
+  }
+  // `data` and `skipKeys` are rarely set: they are own properties once
+  // assigned, and `null` before.
+  get data(): Record<string | symbol, unknown> | null {
+    return null;
+  }
+  set data(data: Record<string | symbol, unknown> | null) {
+    defineOwn(this, "data", data);
+  }
+  get skipKeys(): Record<string, boolean> | null {
+    return null;
+  }
+  set skipKeys(skipKeys: Record<string, boolean> | null) {
+    defineOwn(this, "skipKeys", skipKeys);
   }
   get opts(): TraverseOptions & ExplodedVisitor {
     return this.context?.opts;
   }
   set opts(opts: TraverseOptions & ExplodedVisitor) {
+    this._traverseFlags |= OWN_STATE_OR_OPTS;
     defineOwn(this, "opts", opts);
   }
 
@@ -137,7 +146,6 @@ const NodePath_Final = class NodePath {
   @bit(SHOULD_STOP) accessor shouldStop = false;
   @bit(SHOULD_SKIP) accessor shouldSkip = false;
 
-  skipKeys: Record<string, boolean> | null = null;
   parentPath: NodePath_Final | null = null;
   container: t.Node | t.Node[] | null = null;
   listKey: string | null | undefined = null;

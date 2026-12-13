@@ -309,6 +309,40 @@ describe("traverse", function () {
     ]);
   });
 
+  it("path.type keeps the type of the node when the path was set up", function () {
+    const ast = parse("class A {}");
+    let type;
+    traverse(ast, {
+      ClassDeclaration(path) {
+        t.toExpression(path.node);
+        type = path.type;
+      },
+    });
+    expect(type).toBe("ClassDeclaration");
+  });
+
+  it("path.data and path.skipKeys are null until set", function () {
+    const ast = parse("x;");
+    const seen = [];
+    traverse(ast, {
+      ExpressionStatement(path) {
+        seen.push(path.data, path.skipKeys);
+        path.setData("a", 1);
+        path.skipKey("expression");
+        seen.push(path.getData("a"), path.skipKeys);
+      },
+      Identifier() {
+        seen.push("visited");
+      },
+    });
+    traverse(ast, {
+      ExpressionStatement(path) {
+        seen.push(path.getData("a"), path.skipKeys);
+      },
+    });
+    expect(seen).toEqual([null, null, 1, { expression: true }, 1, {}]);
+  });
+
   describe("path.skip()", function () {
     it("replaced paths can be skipped", function () {
       const ast = parse("id");
