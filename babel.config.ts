@@ -130,7 +130,6 @@ export default function (api: ConfigAPI) {
       targets = { node: "current" };
       break;
     case "development":
-      envOpts.debug = true;
       targets = { node: "current" };
       break;
   }

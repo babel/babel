@@ -21,7 +21,12 @@ import rollupDependencyCondition from "./scripts/rollup-plugin-dependency-condit
 import babelPluginToggleBooleanFlag from "./scripts/babel-plugin-toggle-boolean-flag/plugin.ts";
 import * as cache from "./scripts/build-cache.ts";
 import formatCode from "./scripts/utils/formatCode.ts";
-import { log } from "./scripts/utils/logger.ts";
+import {
+  log,
+  logGroup,
+  pipeChildOutput,
+  pipedChildEnv,
+} from "./scripts/utils/logger.ts";
 
 import type { NodePath, PluginItem, types } from "@babel/core";
 
@@ -417,8 +422,34 @@ async function generateHelpers(
   const output = path.posix.join(dest, filename);
   const result = await formatCode(await generateCode(filename), output);
   cache.writeIfChanged(output, result);
-  log(`${styleText("green", "✔")} Generated ${message}`);
-  return output;
+  return { output, message };
+}
+
+/**
+ * Runs the generators of `title` in parallel, folding their logs into a group
+ */
+function generateFiles(
+  title: string,
+  generators: (() => Promise<{ output: string; message: string }>)[]
+) {
+  return logGroup(
+    `Generating ${title}`,
+    () => `Generated ${title}`,
+    status => {
+      let done = 0;
+      return Promise.all(
+        generators.map(async generate => {
+          const { output, message } = await generate();
+          if (status) {
+            status(`${++done}/${generators.length} ${message}`);
+          } else {
+            log(`${styleText("green", "✔")} Generated ${message}`);
+          }
+          return output;
+        })
+      );
+    }
+  );
 }
 
 /**
@@ -533,9 +564,12 @@ function runNodeScript(args: string[], cwd?: string, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const child = spawn(process.execPath, args, {
       cwd,
-      stdio: "inherit",
+      stdio: pipeChildOutput ? ["inherit", "pipe", "pipe"] : "inherit",
+      env: pipeChildOutput ? pipedChildEnv() : undefined,
       signal,
     });
+    child.stdout?.pipe(process.stdout);
+    child.stderr?.pipe(process.stderr);
     child.on("error", reject);
     child.on("close", (code, signal) => {
       if (code === 0) {
@@ -613,6 +647,7 @@ async function createWorker(useWorker: boolean, files: number): Promise<any> {
     enableWorkerThreads: true,
     numWorkers,
     exposedMethods: ["transform"],
+    forkOptions: { env: pipedChildEnv() },
   });
 
   worker.getStdout().pipe(process.stdout);
@@ -671,17 +706,34 @@ async function buildBabel(
     return;
   }
 
-  const worker = await createWorker(useWorker, files.length);
-  let results;
-  try {
-    results = await Promise.allSettled(
-      files.map(({ file, dest }): Promise<string> =>
-        worker.transform(file, dest)
-      )
-    );
-  } finally {
-    worker.end?.();
-  }
+  const count = `${files.length} file${files.length === 1 ? "" : "s"}`;
+  const results = await logGroup(
+    `Compiling ${count}`,
+    (results: PromiseSettledResult<string>[]) => {
+      const failed = results.filter(r => r.status === "rejected").length;
+      return failed === 0
+        ? `Compiled ${count}`
+        : `Failed to compile ${failed} of ${count}`;
+    },
+    async status => {
+      const worker = await createWorker(useWorker, files.length);
+      let done = 0;
+      try {
+        return await Promise.allSettled(
+          files.map(async ({ file, dest }): Promise<string> => {
+            try {
+              return await worker.transform(file, dest, !!status);
+            } finally {
+              status?.(`${++done}/${files.length} '${file}'`);
+            }
+          })
+        );
+      } finally {
+        // Wait for the workers to exit, so that their logs are in the group
+        await worker.end?.();
+      }
+    }
+  );
 
   // If a file, or anything else that its output depends on, changed while it
   // was compiled, its key changed too: the output must not be cached.
@@ -1351,6 +1403,7 @@ async function buildRollupDts(
       peerDependencies = {},
     } = pkgJSON;
     external = [
+      pkgJSON.name,
       ...Object.keys(dependencies),
       ...Object.keys(peerDependencies),
       // TODO: These should all be moved to dependencies
@@ -1395,14 +1448,9 @@ async function buildRollupDts(
     ).filter(Boolean),
     external,
     onwarn(warning) {
-      if (
-        warning.code === "UNUSED_EXTERNAL_IMPORT" &&
-        // @ts-expect-error warning.names are defined when code is UNUSED_EXTERNAL_IMPORT
-        warning.names.length === 1 &&
-        // @ts-expect-error warning.names are defined when code is UNUSED_EXTERNAL_IMPORT
-        warning.names[0] === "default"
-      ) {
-        // rollup-plugin-dts doesn't like default imports when they are just re-exported
+      if (warning.code === "UNUSED_EXTERNAL_IMPORT") {
+        // Type imports become unused when the declarations using them are
+        // tree-shaken, and rollup drops them from the output.
         return;
       }
       if (warning.code === "UNRESOLVED_IMPORT" && warning.exporter === "vm") {
@@ -1616,49 +1664,44 @@ const standaloneBundle: PackageInfo[] = [
 ];
 
 task("generate-helper-globals-data", () =>
-  cachedGenerate("helper-globals-data", () => {
-    log("Generating @babel/helper-globals data");
-
-    return Promise.all([
-      generateHelperGlobalsData("browser-upper.json"),
-      generateHelperGlobalsData("builtin-lower.json"),
-      generateHelperGlobalsData("builtin-upper.json"),
-    ]);
-  })
+  cachedGenerate("helper-globals-data", () =>
+    generateFiles("@babel/helper-globals data", [
+      () => generateHelperGlobalsData("browser-upper.json"),
+      () => generateHelperGlobalsData("builtin-lower.json"),
+      () => generateHelperGlobalsData("builtin-upper.json"),
+    ])
+  )
 );
 
 task("generate-type-helpers", () =>
-  cachedGenerate("type-helpers", () => {
-    log("Generating @babel/types and @babel/traverse dynamic functions");
-
-    return Promise.all([
-      generateTypeHelpers("asserts"),
-      generateTypeHelpers("builders", "lowercase.ts"),
-      generateTypeHelpers("builders", "uppercase.ts"),
-      generateTypeHelpers("builders"),
-      generateTypeHelpers("constants"),
-      generateTypeHelpers("validators"),
-      generateTypeHelpers("ast-types"),
-      generateTraverseHelpers("asserts", "path"),
-      generateTraverseHelpers("validators", "path"),
-      generateTraverseHelpers("visitor-types"),
-    ]);
-  })
+  cachedGenerate("type-helpers", () =>
+    generateFiles("@babel/types and @babel/traverse dynamic functions", [
+      () => generateTypeHelpers("asserts"),
+      () => generateTypeHelpers("builders", "lowercase.ts"),
+      () => generateTypeHelpers("builders", "uppercase.ts"),
+      () => generateTypeHelpers("builders"),
+      () => generateTypeHelpers("constants"),
+      () => generateTypeHelpers("validators"),
+      () => generateTypeHelpers("ast-types"),
+      () => generateTraverseHelpers("asserts", "path"),
+      () => generateTraverseHelpers("validators", "path"),
+      () => generateTraverseHelpers("visitor-types"),
+    ])
+  )
 );
 
 task("generate-runtime-helpers", () =>
-  cachedGenerate("runtime-helpers", async () => {
-    log("Generating @babel/helpers runtime helpers");
-
-    return [
-      await generateHelpers(
-        `./packages/babel-helpers/scripts/generate-helpers.ts`,
-        `./packages/babel-helpers/src/`,
-        "helpers-generated.ts",
-        "@babel/helpers"
-      ),
-    ];
-  })
+  cachedGenerate("runtime-helpers", () =>
+    generateFiles("@babel/helpers runtime helpers", [
+      () =>
+        generateHelpers(
+          `./packages/babel-helpers/scripts/generate-helpers.ts`,
+          `./packages/babel-helpers/src/`,
+          "helpers-generated.ts",
+          "@babel/helpers"
+        ),
+    ])
+  )
 );
 
 task("generate-standalone", () =>
