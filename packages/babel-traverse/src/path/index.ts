@@ -62,6 +62,16 @@ export type NodeOrNodeList<T extends t.Node> = T | NodeList<T>;
 
 export type NodeList<T extends t.Node> = T[] | [T, ...T[]];
 
+/**
+ * The scope of `path`, a scope path: like `new Scope(path)`, without
+ * allocating a Scope when the path keeps its scope.
+ */
+export function getOwnScope(path: NodePath_Final): Scope {
+  const cached = cache.scope.get(path.node);
+  if (cached?.path === path) return cached;
+  return new Scope(path as NodePath_Final<t.Scopable | t.Pattern>);
+}
+
 const NodePath_Final = class NodePath {
   constructor(hub: HubInterface | undefined, parent: t.Node) {
     this.parent = parent;
@@ -169,11 +179,7 @@ const NodePath_Final = class NodePath {
   }
 
   getScope(this: NodePath_Final, scope: Scope): Scope {
-    if (!isScopePath(this)) return scope;
-    // Like the check in the Scope constructor, without allocating a Scope
-    const cached = cache.scope.get(this.node);
-    if (cached?.path === this) return cached;
-    return new Scope(this as NodePath_Final<t.Scopable | t.Pattern>);
+    return isScopePath(this) ? getOwnScope(this) : scope;
   }
 
   setData<T>(key: string | symbol, val: T): T {

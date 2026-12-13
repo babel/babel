@@ -1,6 +1,6 @@
 // This file contains methods responsible for maintaining a TraversalContext.
 
-import { SHOULD_SKIP, SHOULD_STOP } from "./index.ts";
+import { SHOULD_SKIP, SHOULD_STOP, getOwnScope } from "./index.ts";
 import type TraversalContext from "../context.ts";
 import type NodePath from "./index.ts";
 import type { ExplodedVisitor, TraverseOptions } from "../types.ts";
@@ -85,7 +85,11 @@ export function stop(this: NodePath) {
   this._traverseFlags |= SHOULD_SKIP | SHOULD_STOP;
 }
 
-export function _forceSetScope(this: NodePath) {
+/**
+ * Set the scope of the path, during a crawl. Returns whether the path is a
+ * scope.
+ */
+export function _forceSetScope(this: NodePath): boolean {
   let path = this.parentPath;
 
   if (
@@ -104,9 +108,11 @@ export function _forceSetScope(this: NodePath) {
     path = path.parentPath;
   }
 
+  const isScope = isScopePath(this);
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-  this.scope = this.getScope(target!);
+  this.scope = isScope ? getOwnScope(this) : target!;
   this.scope?.init();
+  return isScope;
 }
 
 export function setScope(this: NodePath<t.Node | null>) {

@@ -443,18 +443,25 @@ export { Scope as default };
  */
 let collectingBindings = 0;
 
+/**
+ * Non-zero during a crawl, whose visitors do not move any path: the parent of
+ * a scope is then cached, since `getBinding` and the like look it up for
+ * every reference. Each crawl has its own epoch, so that a parent cached
+ * during a crawl is not reused after the AST changed.
+ */
+let parentCacheEpoch = 0;
+let lastParentCacheEpoch = 0;
+let crawlDepth = 0;
+
 function collectBindings(path: NodePath, state: CollectVisitorState) {
-  scopeVisitor ||= traverse.visitors.merge([
-    {
-      Scope(path) {
-        resetScope(path.scope);
-      },
-    },
-    collectorVisitor,
-  ]);
+  // Each scope is reset before its visitors are called, by traverseForScope:
+  // checking whether every node is a scope through a `Scope` visitor is
+  // slower.
+  scopeVisitor ||= traverse.visitors.explode(collectorVisitor);
   // traverse does not visit the root node, here we explicitly collect
   // root node binding info when the root is not a Program.
   if (path.type !== "Program") {
+    resetScope(path.scope);
     const typeVisitors = scopeVisitor[path.type];
     if (typeVisitors) {
       for (const visit of typeVisitors.enter!) {
@@ -463,7 +470,7 @@ function collectBindings(path: NodePath, state: CollectVisitorState) {
     }
   }
 
-  traverseForScope(path, scopeVisitor as Visitor, state);
+  traverseForScope(path, scopeVisitor as Visitor, state, resetScope);
 }
 
 /**
@@ -488,6 +495,9 @@ class Scope {
   block!: t.Pattern | t.Scopable;
 
   inited!: boolean;
+  /** The parent scope, cached during a crawl: see `parentCacheEpoch` */
+  _parent: Scope | undefined;
+  _parentEpoch!: number;
 
   labels!: Map<string, NodePath<t.LabeledStatement>>;
   bindings!: Record<string, Binding>;
@@ -520,6 +530,8 @@ class Scope {
 
     this.labels = new Map();
     this.inited = false;
+    this._parent = undefined;
+    this._parentEpoch = 0;
   }
 
   /**
@@ -534,7 +546,20 @@ class Scope {
 
   static contextVariables = ["arguments", "undefined", "Infinity", "NaN"];
 
-  get parent() {
+  get parent(): Scope | undefined {
+    // Paths do not move during a crawl: see `parentCacheEpoch`
+    if (parentCacheEpoch !== 0 && this._parentEpoch === parentCacheEpoch) {
+      return this._parent;
+    }
+    const parent = this._computeParent();
+    if (parentCacheEpoch !== 0) {
+      this._parentEpoch = parentCacheEpoch;
+      this._parent = parent;
+    }
+    return parent;
+  }
+
+  _computeParent(): Scope | undefined {
     let parent,
       path = this.path;
     do {
@@ -1021,8 +1046,6 @@ class Scope {
   }
 
   crawl() {
-    const path = this.path;
-
     resetScope(this);
     this.data = Object.create(null);
 
@@ -1034,7 +1057,16 @@ class Scope {
       }
     } while ((scope = scope.parent));
 
-    const programParent = scope!;
+    if (crawlDepth++ === 0) parentCacheEpoch = ++lastParentCacheEpoch;
+    try {
+      this._crawl(scope!);
+    } finally {
+      if (--crawlDepth === 0) parentCacheEpoch = 0;
+    }
+  }
+
+  _crawl(programParent: Scope) {
+    const path = this.path;
 
     const state: CollectVisitorState = {
       references: [],
