@@ -8,9 +8,9 @@ let pathsCache = new WeakMap<Node, Map<Node, NodePath>>();
 export { pathsCache as path };
 export let scope = new WeakMap<Node, Scope>();
 
-// The slots of a path whose child paths are all kept in its map, since it
-// was returned by getCachedPaths or getOrCreateCachedPaths: its `node` matches
-// no node, and the slots are never free.
+// The first slot of a path whose child paths are all kept in its map, since
+// it was returned by getCachedPaths or getOrCreateCachedPaths: its `node`
+// matches no node, and the slot is never free.
 const IN_MAP = { node: {} } as unknown as NodePath;
 
 export function clear() {
@@ -28,8 +28,9 @@ export function clearScope() {
 
 /**
  * Get the path of `node`, a child of `parent`. Most nodes have at most two
- * children, so a path keeps the paths of its children in two slots, and only
- * the others in a map: this avoids creating a map for most paths.
+ * children, so a path keeps the paths of its children in two slots. Once it
+ * has more, the second slot holds a map of the paths not in the first slot:
+ * this avoids creating a map for most paths.
  */
 export function getCachedPath(
   parent: Node,
@@ -41,8 +42,9 @@ export function getCachedPath(
   const first = parentPath._childPath0;
   if (first?.node === node) return first;
   const second = parentPath._childPath1;
-  if (second?.node === node) return second;
-  return parentPath._childPaths?.get(node);
+  if (second === undefined) return undefined;
+  if (second instanceof Map) return second.get(node);
+  return second.node === node ? second : undefined;
 }
 
 /**
@@ -66,15 +68,7 @@ export function setCachedPath(
   if (parentPath._childPath0 === path || parentPath._childPath1 === path) {
     return;
   }
-
-  // A slot is free when it holds no path, or a path that has been removed
-  if (parentPath._childPath0?.node == null) {
-    parentPath._childPath0 = path;
-  } else if (parentPath._childPath1?.node == null) {
-    parentPath._childPath1 = path;
-  } else {
-    (parentPath._childPaths ??= new Map()).set(node, path);
-  }
+  addCachedPath(parent, parentPath, node, path);
 }
 
 /**
@@ -88,12 +82,23 @@ export function addCachedPath(
 ) {
   if (!parentPath) {
     setCachedPath(parent, parentPath, node, path);
-  } else if (parentPath._childPath0?.node == null) {
+    return;
+  }
+  // A slot is free when it holds no path, or a path that has been removed
+  if (parentPath._childPath0?.node == null) {
     parentPath._childPath0 = path;
-  } else if (parentPath._childPath1?.node == null) {
+    return;
+  }
+  const second = parentPath._childPath1;
+  if (second instanceof Map) {
+    second.set(node, path);
+  } else if (second?.node == null) {
     parentPath._childPath1 = path;
   } else {
-    (parentPath._childPaths ??= new Map()).set(node, path);
+    parentPath._childPath1 = new Map([
+      [second.node, second],
+      [node, path],
+    ]);
   }
 }
 
@@ -112,10 +117,13 @@ export function deleteCachedPath(
   }
   if (parentPath._childPath0?.node === node) {
     parentPath._childPath0 = undefined;
-  } else if (parentPath._childPath1?.node === node) {
+  }
+  const second = parentPath._childPath1;
+  if (second instanceof Map) {
+    second.delete(node);
+  } else if (second?.node === node) {
     parentPath._childPath1 = undefined;
   }
-  parentPath._childPaths?.delete(node);
 }
 
 /**
@@ -133,20 +141,24 @@ export function forEachCachedPath(
   const first = parentPath._childPath0;
   if (first !== undefined && first !== IN_MAP) callback(first);
   const second = parentPath._childPath1;
-  if (second !== undefined && second !== IN_MAP) callback(second);
-  parentPath._childPaths?.forEach(callback);
+  if (second instanceof Map) second.forEach(callback);
+  else if (second !== undefined) callback(second);
 }
 
 function moveToMap(parentPath: NodePath): Map<Node, NodePath> {
-  if (parentPath._childPath0 === IN_MAP) return parentPath._childPaths!;
-  // The paths in slots were usually created first
+  const second = parentPath._childPath1;
+  if (parentPath._childPath0 === IN_MAP) return second as Map<Node, NodePath>;
+  // The path in the first slot was usually created first
   const paths = new Map<Node, NodePath>();
-  for (const path of [parentPath._childPath0, parentPath._childPath1]) {
-    if (path?.node) paths.set(path.node, path);
+  const first = parentPath._childPath0;
+  if (first?.node) paths.set(first.node, first);
+  if (second instanceof Map) {
+    second.forEach((path, node) => paths.set(node, path));
+  } else if (second?.node) {
+    paths.set(second.node, second);
   }
-  parentPath._childPaths?.forEach((path, node) => paths.set(node, path));
-  parentPath._childPaths = paths;
-  parentPath._childPath0 = parentPath._childPath1 = IN_MAP;
+  parentPath._childPath0 = IN_MAP;
+  parentPath._childPath1 = paths;
   return paths;
 }
 
