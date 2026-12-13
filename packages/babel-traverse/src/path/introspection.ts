@@ -577,7 +577,7 @@ export function resolve(
     if (target.isObjectExpression()) {
       const props = target.get("properties");
       for (const prop of props) {
-if (!prop.isObjectProperty()) continue;
+        if (!prop.isObjectProperty()) continue;
 
         const key = prop.get("key");
 
