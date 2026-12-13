@@ -17,7 +17,6 @@ import {
   functionDeclarationCommon,
   classMethodOrDeclareMethodCommon,
   classMethodOrPropertyUnionShapeCommon,
-  importAttributes,
 } from "./core.ts";
 import is from "../validators/is.ts";
 
@@ -546,7 +545,7 @@ defineType("TSEnumMember", {
 defineType("TSModuleDeclaration", {
   aliases: ["Statement", "Declaration"],
   visitor: ["id", "attributes", "body"],
-  builder: ["id", "body", "attributes"],
+  builder: ["id", "body", "kind", "attributes"],
   fields: {
     kind: {
       validate: assertOneOf("global", "namespace", "module"),
@@ -572,7 +571,16 @@ defineType("TSModuleDeclaration", {
         ),
       ),
     },
-    ...importAttributes,
+    attributes: {
+      optional: true,
+      validate: chain(function (node: t.TSModuleDeclaration, key, val) {
+        if (val && node.kind !== "module") {
+          throw new TypeError(
+            `TSModuleDeclaration of kind '${node.kind}' cannot have attributes.`,
+          );
+        }
+      }, arrayOfType("ImportAttribute")),
+    },
     body: validateOptionalType("TSModuleBlock"),
   },
 });

@@ -2172,9 +2172,9 @@ export interface TSModuleDeclaration extends BaseNode {
   type: "TSModuleDeclaration";
   id: TSEntityName | StringLiteral;
   body?: TSModuleBlock | null;
+  kind: "global" | "namespace" | "module";
   attributes?: ImportAttribute[] | null;
   declare?: boolean | null;
-  kind: "global" | "namespace" | "module";
 }
 
 export interface TSModuleBlock extends BaseNode {

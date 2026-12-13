@@ -27,12 +27,43 @@ describe("builders", function () {
         );
       });
 
-      it("defaults attributes to null", function () {
+      it("defaults kind to namespace and attributes to null", function () {
         const node = t.tsModuleDeclaration(
           t.identifier("M"),
           t.tsModuleBlock([]),
         );
+        expect(node).toHaveProperty("kind", "namespace");
         expect(node).toHaveProperty("attributes", null);
+      });
+
+      it("accepts kind", function () {
+        const node = t.tsModuleDeclaration(
+          t.stringLiteral("m"),
+          t.tsModuleBlock([]),
+          "module",
+        );
+        expect(node).toHaveProperty("kind", "module");
+        expect(node).toHaveProperty("id.value", "m");
+      });
+
+      it("rejects a string id when kind is namespace", function () {
+        expect(() =>
+          t.tsModuleDeclaration(
+            t.stringLiteral("m"),
+            t.tsModuleBlock([]),
+            "namespace",
+          ),
+        ).toThrowErrorMatchingInlineSnapshot(
+          `"TSModuleDeclaration of kind 'namespace' cannot have a StringLiteral id."`,
+        );
+      });
+
+      it("rejects an invalid kind", function () {
+        expect(() =>
+          t.tsModuleDeclaration(t.identifier("M"), t.tsModuleBlock([]), "foo"),
+        ).toThrowErrorMatchingInlineSnapshot(
+          `"Property kind expected value to be one of ["global","namespace","module"] but got "foo""`,
+        );
       });
 
       it("accepts import attributes", function () {
@@ -40,18 +71,33 @@ describe("builders", function () {
           t.importAttribute(t.identifier("type"), t.stringLiteral("css")),
         ];
         const node = t.tsModuleDeclaration(
-          t.identifier("M"),
+          t.stringLiteral("*.css"),
           t.tsModuleBlock([]),
+          "module",
           attributes,
         );
         expect(node).toHaveProperty("attributes", attributes);
       });
 
+      it.each([
+        ["namespace", t.identifier("N")],
+        ["global", t.identifier("global")],
+      ])("rejects attributes when kind is %s", function (kind, id) {
+        expect(() =>
+          t.tsModuleDeclaration(id, t.tsModuleBlock([]), kind, []),
+        ).toThrow(
+          `TSModuleDeclaration of kind '${kind}' cannot have attributes.`,
+        );
+      });
+
       it("rejects attributes that are not import attributes", function () {
         expect(() =>
-          t.tsModuleDeclaration(t.identifier("M"), t.tsModuleBlock([]), [
-            t.objectProperty(t.identifier("type"), t.stringLiteral("css")),
-          ]),
+          t.tsModuleDeclaration(
+            t.stringLiteral("*.css"),
+            t.tsModuleBlock([]),
+            "module",
+            [t.objectProperty(t.identifier("type"), t.stringLiteral("css"))],
+          ),
         ).toThrowErrorMatchingInlineSnapshot(
           `"Property attributes[0] of TSModuleDeclaration expected node to be of a type ["ImportAttribute"] but instead got "ObjectProperty""`,
         );
