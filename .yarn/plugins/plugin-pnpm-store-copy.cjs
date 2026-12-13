@@ -32,11 +32,17 @@
 //    packages instead. Delete the folder to reclaim the space of packages that
 //    are no longer used.
 //
+//    With enableGlobalCache, Yarn names an archive after the package locator
+//    only, not its content: when the content of a package changes (for example
+//    a version republished to a local registry for the E2E tests), Yarn
+//    replaces the archive at the same path. We key the clones on the size and
+//    modification time of the archive too, so that they are extracted again.
+//
 // 3. The linker copies every package again on every install. Existing files are
 //    kept, but it still stats every file. Like the node-modules linker's
 //    .yarn-state.yml, we record the store packages that the last successful
 //    install populated, and skip them while they still exist and come from
-//    the same cache archive.
+//    the same cache archive (same path, size and modification time).
 //
 // Neither the store nor the clones are checked for missing or modified files.
 // `yarn install --check-cache` repairs both: it extracts the project's packages
@@ -118,7 +124,7 @@ module.exports = {
     const os = require("node:os");
     const { Worker } = require("node:worker_threads");
     const { Project } = require("@yarnpkg/core");
-    const { npath, ppath, xfs } = require("@yarnpkg/fslib");
+    const { npath, ppath, VirtualFS, xfs } = require("@yarnpkg/fslib");
 
     const errnoCodes = new Map(
       Object.entries(os.constants.errno).map(([code, errno]) => [errno, code])
@@ -373,11 +379,17 @@ module.exports = {
     }
 
     // Returns whether `destination` is a clone of `source`
-    async function clonePackage(cloneFolder, destination, source, opts) {
+    async function clonePackage(
+      cloneFolder,
+      archiveVersion,
+      destination,
+      source,
+      opts
+    ) {
       const archive = opts.baseFs.getRealPath();
       const clonePath = ppath.join(
         cloneFolder,
-        ppath.basename(archive, ".zip"),
+        `${ppath.basename(archive, ".zip")}-${archiveVersion}`,
         source
       );
 
@@ -439,9 +451,22 @@ module.exports = {
         return copyPromise.call(this, destination, source, opts);
       }
 
+      // Yarn replaces the archive when the content of the package changes,
+      // see the top of the file
+      let archiveVersion;
+      try {
+        const { size, mtimeMs } = await xfs.statPromise(
+          VirtualFS.resolveVirtual(archive)
+        );
+        archiveVersion = `${size}-${mtimeMs}`;
+      } catch {
+        // Mocked packages may come from an archive that Yarn didn't fetch
+        return copyPromise.call(this, destination, source, opts);
+      }
+
       const storeFolder = ppath.dirname(ppath.dirname(destination));
       const key = ppath.relative(storeFolder, destination);
-      const sourceKey = `${archive}#${source}`;
+      const sourceKey = `${archive}#${archiveVersion}#${source}`;
       const state = getState(storeFolder);
 
       if (
@@ -464,11 +489,19 @@ module.exports = {
       if (
         !cloneFolder ||
         cloneFailed ||
-        !(await clonePackage(cloneFolder, destination, source, opts))
+        !(await clonePackage(
+          cloneFolder,
+          archiveVersion,
+          destination,
+          source,
+          opts
+        ))
       ) {
+        // Replace the files of an earlier copy, which may be outdated or
+        // incomplete (for example after ENOSPC)
         await copyPromise.call(this, destination, source, {
           ...opts,
-          overwrite: repair,
+          overwrite: true,
         });
       }
       state.next.set(key, sourceKey);
