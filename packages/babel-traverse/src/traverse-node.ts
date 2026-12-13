@@ -5,7 +5,13 @@ import NodePath from "./path/index.ts";
 import type Scope from "./scope/index.ts";
 import type * as t from "@babel/types";
 import { VISITOR_KEYS } from "@babel/types";
-import { _call, popContext, pushContext, resync } from "./path/context.ts";
+import {
+  _call,
+  getTopContext,
+  popContext,
+  pushContext,
+  resync,
+} from "./path/context.ts";
 
 function _visitPaths(
   ctx: TraversalContext<any>,
@@ -29,10 +35,7 @@ function _visitPaths(
 
     resync.call(path);
 
-    if (
-      path.contexts.length === 0 ||
-      path.contexts[path.contexts.length - 1] !== ctx
-    ) {
+    if (getTopContext(path) !== ctx) {
       // The context might already have been pushed when this path was inserted and queued.
       // If we always re-pushed here, we could get duplicates and risk leaving contexts
       // on the stack after the traversal has completed, which could break things.
@@ -164,11 +167,9 @@ export function traverseNode<S = unknown>(
         : undefined
       : path.hub;
 
-  // The context and the queue are created for the first child, since many
-  // nodes have none (e.g. identifiers). The queue array is reused for every
-  // key: it is no longer used once its paths have been visited.
+  // The context is created for the first child, since many nodes have none
+  // (e.g. identifiers).
   let ctx: TraversalContext<S> | null = null;
-  let queue: NodePath<t.Node | null>[] | null = null;
 
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
@@ -180,21 +181,20 @@ export function traverseNode<S = unknown>(
     const isList = Array.isArray(prop);
     if (isList && !prop.length) continue;
 
-    if (ctx === null) {
-      ctx = new TraversalContext<S>(opts, state as S);
-      queue = [];
-    } else {
-      queue!.length = 0;
-    }
+    ctx ??= new TraversalContext<S>(opts, state as S);
 
+    // Queues are allocated with their exact length: pushing into an empty
+    // array would allocate room for 17 elements.
+    let queue: NodePath<t.Node | null>[];
     if (isList) {
+      queue = new Array(prop.length);
       for (let j = 0; j < prop.length; j++) {
-        queue!.push(NodePath._get(hub, path, node, prop, key, j));
+        queue[j] = NodePath._get(hub, path, node, prop, key, j);
       }
     } else {
-      queue!.push(NodePath._get(hub, path, node, node, null, key));
+      queue = [NodePath._get(hub, path, node, node, null, key)];
     }
-    if (_visitPaths(ctx, queue!)) return true;
+    if (_visitPaths(ctx, queue)) return true;
   }
 
   return false;

@@ -81,7 +81,14 @@ const NodePath_Final = class NodePath {
   declare context: TraversalContext;
   declare scope: Scope;
 
-  contexts: TraversalContext[] = [];
+  /** See `getContexts` in context.ts */
+  _contexts: TraversalContext | TraversalContext[] | undefined = undefined;
+  get contexts(): TraversalContext[] {
+    return NodePath_context.getContexts.call(this);
+  }
+  set contexts(contexts: TraversalContext[]) {
+    NodePath_context.setContexts.call(this, contexts);
+  }
   state: any = null;
   declare opts: TraverseOptions & ExplodedVisitor;
 

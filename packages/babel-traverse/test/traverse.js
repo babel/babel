@@ -253,6 +253,19 @@ describe("traverse", function () {
     });
   });
 
+  it("path.contexts is the live context stack", function () {
+    let stack, sameDuringVisit;
+    traverse(parse("x;"), {
+      Identifier(path) {
+        stack = path.contexts;
+        sameDuringVisit = stack === path.contexts;
+        expect(stack).toEqual([path.context]);
+      },
+    });
+    expect(sameDuringVisit).toBe(true);
+    expect(stack).toEqual([]);
+  });
+
   describe("path.skip()", function () {
     it("replaced paths can be skipped", function () {
       const ast = parse("id");

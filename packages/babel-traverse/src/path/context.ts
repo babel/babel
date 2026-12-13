@@ -208,20 +208,67 @@ export function resync(this: NodePath<t.Node | null>) {
   }
 }
 
+// A path is usually visited in one context at a time, so `path._contexts`
+// holds the stack of contexts as `undefined` when it is empty, as the context
+// itself when it has one, and as an array otherwise. `path.contexts` turns it
+// into an array, kept from then on, so that it stays the live stack.
+
+export function getContexts(this: {
+  _contexts: NodePath["_contexts"];
+}): TraversalContext[] {
+  const contexts = this._contexts;
+  if (Array.isArray(contexts)) return contexts;
+  return (this._contexts = contexts === undefined ? [] : [contexts]);
+}
+
+export function setContexts(
+  this: { _contexts: NodePath["_contexts"] },
+  contexts: TraversalContext[],
+) {
+  this._contexts = contexts;
+}
+
+/**
+ * The last context pushed to the path, or `undefined`
+ */
+export function getTopContext(
+  path: NodePath<t.Node | null>,
+): TraversalContext | undefined {
+  const contexts = path._contexts;
+  if (Array.isArray(contexts)) return contexts[contexts.length - 1];
+  return contexts;
+}
+
+function hasContexts(path: NodePath<t.Node | null>): boolean {
+  const contexts = path._contexts;
+  if (Array.isArray(contexts)) return contexts.length > 0;
+  return contexts !== undefined;
+}
+
 export function popContext(this: NodePath<t.Node | null>) {
-  this.contexts.pop();
-  if (this.contexts.length > 0) {
-    this.setContext(this.contexts[this.contexts.length - 1]);
+  const contexts = this._contexts;
+  let top;
+  if (Array.isArray(contexts)) {
+    contexts.pop();
+    top = contexts[contexts.length - 1];
   } else {
-    this.setContext(undefined);
+    this._contexts = undefined;
   }
+  this.setContext(top);
 }
 
 export function pushContext(
   this: NodePath<t.Node | null>,
   context: TraversalContext,
 ) {
-  this.contexts.push(context);
+  const contexts = this._contexts;
+  if (contexts === undefined) {
+    this._contexts = context;
+  } else if (Array.isArray(contexts)) {
+    contexts.push(context);
+  } else {
+    this._contexts = [contexts, context];
+  }
   this.setContext(context);
 }
 
@@ -258,10 +305,13 @@ export function requeue(this: NodePath<t.Node | null>, pathToQueue = this) {
   // TODO(loganfsmyth): This should be switched back to queue in parent contexts
   // automatically once #2892 and #4135 have been resolved. See #4140.
   // let contexts = this._getQueueContexts();
-  const contexts = this.contexts;
-
-  for (const context of contexts) {
-    context.maybeQueue(pathToQueue);
+  const contexts = this._contexts;
+  if (Array.isArray(contexts)) {
+    for (const context of contexts) {
+      context.maybeQueue(pathToQueue);
+    }
+  } else {
+    contexts?.maybeQueue(pathToQueue);
   }
 }
 
@@ -281,11 +331,10 @@ export function requeueComputedKeyAndDecorators(
 
 export function _getQueueContexts(this: NodePath<t.Node | null>) {
   let path = this;
-  let contexts = this.contexts;
-  while (!contexts.length) {
-    path = path.parentPath;
-    if (!path) break;
-    contexts = path.contexts;
+  while (!hasContexts(path)) {
+    const parentPath = path.parentPath;
+    if (!parentPath) break;
+    path = parentPath;
   }
-  return contexts;
+  return path.contexts;
 }
