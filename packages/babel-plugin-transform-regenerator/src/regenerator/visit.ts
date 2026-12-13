@@ -121,7 +121,7 @@ export const getVisitor = (): Visitor<PluginPass> => ({
         functionScope: path.scope,
       };
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
-      path.traverse(argumentsThisVisitor, context);
+      path.get("body").traverse(argumentsThisVisitor, context);
 
       if (context.usesArguments) {
         vars.push(

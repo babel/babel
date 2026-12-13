@@ -18,6 +18,9 @@
       "path": "../../packages/babel-helper-wrap-function"
     },
     {
+      "path": "../../packages/babel-traverse"
+    },
+    {
       "path": "../../packages/babel-core"
     }
   ]
