@@ -87,6 +87,41 @@ describe("traverse", function () {
     expect(actual).toEqual(expected);
   });
 
+  it("reads denylist and shouldSkip again when options are reused", function () {
+    const ast = parse("a + b;");
+    let names;
+    const opts = {
+      denylist: ["BinaryExpression"],
+      Identifier(path) {
+        names.push(path.node.name);
+      },
+    };
+    const run = () => {
+      names = [];
+      traverse(ast, opts);
+      return names;
+    };
+    expect(run()).toEqual([]);
+    opts.denylist = [];
+    expect(run()).toEqual(["a", "b"]);
+    opts.shouldSkip = path => path.node.name === "a";
+    expect(run()).toEqual(["b"]);
+  });
+
+  it("calls shouldSkip with the options as this", function () {
+    const names = [];
+    const opts = {
+      shouldSkip(path) {
+        return this === opts && path.isIdentifier({ name: "a" });
+      },
+      Identifier(path) {
+        names.push(path.node.name);
+      },
+    };
+    traverse(parse("a; b;"), opts);
+    expect(names).toEqual(["b"]);
+  });
+
   it("hasType", function () {
     expect(traverse.hasType(ast, "ThisExpression")).toBeTruthy();
     expect(

@@ -13,9 +13,33 @@ import {
   resync,
 } from "./path/context.ts";
 
+/**
+ * The options read for every visited path, read once per traversal:
+ * visitors are often in dictionary mode (`explode` deletes their alias
+ * keys), where each read is a lookup.
+ */
+interface VisitOptions {
+  denylist: string[] | undefined;
+  shouldSkip: ((path: NodePath) => boolean) | undefined;
+  enter: Function[] | undefined;
+  exit: Function[] | undefined;
+}
+
+function getVisitOptions(
+  opts: TraverseOptions & ExplodedVisitor<any>,
+): VisitOptions {
+  return {
+    denylist: opts.denylist,
+    shouldSkip: opts.shouldSkip,
+    enter: opts.enter,
+    exit: opts.exit,
+  };
+}
+
 function _visitPaths(
   ctx: TraversalContext<any>,
   paths: NodePath<t.Node | null>[],
+  visitOptions: VisitOptions,
 ): boolean {
   // set queue
   ctx.queue = paths;
@@ -58,7 +82,7 @@ function _visitPaths(
       if (node) visited.add(node);
     }
 
-    if (_visit(ctx, path)) {
+    if (_visit(ctx, path, visitOptions)) {
       stop = true;
       break;
     }
@@ -67,7 +91,7 @@ function _visitPaths(
     const priorityQueue = ctx._priorityQueue as
       NodePath<t.Node | null>[] | null | undefined;
     if (priorityQueue != null && priorityQueue.length > 0) {
-      stop = _visitPaths(ctx, priorityQueue);
+      stop = _visitPaths(ctx, priorityQueue, visitOptions);
       ctx._priorityQueue = null;
       ctx.queue = paths;
       if (stop) break;
@@ -85,19 +109,23 @@ function _visitPaths(
   return stop;
 }
 
-function _visit(ctx: TraversalContext, path: NodePath<t.Node | null>) {
+function _visit(
+  ctx: TraversalContext,
+  path: NodePath<t.Node | null>,
+  visitOptions: VisitOptions,
+) {
   const node = path.node;
   if (!node) {
     return false;
   }
   const opts = ctx.opts;
 
-  const denylist = opts.denylist;
+  const denylist = visitOptions.denylist;
   if (denylist?.includes(node.type)) {
     return false;
   }
 
-  if (opts.shouldSkip?.(path)) {
+  if (visitOptions.shouldSkip?.call(opts, path)) {
     return false;
   }
 
@@ -108,7 +136,7 @@ function _visit(ctx: TraversalContext, path: NodePath<t.Node | null>) {
   // with .skip().
   if (path.shouldSkip) return path.shouldStop;
 
-  if (_call.call(path, opts.enter)) return path.shouldStop;
+  if (_call.call(path, visitOptions.enter)) return path.shouldStop;
   if (path.node) {
     if (_call.call(path, opts[node.type]?.enter)) return path.shouldStop;
   }
@@ -120,10 +148,12 @@ function _visit(ctx: TraversalContext, path: NodePath<t.Node | null>) {
     ctx.state,
     path,
     path.skipKeys,
+    false,
+    visitOptions,
   );
 
   if (path.node) {
-    if (_call.call(path, opts.exit)) return path.shouldStop;
+    if (_call.call(path, visitOptions.exit)) return path.shouldStop;
   }
   if (path.node) {
     _call.call(path, opts[node.type]?.exit);
@@ -151,13 +181,19 @@ export function traverseNode<S = unknown>(
   path?: NodePath,
   skipKeys?: Record<string, boolean> | null,
   visitSelf?: boolean,
+  // Internal: the visit options of `opts`, in a traversal
+  visitOptions?: VisitOptions,
 ) {
   const keys = VISITOR_KEYS[node.type];
   if (!keys?.length) return false;
 
   if (visitSelf) {
     if (skipKeys?.[path!.parentKey]) return false;
-    return _visitPaths(new TraversalContext(opts, state!), [path!]);
+    return _visitPaths(
+      new TraversalContext(opts, state!),
+      [path!],
+      visitOptions ?? getVisitOptions(opts),
+    );
   }
 
   const hub =
@@ -181,7 +217,10 @@ export function traverseNode<S = unknown>(
     const isList = Array.isArray(prop);
     if (isList && !prop.length) continue;
 
-    ctx ??= new TraversalContext<S>(opts, state as S);
+    if (ctx === null) {
+      ctx = new TraversalContext<S>(opts, state as S);
+      visitOptions ??= getVisitOptions(opts);
+    }
 
     // Queues are allocated with their exact length: pushing into an empty
     // array would allocate room for 17 elements.
@@ -194,7 +233,7 @@ export function traverseNode<S = unknown>(
     } else {
       queue = [NodePath._get(hub, path, node, node, null, key)];
     }
-    if (_visitPaths(ctx, queue)) return true;
+    if (_visitPaths(ctx, queue, visitOptions!)) return true;
   }
 
   return false;
