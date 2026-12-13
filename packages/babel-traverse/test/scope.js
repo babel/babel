@@ -1413,6 +1413,20 @@ describe("scope", () => {
   });
 
   describe("rename", () => {
+    it("renames again after a node moved back to its path", () => {
+      const decl = getPath("const f = a => a;").get("body.0");
+      const original = decl.node;
+      decl.replaceWith(t.expressionStatement(original.declarations[0].init));
+      decl.get("expression").scope.rename("a", "b");
+      decl.replaceWith(original);
+
+      const arrow = decl.get("declarations.0.init");
+      expect(Object.keys(arrow.scope.bindings)).toEqual(["b"]);
+      arrow.scope.rename("b", "c");
+      expect(arrow.node.params[0].name).toBe("c");
+      expect(arrow.node.body.name).toBe("c");
+    });
+
     it(".parentPath after renaming variable in switch", () => {
       const program = getPath(`
         switch (x) {

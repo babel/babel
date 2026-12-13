@@ -179,6 +179,27 @@ describe("traverse", function () {
     });
   });
 
+  it("crawls again a scope deleted from the cache", function () {
+    const ast = parse("function f(a) {}");
+    let fn;
+    traverse(ast, {
+      FunctionDeclaration(path) {
+        fn = path;
+      },
+    });
+    expect(traverse.cache.scope.get(fn.node)).toBe(fn.scope);
+    fn.get("params.0").replaceWith(t.identifier("b"));
+    traverse.cache.scope.delete(fn.node);
+
+    let bindings;
+    traverse(ast, {
+      FunctionDeclaration(path) {
+        bindings = Object.keys(path.scope.bindings);
+      },
+    });
+    expect(bindings).toEqual(["b"]);
+  });
+
   describe("path cache", function () {
     function getProgram(code) {
       let programPath;
