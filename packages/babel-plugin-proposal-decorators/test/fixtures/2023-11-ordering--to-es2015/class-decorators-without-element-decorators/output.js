@@ -133,15 +133,20 @@ const classDec2 = log => (cls, ctxClass) => {
   );
 }
 {
-  var _Class5, _C15;
+  var _Class5;
   let _initClass6, _classDecs6, _computedKey11, _computedKey12, _computedKey13, _C14, _ref5;
   const log = [];
   _classDecs6 = [classDec1(log), classDec2(log)];
   let _C13;
-  new (_C14 = (_ref5 = (_computedKey11 = log.push("k1"), _computedKey12 = log.push("k2"), _computedKey13 = log.push("k3"), "_"), _C15 = class C {}, babelHelpers.defineProperty(_C15, _ref5, void 0), (() => {
-    delete _C15._;
-    [_C13, _initClass6] = babelHelpers.applyDecs2311(_C15, _classDecs6, []).c;
-  })(), _C15), _Class5 = class extends babelHelpers.identity {
+  new (_C14 = (_C15 => {
+    "use strict";
+
+    _ref5 = (_computedKey11 = log.push("k1"), _computedKey12 = log.push("k2"), _computedKey13 = log.push("k3"), "_");
+    return _C15 = class C {}, babelHelpers.defineProperty(_C15, _ref5, void 0), (() => {
+      delete _C15._;
+      [_C13, _initClass6] = babelHelpers.applyDecs2311(_C15, _classDecs6, []).c;
+    })(), _C15;
+  })(), _Class5 = class extends babelHelpers.identity {
     constructor() {
       super(_C13), babelHelpers.defineProperty(this, _computedKey11, void 0), babelHelpers.defineProperty(this, _computedKey12, void 0), babelHelpers.defineProperty(this, _computedKey13, void 0), _initClass6();
     }

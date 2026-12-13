@@ -1,6 +1,11 @@
-class C {
+var C = /*#__PURE__*/(() => {
+  "use strict";
 
-  /* after a */
-}
-/* before a */
-function _a() {}
+  class C {
+
+    /* after a */
+  }
+  /* before a */
+  function _a() {}
+  return C;
+})();

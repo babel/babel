@@ -1,0 +1,5 @@
+{
+  "sourceType": "script",
+  "plugins": ["transform-classes"],
+  "minNodeVersion": "24.0.0"
+}

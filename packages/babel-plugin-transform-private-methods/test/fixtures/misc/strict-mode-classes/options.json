@@ -1,0 +1,9 @@
+{
+  "sourceType": "script",
+  "plugins": [
+    "transform-private-methods",
+    "transform-class-properties",
+    "transform-classes",
+    "transform-block-scoping"
+  ]
+}
