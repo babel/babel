@@ -45,7 +45,7 @@ import { environmentVisitor, explode } from "../visitors.ts";
 import type NodePath from "./index.ts";
 import type { Visitor } from "../types.ts";
 import { setup } from "./context.ts";
-import { getOrCreateCachedPaths } from "../cache.ts";
+import { setCachedPath } from "../cache.ts";
 import type Scope from "../scope/index.ts";
 import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
 
@@ -96,7 +96,7 @@ export function ensureBlock(
     listKey = null;
     key = isFunction ? "argument" : "expression";
   }
-  getOrCreateCachedPaths(parentPath.node, parentPath).set(bodyNode, body);
+  setCachedPath(parentPath.node, parentPath, bodyNode, body);
   (body as NodePath).parent = parentPath.node;
   setup.call(body, parentPath, container, listKey, key);
   // The block of a function body has no scope of its own: the body keeps the

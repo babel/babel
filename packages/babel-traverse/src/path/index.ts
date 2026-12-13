@@ -97,7 +97,10 @@ const NodePath_Final = class NodePath {
   key: string | number | null = null;
   node: t.Node | null = null;
   type: t.Node["type"] | null = null;
-  _store: Map<t.Node, NodePath_Final> | null = null;
+  // The cached paths of the children: see getCachedPath in cache.ts
+  _childPath0: NodePath_Final | undefined = undefined;
+  _childPath1: NodePath_Final | undefined = undefined;
+  _childPaths: Map<t.Node, NodePath_Final> | undefined = undefined;
 
   static get({
     hub,
@@ -126,12 +129,12 @@ const NodePath_Final = class NodePath {
       // @ts-expect-error key must present in container
       container[key];
 
-    const paths = cache.getOrCreateCachedPaths(parent, parentPath);
-
-    let path = paths.get(targetNode);
+    let path = targetNode
+      ? cache.getCachedPath(parent, parentPath, targetNode)
+      : undefined;
     if (!path) {
       path = new NodePath(hub, parent) as NodePath_Final;
-      if (targetNode) paths.set(targetNode, path);
+      if (targetNode) cache.setCachedPath(parent, parentPath, targetNode, path);
     }
 
     setup.call(path, parentPath, container, listKey, key);

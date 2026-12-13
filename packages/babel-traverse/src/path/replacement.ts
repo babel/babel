@@ -3,7 +3,7 @@
 import { codeFrameColumns } from "@babel/code-frame";
 import traverse from "../index.ts";
 import NodePath from "./index.ts";
-import { getCachedPaths } from "../cache.ts";
+import { deleteCachedPath, setCachedPath } from "../cache.ts";
 import { _verifyNodeList, _containerInsertAfter } from "./modification.ts";
 import { parse, type ParseError } from "@babel/parser";
 import {
@@ -58,8 +58,7 @@ export function replaceWithMultiple<Nodes extends NodeOrNodeList<t.Node>>(
   const verifiedNodes = _verifyNodeList.call(this, nodes);
   inheritLeadingComments(verifiedNodes[0], this.node);
   inheritTrailingComments(verifiedNodes[verifiedNodes.length - 1], this.node);
-  // @ts-expect-error TODO: better types
-  getCachedPaths(this)?.delete(this.node);
+  deleteCachedPath(this.parent, this.parentPath, this.node);
   this.node =
     // @ts-expect-error this.key must present in this.container
     this.container[this.key] = null;
@@ -227,10 +226,12 @@ export function _replaceWith(
   }
 
   this.debug(`Replace with ${node?.type}`);
-  // @ts-expect-error TODO: better types
-  getCachedPaths(this)?.set(node, this).delete(this.node);
-
+  deleteCachedPath(this.parent, this.parentPath, this.node);
   this.node = node;
+  if (node) {
+    setCachedPath(this.parent, this.parentPath, node, this as NodePath);
+  }
+
   // @ts-expect-error this.key must present in this.container
   this.container[this.key] = node;
 }

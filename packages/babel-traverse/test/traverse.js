@@ -179,6 +179,80 @@ describe("traverse", function () {
     });
   });
 
+  describe("path cache", function () {
+    function getProgram(code) {
+      let programPath;
+      traverse(parse(code), {
+        Program(path) {
+          programPath = path;
+        },
+      });
+      return programPath;
+    }
+
+    it("reuses the paths of many children", function () {
+      const program = getProgram("a; b; c; d; e;");
+      const paths = program.get("body");
+      expect(program.get("body")).toEqual(paths);
+      paths.forEach((path, i) => {
+        expect(program.get(`body.${i}`)).toBe(path);
+      });
+    });
+
+    it("updates the keys of all the siblings", function () {
+      const program = getProgram("a; b; c; d; e;");
+      const paths = program.get("body");
+      paths[0].insertBefore(t.expressionStatement(t.identifier("z")));
+      expect(paths.map(path => path.key)).toEqual([1, 2, 3, 4, 5]);
+      paths[1].remove();
+      expect(paths.filter(p => !p.removed).map(path => path.key)).toEqual([
+        1, 2, 3, 4,
+      ]);
+      expect(program.get("body").slice(1)).toEqual(
+        paths.filter(p => !p.removed),
+      );
+    });
+
+    it("supports the deprecated cache maps", function () {
+      const program = getProgram("a; b; c;");
+      const [a, b] = program.get("body");
+      const paths = traverse.cache.getOrCreateCachedPaths(
+        program.node,
+        program,
+      );
+      expect(paths.get(a.node)).toBe(a);
+      expect(traverse.cache.getCachedPaths(a)).toBe(paths);
+
+      paths.delete(b.node);
+      const newB = program.get("body.1");
+      expect(newB).not.toBe(b);
+      expect(paths.get(newB.node)).toBe(newB);
+      expect(program.get("body.0")).toBe(a);
+
+      a.insertBefore(t.expressionStatement(t.identifier("z")));
+      expect(a.key).toBe(1);
+      expect(newB.key).toBe(2);
+    });
+
+    it("lists the cached paths in their creation order", function () {
+      const program = getProgram("a; b; c; d;");
+      const first = program.get("body.0");
+      const paths = traverse.cache.getCachedPaths(first);
+      expect(Array.from(paths.values(), p => p.key)).toEqual([0, 1, 2, 3]);
+      first.remove();
+      expect(traverse.cache.getCachedPaths(first)).toBe(paths);
+    });
+
+    it("keeps the path of a replaced child", function () {
+      const program = getProgram("a; b; c; d; e;");
+      const paths = program.get("body");
+      for (const path of paths) {
+        path.replaceWith(t.expressionStatement(t.identifier("z")));
+      }
+      expect(program.get("body")).toEqual(paths);
+    });
+  });
+
   describe("path.skip()", function () {
     it("replaced paths can be skipped", function () {
       const ast = parse("id");
