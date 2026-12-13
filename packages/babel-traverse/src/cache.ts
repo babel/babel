@@ -78,6 +78,26 @@ export function setCachedPath(
 }
 
 /**
+ * Like setCachedPath, when `node` has no cached path in `parent`.
+ */
+export function addCachedPath(
+  parent: Node,
+  parentPath: NodePath | null | undefined,
+  node: Node,
+  path: NodePath,
+) {
+  if (!parentPath) {
+    setCachedPath(parent, parentPath, node, path);
+  } else if (parentPath._childPath0?.node == null) {
+    parentPath._childPath0 = path;
+  } else if (parentPath._childPath1?.node == null) {
+    parentPath._childPath1 = path;
+  } else {
+    (parentPath._childPaths ??= new Map()).set(node, path);
+  }
+}
+
+/**
  * Remove the path of `node`, a child of `parent`, from the cache.
  */
 export function deleteCachedPath(

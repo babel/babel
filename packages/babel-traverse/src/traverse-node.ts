@@ -152,10 +152,9 @@ export function traverseNode<S = unknown>(
   const keys = VISITOR_KEYS[node.type];
   if (!keys?.length) return false;
 
-  const ctx = new TraversalContext(opts, state!);
   if (visitSelf) {
     if (skipKeys?.[path!.parentKey]) return false;
-    return _visitPaths(ctx, [path!]);
+    return _visitPaths(new TraversalContext(opts, state!), [path!]);
   }
 
   const hub =
@@ -165,24 +164,37 @@ export function traverseNode<S = unknown>(
         : undefined
       : path.hub;
 
-  for (const key of keys) {
+  // The context and the queue are created for the first child, since many
+  // nodes have none (e.g. identifiers). The queue array is reused for every
+  // key: it is no longer used once its paths have been visited.
+  let ctx: TraversalContext<S> | null = null;
+  let queue: NodePath<t.Node | null>[] | null = null;
+
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
     if (skipKeys?.[key]) continue;
     // @ts-expect-error key must present in node
     const prop = node[key];
     if (!prop) continue;
 
-    if (Array.isArray(prop)) {
-      if (!prop.length) continue;
-      const paths = [];
-      for (let i = 0; i < prop.length; i++) {
-        paths.push(NodePath._get(hub, path, node, prop, key, i));
-      }
-      if (_visitPaths(ctx, paths)) return true;
+    const isList = Array.isArray(prop);
+    if (isList && !prop.length) continue;
+
+    if (ctx === null) {
+      ctx = new TraversalContext<S>(opts, state as S);
+      queue = [];
     } else {
-      if (_visitPaths(ctx, [NodePath._get(hub, path, node, node, null, key)])) {
-        return true;
-      }
+      queue!.length = 0;
     }
+
+    if (isList) {
+      for (let j = 0; j < prop.length; j++) {
+        queue!.push(NodePath._get(hub, path, node, prop, key, j));
+      }
+    } else {
+      queue!.push(NodePath._get(hub, path, node, node, null, key));
+    }
+    if (_visitPaths(ctx, queue!)) return true;
   }
 
   return false;

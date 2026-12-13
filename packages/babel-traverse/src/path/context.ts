@@ -6,6 +6,33 @@ import type NodePath from "./index.ts";
 import type { ExplodedVisitor, TraverseOptions } from "../types.ts";
 import * as t from "@babel/types";
 
+const { Scopable, Pattern, Function: FunctionTypes } = t.FLIPPED_ALIAS_KEYS;
+const scopableTypes = new Set<string>(Scopable);
+const patternTypes = new Set<string>(Pattern);
+const functionTypes = new Set<string>(FunctionTypes);
+
+/**
+ * Equivalent to `path.isScope()`, with fewer calls: this runs for every
+ * visited path.
+ */
+export function isScopePath(path: NodePath<t.Node | null>): boolean {
+  const { node, parent } = path;
+  if (node == null) return false;
+  const { type } = node;
+  // Placeholders match some aliases depending on their `expectedNode`
+  if (type === "Placeholder" || parent?.type === "Placeholder") {
+    return path.isScope();
+  }
+  if (type === "BlockStatement" || patternTypes.has(type)) {
+    // The body or the parameters of a function or a catch clause
+    const inFunction =
+      parent != null &&
+      (functionTypes.has(parent.type) || parent.type === "CatchClause");
+    return type === "BlockStatement" ? !inFunction : inFunction;
+  }
+  return scopableTypes.has(type);
+}
+
 export function _call(this: NodePath, fns?: Function[]): boolean {
   if (!fns) return false;
 

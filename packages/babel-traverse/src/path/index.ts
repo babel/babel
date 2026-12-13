@@ -30,7 +30,7 @@ import * as NodePath_comments from "./comments.ts";
 import * as NodePath_virtual_types_validator from "./lib/virtual-types-validator.ts";
 import type { NodePathAssertions } from "./generated/asserts.d.ts";
 import type { NodePathValidators } from "./generated/validators.d.ts";
-import { setup } from "./context.ts";
+import { isScopePath } from "./context.ts";
 
 const debug = createDebug("babel");
 
@@ -147,16 +147,26 @@ const NodePath_Final = class NodePath {
       : undefined;
     if (!path) {
       path = new NodePath(hub, parent) as NodePath_Final;
-      if (targetNode) cache.setCachedPath(parent, parentPath, targetNode, path);
+      if (targetNode) cache.addCachedPath(parent, parentPath, targetNode, path);
     }
 
-    setup.call(path, parentPath, container, listKey, key);
+    // Inlined `setup`
+    path.listKey = listKey;
+    path.container = container;
+    if (parentPath) path.parentPath = parentPath;
+    path.key = key;
+    path.node = targetNode;
+    path.type = targetNode?.type ?? null;
 
     return path;
   }
 
   getScope(this: NodePath_Final, scope: Scope): Scope {
-    return this.isScope() ? new Scope(this) : scope;
+    if (!isScopePath(this)) return scope;
+    // Like the check in the Scope constructor, without allocating a Scope
+    const cached = cache.scope.get(this.node);
+    if (cached?.path === this) return cached;
+    return new Scope(this as NodePath_Final<t.Scopable | t.Pattern>);
   }
 
   setData<T>(key: string | symbol, val: T): T {
