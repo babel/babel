@@ -419,9 +419,9 @@ function _evaluate(path: NodePath, state: State): any {
         return;
       }
       value = value.value;
-      if (!prop.node.computed && key === "__proto__") {
-        // A non-computed __proto__ key sets the prototype, unless the value
-        // is not an object or null, in which case it is ignored.
+      if (!prop.node.computed && !prop.node.shorthand && key === "__proto__") {
+        // Only a non-computed, non-shorthand __proto__ key sets the prototype,
+        // and it is ignored unless the value is an object or null.
         if (typeof value === "object" || typeof value === "function") {
           Object.setPrototypeOf(obj, value);
         }

@@ -628,6 +628,18 @@ describe("evaluation", function () {
     expect(Object.getPrototypeOf(nullProto.value)).toBe(null);
   });
 
+  it("should evaluate a shorthand __proto__ key as an own property", function () {
+    const shorthand = getPath(
+      "var __proto__ = { polluted: true }; ({ __proto__ });",
+    )
+      .get("body.1.expression")
+      .evaluate();
+    expect(shorthand.confident).toBe(true);
+    expect(Object.getPrototypeOf(shorthand.value)).toBe(Object.prototype);
+    expect(Object.hasOwn(shorthand.value, "__proto__")).toBe(true);
+    expect(shorthand.value.polluted).toBeUndefined();
+  });
+
   it("should ignore a plain __proto__ key with a primitive value", function () {
     const evalResult = getPath("({ __proto__: 5 });")
       .get("body.0.expression")
