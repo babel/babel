@@ -13,6 +13,7 @@ import {
 import { validateUsage } from "./validation.ts";
 import { annexB33FunctionsVisitor, isVarScope } from "./annex-B_3_3.ts";
 import {
+  initConflictingFunctions,
   renameConflictingFunctions,
   renameConflictingFunctionsBeforeLoopWrap,
   renameConflictingFunctionsInDoExpression,
@@ -36,6 +37,10 @@ export default declare((api, opts: Options) => {
 
   return {
     name: "transform-block-scoping",
+
+    pre() {
+      initConflictingFunctions(this, api.types);
+    },
 
     visitor: traverse.visitors.merge<PluginPass>([
       // TODO: Consider adding an option to control Annex B behavior.
