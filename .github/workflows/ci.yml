@@ -274,6 +274,9 @@ jobs:
           # Deduplicate dependencies, because duplicate copies of graceful-fs cause
           # problems with the "path" module: https://github.com/facebook/jest/issues/9656
           yarn dedupe
+          # Yarn >= 4.17.1 patches resolve with code using optional catch binding,
+          # which Node.js < 10 cannot parse
+          find node_modules -path '*resolve*/lib/normalize-options.js' -exec sed -i 's/} catch {/} catch (_) {/' {} +
       - name: Downgrade Jest and jest-light-runner for node 12
         if: matrix.node-version == '12'
         run: |
