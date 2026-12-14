@@ -356,9 +356,14 @@ describe("retrievers", function () {
         [],
       ],
       [
+        // Invalid since Flow casts are not assignment targets, but the
+        // recovered AST still wraps the identifier in a TypeCastExpression.
         "Flow type cast around an updated identifier",
-        getBody("(x: any)++", { sourceType: "module", plugins: ["flow"] })[0]
-          .expression,
+        getBody("(x: any)++", {
+          sourceType: "module",
+          plugins: ["flow"],
+          errorRecovery: true,
+        })[0].expression,
         ["x"],
       ],
       [
