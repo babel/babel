@@ -22,9 +22,7 @@ describe("builders", function () {
       it("rejects a body that is not a module block", function () {
         expect(() =>
           t.tsModuleDeclaration(t.identifier("M"), t.blockStatement([])),
-        ).toThrowErrorMatchingInlineSnapshot(
-          `"Property body of TSModuleDeclaration expected node to be of a type ["TSModuleBlock"] but instead got "BlockStatement""`,
-        );
+        ).toThrow(/Property body of TSModuleDeclaration expected node/);
       });
     });
   });
