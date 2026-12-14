@@ -1,5 +1,6 @@
 import { template, types as t } from "@babel/core";
 import type { NodePath, Visitor, Scope } from "@babel/core";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 
 import type { ModuleMetadata } from "./normalize-and-load-metadata.ts";
 
@@ -296,10 +297,12 @@ const rewriteReferencesVisitor: Visitor<RewriteReferencesVisitorState> = {
       // Preserve the binding location so that sourcemaps are nicer.
       ref.loc = path.node.loc;
 
+      // `(f)()` calls `f` too, so it needs `(0, _m.f)()` like `f()`
+      const outer = walkUpTransparentExprWrappers(path);
       if (
-        (path.parentPath.isCallExpression({ callee: path.node }) ||
-          path.parentPath.isOptionalCallExpression({ callee: path.node }) ||
-          path.parentPath.isTaggedTemplateExpression({ tag: path.node })) &&
+        (outer.parentPath.isCallExpression({ callee: outer.node }) ||
+          outer.parentPath.isOptionalCallExpression({ callee: outer.node }) ||
+          outer.parentPath.isTaggedTemplateExpression({ tag: outer.node })) &&
         t.isMemberExpression(ref)
       ) {
         path.replaceWith(t.sequenceExpression([t.numericLiteral(0), ref]));
@@ -531,14 +534,15 @@ const rewriteReferencesVisitor: Visitor<RewriteReferencesVisitorState> = {
         });
 
         if (items.length > 0) {
+          const outer = walkUpTransparentExprWrappers(path);
           let node: t.Node = t.sequenceExpression(items);
-          if (path.parentPath.isExpressionStatement()) {
+          if (outer.parentPath.isExpressionStatement()) {
             node = t.expressionStatement(node);
             // @ts-expect-error todo(flow->ts): avoid mutations
-            node._blockHoist = path.parentPath.node._blockHoist;
+            node._blockHoist = outer.parentPath.node._blockHoist;
           }
 
-          const statement = path.insertAfter(node)[0];
+          const statement = outer.insertAfter(node)[0];
           requeueInParent(statement);
         }
       }

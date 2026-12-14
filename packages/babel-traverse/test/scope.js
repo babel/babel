@@ -1303,6 +1303,20 @@ describe("scope", () => {
       expect(functionBody.scope.hasOwnBinding("ref")).toBe(true);
       expect(program.scope.hasOwnBinding("ref")).toBe(false);
     });
+    it("registers the new binding within a parenthesized IIFunctionExpression", () => {
+      const program = getPath("(function(a, b) {})()", {
+        createParenthesizedExpressions: true,
+      });
+      const functionBody = program.get(
+        "body.0.expression.callee.expression.body",
+      );
+      functionBody.scope.push({ id: t.identifier("ref") });
+      expect(program.toString()).toMatchInlineSnapshot(
+        `"(function (a, b, ref) {})();"`,
+      );
+      expect(functionBody.scope.hasOwnBinding("ref")).toBe(true);
+      expect(program.scope.hasOwnBinding("ref")).toBe(false);
+    });
     it("registers the new binding within IIArrowFunctionExpression when it has no arguments", () => {
       const program = getPath("((a, b) => {})()");
       const functionBody = program.get("body.0.expression.callee.body");

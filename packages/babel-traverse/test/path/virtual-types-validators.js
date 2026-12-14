@@ -74,3 +74,86 @@ describe("path.isReferencedIdentifier", () => {
     },
   );
 });
+
+describe("virtual types of wrapped assignment targets", () => {
+  function getFirst(code, type, options) {
+    let result;
+    traverse(parse(code, options), {
+      [type](path) {
+        result ??= path;
+      },
+    });
+    return result;
+  }
+
+  function getX(code, options) {
+    let result;
+    traverse(parse(code, options), {
+      Identifier(path) {
+        if (path.node.name === "x") result ??= path;
+      },
+    });
+    return result;
+  }
+
+  describe.each([
+    ["no option", {}],
+    [
+      "createParenthesizedExpressions",
+      { createParenthesizedExpressions: true },
+    ],
+    ["typescript", { plugins: ["typescript"] }],
+  ])("%s", (_, options) => {
+    const input = options.plugins ? "(x as any) = 10;" : "(x) = 10;";
+    const memberInput = options.plugins ? "(o.x as any) = 10;" : "(o.x) = 10;";
+
+    it("isReferencedIdentifier", () => {
+      const path = getFirst(input, "Identifier", options);
+      expect(path.isReferencedIdentifier()).toBe(false);
+    });
+
+    it("isReferenced", () => {
+      const path = getFirst(input, "Identifier", options);
+      expect(path.isReferenced()).toBe(false);
+    });
+
+    it("isBindingIdentifier", () => {
+      const path = getFirst(input, "Identifier", options);
+      expect(path.isBindingIdentifier()).toBe(true);
+    });
+
+    it("isReferencedMemberExpression", () => {
+      const path = getFirst(memberInput, "MemberExpression", options);
+      expect(path.isReferencedMemberExpression()).toBe(false);
+    });
+  });
+
+  it("an object wrapped in parentheses is referenced", () => {
+    const path = getFirst("(x).y = 10;", "Identifier", {
+      createParenthesizedExpressions: true,
+    });
+    expect(path.isReferencedIdentifier()).toBe(true);
+    expect(path.isReferenced()).toBe(true);
+    expect(path.isBindingIdentifier()).toBe(false);
+  });
+
+  it.each([
+    ["({ p: (x) });", { createParenthesizedExpressions: true }],
+    ["({ p: ((x)) });", { createParenthesizedExpressions: true }],
+    ["({ p: x as any });", { plugins: ["typescript"] }],
+    ["({ p: x! });", { plugins: ["typescript"] }],
+  ])("a wrapped object property value in %s is referenced", (code, options) => {
+    const path = getX(code, options);
+    expect(path.isReferencedIdentifier()).toBe(true);
+    expect(path.isBindingIdentifier()).toBe(false);
+  });
+
+  it.each([
+    ["({ p: (x) } = o);", { createParenthesizedExpressions: true }],
+    ["({ p: x as any } = o);", { plugins: ["typescript"] }],
+  ])("a wrapped object pattern value in %s is a binding", (code, options) => {
+    const path = getX(code, options);
+    expect(path.isReferencedIdentifier()).toBe(false);
+    expect(path.isBindingIdentifier()).toBe(true);
+  });
+});
