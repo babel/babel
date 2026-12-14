@@ -270,7 +270,7 @@ function locateFunction(fnScope: Scope, name: string, scope: Scope) {
   const binding = getHoistedBinding(fnScope, name);
   if (binding === undefined) return Location.Unknown;
   let inFunctionScope = false;
-  for (let path = binding.path; ;) {
+  for (let path = binding.path; ; ) {
     if (path.node === fnScope.block) {
       inFunctionScope = true;
     } else if (inFunctionScope) {
