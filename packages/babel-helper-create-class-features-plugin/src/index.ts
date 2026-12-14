@@ -425,7 +425,7 @@ export function createClassFeaturePlugin({
         // The paths of the inserted statements
         const insertedPaths: NodePath[] = [];
         const record = (paths: NodePath | NodePath[]) => {
-          for (const path of [paths].flat()) {
+          for (const path of Array.isArray(paths) ? paths : [paths]) {
             if (path.isStatement()) insertedPaths.push(path);
           }
         };

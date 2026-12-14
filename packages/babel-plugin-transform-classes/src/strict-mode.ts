@@ -62,7 +62,7 @@ export function inlineIntoStrictFunction(
   ) {
     return false;
   }
-  const last = block.node.body.at(-1);
+  const last = block.node.body[block.node.body.length - 1];
   if (
     !t.isReturnStatement(last) ||
     !t.isIdentifier(last.argument, { name: id.name })
