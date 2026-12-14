@@ -1,0 +1,4 @@
+{
+  "sourceType": "script",
+  "plugins": ["transform-private-methods", "transform-classes"]
+}

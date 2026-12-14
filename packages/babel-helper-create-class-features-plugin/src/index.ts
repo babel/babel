@@ -23,6 +23,7 @@ import {
   getLoopBodyScope,
   registerInsertedNodes,
 } from "./misc.ts";
+import { needsStrictFunction, wrapInStrictFunction } from "./strict-mode.ts";
 import {
   enableFeature,
   FEATURES,
@@ -172,7 +173,7 @@ export function createClassFeaturePlugin({
         let constructor: NodePath<t.ClassMethod>;
         const isDecorated = hasDecorators(path.node);
         const props: PropPath[] = [];
-        const elements = [];
+        const elements: NodePath<t.ClassBody["body"][number]>[] = [];
         const computedPaths: NodePath<t.ClassProperty | t.ClassMethod>[] = [];
         const privateNames = new Set<string>();
         const body = path.get("body");
@@ -270,6 +271,9 @@ export function createClassFeaturePlugin({
         } else {
           if (!props.length && !isDecorated) return;
         }
+
+        // Class bodies are always strict
+        const strictFunction = needsStrictFunction(path, elements);
 
         const innerBinding = path.node.id;
         let ref: t.Identifier | null;
@@ -399,33 +403,58 @@ export function createClassFeaturePlugin({
           );
         }
 
+        // The strict function is pure if defining the class has no effects
+        const { superClass } = path.node;
+        const classPath = strictFunction
+          ? wrapInStrictFunction(
+              path,
+              staticNodes.length === 0 &&
+                keysNodes.length === 0 &&
+                (!superClass || path.scope.isPure(superClass)),
+            )
+          : path;
+
         // rename to make ts happy
-        const wrappedPath = wrapClass(path);
-        // The paths of the inserted statements, or the expression that
-        // replaced the class expression
+        const wrappedPath = wrapClass(classPath);
+        // The statement before which the moved code is inserted, when the
+        // class expression is returned from the strict function
+        const returnPath =
+          strictFunction && !pathIsClassDeclaration
+            ? classPath.parentPath
+            : null;
+        // The paths of the inserted statements
         const insertedPaths: NodePath[] = [];
         const record = (paths: NodePath | NodePath[]) => {
-          if (!pathIsClassDeclaration) return;
-          if (Array.isArray(paths)) insertedPaths.push(...paths);
-          else insertedPaths.push(paths);
+          for (const path of Array.isArray(paths) ? paths : [paths]) {
+            if (path.isStatement()) insertedPaths.push(path);
+          }
         };
-        record(wrappedPath.insertBefore([...privateNamesNodes, ...keysNodes]));
+        record(
+          (returnPath ?? wrappedPath).insertBefore([
+            ...privateNamesNodes,
+            ...keysNodes,
+          ]),
+        );
         if (staticNodes.length > 0) {
           record(wrappedPath.insertAfter(staticNodes));
         }
         if (pureStaticNodes.length > 0) {
           record(
-            wrappedPath
-              .find(parent => parent.isStatement() || parent.isDeclaration())
-              .insertAfter(pureStaticNodes),
+            returnPath
+              ? returnPath.insertBefore(pureStaticNodes)
+              : wrappedPath
+                  .find(
+                    parent => parent.isStatement() || parent.isDeclaration(),
+                  )!
+                  .insertAfter(pureStaticNodes),
           );
         }
         if (classBindingNode != null && pathIsClassDeclaration) {
           record(wrappedPath.insertAfter(classBindingNode));
         }
-        registerInsertedNodes(
-          pathIsClassDeclaration ? insertedPaths : [wrappedPath],
-        );
+        // The expression that replaced the class expression
+        if (!pathIsClassDeclaration) insertedPaths.push(wrappedPath);
+        registerInsertedNodes(insertedPaths);
       },
 
       ExportDefaultDeclaration(path, { file }) {

@@ -1,12 +1,17 @@
-var _privateMethod = Symbol("privateMethod");
-class Foo {
-  constructor() {
-    Object.defineProperty(this, _privateMethod, {
-      value: _privateMethod2
-    });
-    this.publicField = babelHelpers.classPrivateFieldLooseBase(this, _privateMethod)[_privateMethod]();
+let Foo = /*#__PURE__*/(() => {
+  "use strict";
+
+  var _privateMethod = Symbol("privateMethod");
+  class Foo {
+    constructor() {
+      Object.defineProperty(this, _privateMethod, {
+        value: _privateMethod2
+      });
+      this.publicField = babelHelpers.classPrivateFieldLooseBase(this, _privateMethod)[_privateMethod]();
+    }
   }
-}
-function _privateMethod2() {
-  return 42;
-}
+  function _privateMethod2() {
+    return 42;
+  }
+  return Foo;
+})();

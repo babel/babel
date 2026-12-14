@@ -1,14 +1,19 @@
-var _foo = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("foo");
-class Cl {
-  constructor() {
-    Object.defineProperty(this, _foo, {
-      value: _foo2
-    });
+let Cl = /*#__PURE__*/(() => {
+  "use strict";
+
+  var _foo = /*#__PURE__*/babelHelpers.classPrivateFieldLooseKey("foo");
+  class Cl {
+    constructor() {
+      Object.defineProperty(this, _foo, {
+        value: _foo2
+      });
+    }
+    test() {
+      return babelHelpers.classPrivateFieldLooseBase(this, _foo)[_foo]();
+    }
   }
-  test() {
-    return babelHelpers.classPrivateFieldLooseBase(this, _foo)[_foo]();
+  async function _foo2() {
+    return 2;
   }
-}
-async function _foo2() {
-  return 2;
-}
+  return Cl;
+})();

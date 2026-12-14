@@ -5,6 +5,7 @@ import { types as t } from "@babel/core";
 import globalsBrowserUpper from "@babel/helper-globals/data/browser-upper.json" with { type: "json" };
 import globalsBuiltinUpper from "@babel/helper-globals/data/builtin-upper.json" with { type: "json" };
 import transformClass from "./transformClass.ts";
+import { inlineIntoStrictFunction } from "./strict-mode.ts";
 
 const builtinClasses = new Set([
   ...globalsBrowserUpper,
@@ -103,7 +104,11 @@ export default declare((api, options: Options) => {
           ),
         );
 
-        if (replacedPath.isCallExpression()) {
+        if (!replacedPath.isCallExpression()) return;
+        if (inlineIntoStrictFunction(replacedPath)) {
+          // The inlined statements are visited in their new position
+          replacedPath.skip();
+        } else {
           annotateAsPure(replacedPath);
           const callee = replacedPath.get("callee");
           if (callee.isArrowFunctionExpression()) {
