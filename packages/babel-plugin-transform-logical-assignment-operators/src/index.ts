@@ -1,5 +1,10 @@
 import { declare } from "@babel/helper-plugin-utils";
-import { types as t, type PluginPass, type Scope } from "@babel/core";
+import {
+  types as t,
+  type NodePath,
+  type PluginPass,
+  type Scope,
+} from "@babel/core";
 import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-expression-wrappers";
 
 // Whether `node` is known to evaluate to a primitive, so that converting it to a
@@ -47,6 +52,26 @@ function isPrimitive(
   );
 }
 
+// Whether a temporary that `scope.push` declares for `path` would be shared by
+// nested evaluations of `path`, such as a nested call from a getter: the
+// temporary of a parameter default is declared around the function, and the
+// one of an instance field initializer around the class.
+function isTempShared(path: NodePath): boolean {
+  const scopePath = path.scope.path;
+  if (scopePath.isPattern()) return true;
+  if (!scopePath.isClass()) return false;
+  const fieldValue = path.find(
+    p =>
+      p.isFunction() ||
+      (p.key === "value" && !!p.parentPath.parentPath?.isClassBody()),
+  );
+  return (
+    !!fieldValue &&
+    !fieldValue.isFunction() &&
+    !(fieldValue.parent as t.ClassProperty).static
+  );
+}
+
 export default declare(api => {
   api.assertVersion(REQUIRED_VERSION("^7.0.0-0 || ^8.0.0"));
 
@@ -70,15 +95,19 @@ export default declare(api => {
         if (t.isMemberExpression(left)) {
           const { object, property, computed } = left;
           const primitiveKey = computed && isPrimitive(property, scope, state);
+          // Keys that can be evaluated twice, such as `"k"` in `o["k"] ||= 1`
+          const staticKey =
+            primitiveKey &&
+            (scope.isStatic(property) ||
+              (t.isLiteral(property) && !t.isTemplateLiteral(property)));
 
           if (
-            scope.path.isPattern() &&
-            (!scope.isStatic(object) ||
-              (computed && (!primitiveKey || !scope.isStatic(property))))
+            isTempShared(path) &&
+            (!scope.isStatic(object) || (computed && !staticKey))
           ) {
-            // We need to inject a temp var, but we are in function parameters
-            // and thus cannot. Wrap the expression in an IIFE. It will be
-            // eventually requeued and transformed.
+            // We need to inject a temp var, but it would be shared. Wrap the
+            // expression in an IIFE. It will be eventually requeued and
+            // transformed.
             path.replaceWith(
               t.callExpression(t.arrowFunctionExpression([], node), []),
             );
@@ -96,7 +125,7 @@ export default declare(api => {
             );
           }
 
-          if (computed) {
+          if (computed && !staticKey) {
             let key: t.Expression = property;
             let memo;
             if (primitiveKey) {
