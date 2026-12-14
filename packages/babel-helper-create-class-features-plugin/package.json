@@ -34,6 +34,7 @@
     "@babel/helper-plugin-test-runner": "workspace:^",
     "@babel/preset-env": "workspace:^",
     "@types/charcodes": "^0.2.0",
+    "@types/semver": "^6.2.7",
     "charcodes": "^0.2.0"
   },
   "engines": {

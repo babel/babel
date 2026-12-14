@@ -14,6 +14,7 @@
   },
   "main": "./lib/index.js",
   "devDependencies": {
+    "@types/charcodes": "^0.2.0",
     "charcodes": "^0.2.0"
   },
   "engines": {
