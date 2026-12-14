@@ -10,11 +10,7 @@ describe("generatorOpts.jsescOption", () => {
       plugins: [transformUnicodeEscapes],
       generatorOpts: { jsescOption },
     });
-    expect(code).toMatchInlineSnapshot(`
-      "({
-        '\\uD801\\uDC00': 1
-      });"
-    `);
+    expect(code).toBe("({\n  '\\uD801\\uDC00': 1\n});");
     expect(jsescOption).toEqual({ quotes: "single" });
   });
 });
