@@ -270,6 +270,8 @@ jobs:
         run: |
           node ./scripts/integration-tests/utils/bump-babel-dependencies.js
           yarn up jest@24
+          # jest-config 24 loads the default runner without declaring it
+          yarn add --dev jest-runner@24
           cd packages/babel-helper-transform-fixture-test-runner && yarn up jest-diff@24 && cd ../..
           # Deduplicate dependencies, because duplicate copies of graceful-fs cause
           # problems with the "path" module: https://github.com/facebook/jest/issues/9656
@@ -283,6 +285,8 @@ jobs:
           yarn up jest@28
           cd packages/babel-helper-transform-fixture-test-runner && yarn up jest-diff@28 && cd ../..
           yarn up jest-light-runner@0.3.0
+          # jest-light-runner 0.3.0 imports expect without declaring it
+          yarn add --dev expect@28
           # Deduplicate dependencies, because duplicate copies of graceful-fs cause
           # problems with the "path" module: https://github.com/facebook/jest/issues/9656
           yarn dedupe
@@ -309,7 +313,7 @@ jobs:
       - name: Test on node.js ${{ matrix.node-version }}
         # Jest execution path is hardcoded because Yarn does not support node 6
         run: |
-          node ./node_modules/.bin/jest --ci
+          node ./node_modules/jest/bin/jest.js --ci
         env:
           BABEL_ENV: test
           TEST_FUZZ: "${{ (matrix.node-version == '6' || matrix.node-version == '8' || matrix.node-version == '10') && 'false' || 'true' }}"
@@ -451,7 +455,7 @@ jobs:
       - name: Downgrade ESLint to 7.5.0
         run: yarn up eslint@7.5.0
       - name: Run babel/eslint tests
-        run: node ./node_modules/.bin/jest eslint
+        run: node ./node_modules/jest/bin/jest.js eslint
 
   eslint8-test:
     name: Test @babel/eslint-* with ESLint 8.0.0
@@ -476,7 +480,7 @@ jobs:
       - name: Downgrade ESLint to 8.0.0
         run: yarn up eslint@8.0.0
       - name: Run babel/eslint tests
-        run: node ./node_modules/.bin/jest eslint
+        run: node ./node_modules/jest/bin/jest.js eslint
 
   test262-prepare:
     name: test262 - Prepare for running in parallel

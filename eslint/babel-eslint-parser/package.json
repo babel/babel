@@ -48,6 +48,7 @@
     "@babel/helper-fixtures": "workspace:^",
     "@types/eslint": "^8.56.2",
     "@types/estree": "^1.0.5",
+    "@types/semver": "^6.2.7",
     "@typescript-eslint/scope-manager": "^6.19.0",
     "dedent": "^1.5.3",
     "eslint": "^9.21.0",

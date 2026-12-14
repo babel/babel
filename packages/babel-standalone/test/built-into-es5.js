@@ -30,8 +30,8 @@ describe("@babel/standalone", () => {
     const requireCount =
       babelStandaloneSource.split(/(?<![."])require\(/g).length - 1;
 
-    // 6 vs 13 depends on the build configuration
-    expect([6, 13]).toContain(requireCount);
+    // 6 vs 11 depends on the build configuration
+    expect([6, 11]).toContain(requireCount);
   });
 
   // https://github.com/babel/babel/issues/14301

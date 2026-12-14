@@ -508,10 +508,11 @@ function normalizeOutput(
 
     // For some reasons, in older Node.js versions some symlinks are not properly
     // resolved. The behavior is still ok, but we need to unify the output with
-    // newer Node.js versions.
+    // newer Node.js versions. With the pnpm linker the symlink is in the
+    // package's own node_modules.
     if (parseInt(process.versions.node, 10) <= 8) {
       result = result.replace(
-        /<CWD>\/node_modules\/@babel\/runtime-corejs3/g,
+        /<CWD>\/(?:packages\/[^/]+\/)?node_modules\/@babel\/runtime-corejs3/g,
         "<CWD>/packages/babel-runtime-corejs3",
       );
     }

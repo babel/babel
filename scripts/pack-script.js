@@ -12,7 +12,10 @@ import { createHash } from "node:crypto";
 const { __dirname, require } = commonJS(import.meta.url);
 
 pack("../Makefile.source.mjs", "../Makefile.mjs", [
-  "node_modules/shelljs/src/*.js",
+  // Use the real path: with the pnpm linker node_modules/shelljs is a symlink
+  // to node_modules/.store, and Rollup resolves imports to real paths
+  path.dirname(require.resolve("shelljs/package.json")).replace(/\\/g, "/") +
+    "/src/*.js", // Must be posix path in rollup 3
 ]);
 
 async function pack(inputPath, outputPath, dynamicRequireTargets) {
@@ -40,7 +43,8 @@ async function pack(inputPath, outputPath, dynamicRequireTargets) {
       babel({
         babelrc: false,
         babelHelpers: "bundled",
-        exclude: ["node_modules/core-js/**"],
+        // The pnpm linker stores core-js in node_modules/.store/core-js-npm-<version>
+        exclude: ["node_modules/.store/core-js-npm-*/**"],
         parserOpts: { sourceType: "module" },
         presets: [
           [

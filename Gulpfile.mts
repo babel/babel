@@ -9,6 +9,7 @@ import colors from "picocolors";
 // @ts-expect-error no types
 import gulp from "gulp";
 import { rollup } from "rollup";
+import type { Plugin } from "rollup";
 import {
   babel as rollupBabel,
   getBabelOutputPlugin,
@@ -329,6 +330,52 @@ function resolveChain(baseUrl: string, ...packages: string[]) {
   );
 }
 
+const regenerateUnicodePropertiesDir = resolveChain(
+  import.meta.url,
+  "./packages/babel-helper-create-regexp-features-plugin",
+  "regexpu-core",
+  "regenerate-unicode-properties"
+);
+
+/**
+ * regexpu-core loads its Unicode data with
+ * require(`regenerate-unicode-properties/${path}.js`). At runtime,
+ * @rollup/plugin-commonjs resolves such a dynamic require by walking up the
+ * importer's real path, while dynamicRequireTargets are registered under their
+ * real paths. With the pnpm linker the two packages live in separate
+ * node_modules/.store entries, so that walk never finds the data. Make the
+ * require relative to the real location of regenerate-unicode-properties.
+ */
+function rollupRegexpuCoreDynamicRequire(): Plugin {
+  const regexpuCoreDir = resolveChain(
+    import.meta.url,
+    "./packages/babel-helper-create-regexp-features-plugin",
+    "regexpu-core"
+  );
+  const rewritePattern = path.join(regexpuCoreDir, "rewrite-pattern.js");
+  let relativeDir = path
+    .relative(regexpuCoreDir, regenerateUnicodePropertiesDir)
+    .replace(/\\/g, "/");
+  if (!relativeDir.startsWith(".")) relativeDir = "./" + relativeDir;
+
+  return {
+    name: "babel-regexpu-core-dynamic-require",
+    transform(code, id) {
+      if (id !== rewritePattern) return;
+      const specifier = "require(`regenerate-unicode-properties/";
+      if (!code.includes(specifier)) {
+        throw new Error(
+          `${id} no longer contains ${specifier}, update rollupRegexpuCoreDynamicRequire()`
+        );
+      }
+      return {
+        code: code.replaceAll(specifier, `require(\`${relativeDir}/`),
+        map: null,
+      };
+    },
+  };
+}
+
 // If this build is part of a pull request, include the pull request number in
 // the version number.
 let versionSuffix = "";
@@ -372,8 +419,6 @@ function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
         const bundle = await rollup({
           input,
           external: buildStandalone ? [] : external,
-          // all node modules are resolved as if they were placed in the n_m folder of package root
-          preserveSymlinks: true,
           onwarn(warning, warn) {
             switch (warning.code) {
               case "CIRCULAR_DEPENDENCY":
@@ -394,7 +439,9 @@ function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
                     .endsWith("packages/babel-core/src/index.ts") &&
                   warning.binding === "default" &&
                   [
-                    "@babel/helper-define-polyfill-provider",
+                    // The pnpm linker stores @scope/name in
+                    // node_modules/.store/@scope-name-<version>
+                    "@babel-helper-define-polyfill-provider",
                     "babel-plugin-polyfill-corejs2",
                     "babel-plugin-polyfill-corejs3",
                     "babel-plugin-polyfill-regenerator",
@@ -414,6 +461,7 @@ function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
           },
           plugins: [
             buildStandalone && rollupStandaloneInternals(),
+            buildStandalone && rollupRegexpuCoreDynamicRequire(),
             rollupBabelSource(),
             process.env.STRIP_BABEL_8_FLAG &&
               rollupDependencyCondition(bool(process.env.BABEL_8_BREAKING)),
@@ -428,7 +476,9 @@ function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
             rollupCommonJs({
               include: [
                 // Bundle node_modules only when building standalone
-                buildStandalone ? /node_modules/ : "./node_modules/*/*.js",
+                buildStandalone
+                  ? /node_modules/
+                  : "./node_modules/.store/*/package/*.js",
                 "packages/babel-runtime/regenerator/**",
                 "packages/babel-runtime/helpers/*.js",
                 "packages/babel-preset-env/data/*.js",
@@ -458,12 +508,7 @@ function buildRollup(packages: PackageInfo[], buildStandalone?: boolean) {
                   : [],
               dynamicRequireTargets: [
                 // https://github.com/mathiasbynens/regexpu-core/blob/ffd8fff2e31f4597f6fdfee75d5ac1c5c8111ec3/rewrite-pattern.js#L48
-                resolveChain(
-                  import.meta.url,
-                  "./packages/babel-helper-create-regexp-features-plugin",
-                  "regexpu-core",
-                  "regenerate-unicode-properties"
-                ).replace(/\\/g, "/") + "/**/*.js", // Must be posix path in rollup 3
+                regenerateUnicodePropertiesDir.replace(/\\/g, "/") + "/**/*.js", // Must be posix path in rollup 3
               ],
               // Never delegate to the native require()
               ignoreDynamicRequires: false,

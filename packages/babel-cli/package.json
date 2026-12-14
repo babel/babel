@@ -42,6 +42,7 @@
   "devDependencies": {
     "@babel/core": "workspace:^",
     "@babel/helper-transform-fixture-test-runner": "workspace:^",
+    "@types/convert-source-map": "^2.0.0",
     "@types/fs-readdir-recursive": "^1.1.0",
     "@types/glob": "^7.2.0",
     "semver": "^6.3.1"
