@@ -112,33 +112,55 @@ const statementsVisitor: Visitor<WalkState> = {
   },
 };
 
-// The walk does not enter expressions and the other statements.
-const skippedTypes = [
-  ...t.FLIPPED_ALIAS_KEYS.Expression,
-  ...t.FLIPPED_ALIAS_KEYS.Statement,
-].filter(type => !compoundStatementTypes.has(type));
-statementsVisitor[skippedTypes.join("|") as `${string}|${string}`] = path => {
-  path.skip();
-};
+interface NestedFunctionsVisitors {
+  // The paths already have a scope from the initial crawl or from the main
+  // traversal, so it is not computed again.
+  unscoped: Visitor<WalkState>;
+  // The same visitor, for when some paths do not have a scope yet.
+  scoped: Visitor<WalkState>;
+}
 
-// The paths already have a scope from the initial crawl or from the main
-// traversal, so it is not computed again.
-const nestedFunctionsVisitor: Visitor<WalkState> = {
-  ...statementsVisitor,
-  noScope: true,
-};
+const nestedFunctionsVisitorsCache = new WeakMap<
+  typeof t,
+  NestedFunctionsVisitors
+>();
 
-// The same visitor, for when some paths do not have a scope yet.
-const scopedNestedFunctionsVisitor: Visitor<WalkState> = {
-  ...statementsVisitor,
-};
+// The walk does not enter expressions and the other statements. Their types
+// come from the @babel/core that runs the plugin, which can be older than the
+// one it imports: its @babel/traverse throws for a visitor of a node type that
+// it does not know.
+function getNestedFunctionsVisitors(types: typeof t) {
+  let visitors = nestedFunctionsVisitorsCache.get(types);
+  if (visitors === undefined) {
+    const skippedTypes = [
+      ...types.FLIPPED_ALIAS_KEYS.Expression,
+      ...types.FLIPPED_ALIAS_KEYS.Statement,
+    ].filter(type => !compoundStatementTypes.has(type));
+    const visitor: Visitor<WalkState> = {
+      ...statementsVisitor,
+      [skippedTypes.join("|") as `${string}|${string}`](path: NodePath) {
+        path.skip();
+      },
+    };
+    visitors = {
+      unscoped: { ...visitor, noScope: true },
+      scoped: visitor,
+    };
+    nestedFunctionsVisitorsCache.set(types, visitors);
+  }
+  return visitors;
+}
 
-function collectNestedFunctions(path: NodePath, scope: Scope) {
+function collectNestedFunctions(
+  path: NodePath,
+  scope: Scope,
+  visitors: NestedFunctionsVisitors,
+) {
   const state: WalkState = { scope, functions: [], missingScope: false };
-  path.traverse(nestedFunctionsVisitor, state);
+  path.traverse(visitors.unscoped, state);
   if (state.missingScope) {
     state.functions = [];
-    path.traverse(scopedNestedFunctionsVisitor, state);
+    path.traverse(visitors.scoped, state);
   }
   return state.functions;
 }
@@ -228,7 +250,7 @@ function addNestedFunctions(
 // The nested functions in the statements of `path`, a root or the block of a
 // let/const, walked once.
 function getNestedFunctions(
-  roots: ConflictingFunctionsState["roots"],
+  { roots, visitors }: ConflictingFunctionsState,
   path: NodePath,
 ) {
   let nestedFunctions = roots.get(path.node);
@@ -239,7 +261,7 @@ function getNestedFunctions(
       const body = path.isFunction() ? path.get("body") : path;
       addNestedFunctions(
         nestedFunctions,
-        collectNestedFunctions(body, path.scope),
+        collectNestedFunctions(body, path.scope, visitors),
       );
     }
     roots.set(path.node, nestedFunctions);
@@ -300,15 +322,21 @@ interface ConflictingFunctionsState {
   // node, or by the block node of a nested let/const scope.
   roots: Map<t.Node, NestedFunctions>;
   converted: Converted;
+  visitors: NestedFunctionsVisitors;
+}
+
+// `types` are the types of the @babel/core that runs the plugin.
+export function initConflictingFunctions(state: PluginPass, types: typeof t) {
+  const data: ConflictingFunctionsState = {
+    roots: new Map(),
+    converted: new Map(),
+    visitors: getNestedFunctionsVisitors(types),
+  };
+  state.set("conflictingFunctions", data);
 }
 
 function getState(state: PluginPass): ConflictingFunctionsState {
-  let data = state.get("conflictingFunctions");
-  if (data === undefined) {
-    data = { roots: new Map(), converted: new Map() };
-    state.set("conflictingFunctions", data);
-  }
-  return data;
+  return state.get("conflictingFunctions");
 }
 
 // A loop body that is moved to a closure can no longer be reached from the
@@ -321,10 +349,10 @@ export function renameConflictingFunctionsBeforeLoopWrap(
   loop: NodePath<t.Loop>,
   state: PluginPass,
 ) {
-  const { converted } = getState(state);
+  const { converted, visitors } = getState(state);
   const { body } = loop.node;
   const outerScope = loop.parentPath.scope;
-  for (const fn of collectNestedFunctions(loop, loop.scope)) {
+  for (const fn of collectNestedFunctions(loop, loop.scope, visitors)) {
     if (
       fn.scope.block !== body &&
       hasEnclosingBlockScoped(fn.name, outerScope, converted)
@@ -361,8 +389,8 @@ export function renameConflictingFunctionsInDoExpression(
   path.traverse(movedStatementsVisitor, movedState);
   if (!movedState.moved) return;
 
-  const { roots, converted } = getState(state);
-  const functions = collectNestedFunctions(path, path.scope);
+  const { roots, converted, visitors } = getState(state);
+  const functions = collectNestedFunctions(path, path.scope, visitors);
   for (const fn of functions) {
     if (hasEnclosingBlockScoped(fn.name, fn.scope.parent, converted)) {
       renameFunction(fn.scope, fn.name);
@@ -400,7 +428,8 @@ export function renameConflictingFunctions(
   state: PluginPass,
 ) {
   const root = getStatementsRoot(scope.path);
-  const { roots, converted } = getState(state);
+  const data = getState(state);
+  const { converted } = data;
   let convertedNames = converted.get(scope.block);
   if (convertedNames === undefined) {
     convertedNames = new Set();
@@ -408,12 +437,12 @@ export function renameConflictingFunctions(
   }
   for (const name of names) convertedNames.add(name);
 
-  let nestedFunctions = getNestedFunctions(roots, root);
+  let nestedFunctions = getNestedFunctions(data, root);
   // The functions of the root in other blocks are outside of a nested
   // let/const, so its block is walked separately, instead of checking where
   // all of them are for each let/const in a block.
   if (scope.path !== root && names.some(name => nestedFunctions.has(name))) {
-    nestedFunctions = getNestedFunctions(roots, scope.path);
+    nestedFunctions = getNestedFunctions(data, scope.path);
   }
   const moved: string[] = [];
   for (const name of names) {
