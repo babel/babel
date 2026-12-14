@@ -409,6 +409,7 @@ interface ChainContext {
  */
 function resolveContext(
   path: NodePath<OptionalChain>,
+  lowered: NodePath<OptionalChain> | null,
   { replacementPath, ifNullish, wrapLast }: TransformOptionalChainOptions,
 ): ChainContext {
   if (replacementPath) {
@@ -444,17 +445,21 @@ function resolveContext(
     return { replacementPath: contextPath, ifNullish, bind: false };
   }
 
-  return {
-    replacementPath: path,
-    ifNullish,
-    // `(a?.b)()` and `` (a?.b)`` `` call `a.b` with `a` as `this`, while
-    // `(a?.b())()` has no `this` to keep.
-    bind:
-      !wrapLast &&
-      (contextPath.isCallExpression() ||
-        contextPath.isTaggedTemplateExpression()) &&
-      path.isOptionalMemberExpression(),
-  };
+  // `(a?.b)()` and `` (a?.b)`` `` call `a.b` with `a` as `this`, while
+  // `(a?.b())()` has no `this` to keep.
+  const bind =
+    !wrapLast &&
+    (contextPath.isCallExpression() ||
+      contextPath.isTaggedTemplateExpression()) &&
+    path.isOptionalMemberExpression();
+
+  if (bind && lowered && lowered !== path) {
+    // The kept `?.` above still provides `this`, so avoid `.bind`:
+    // `(a?.#b?.c)()` becomes `((a == null ? void 0 : a.#b)?.c)()`.
+    return { replacementPath: lowered, ifNullish, bind: false };
+  }
+
+  return { replacementPath: path, ifNullish, bind };
 }
 
 interface NullishCheck {
@@ -537,7 +542,11 @@ export function transformOptionalChain(
     return false;
   }
 
-  const { replacementPath, ifNullish, bind } = resolveContext(path, options);
+  const { replacementPath, ifNullish, bind } = resolveContext(
+    path,
+    lowered,
+    options,
+  );
 
   if (scope.path.isPattern()) {
     // The chain needs a temporary variable unless the object of the
