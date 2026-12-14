@@ -2,21 +2,21 @@ import _Symbol from "core-js-pure/features/symbol/index.js";
 import _getIteratorMethod from "core-js-pure/features/get-iterator-method.js";
 import _Array$isArray from "core-js-pure/features/array/is-array.js";
 import unsupportedIterableToArray from "./unsupportedIterableToArray.js";
-function _createForOfIteratorHelper(t, e) {
-  var _n = "undefined" != typeof _Symbol && _getIteratorMethod(t) || t["@@iterator"];
+function _createForOfIteratorHelper(e, t) {
+  var _n = "undefined" != typeof _Symbol && _getIteratorMethod(e) || e["@@iterator"];
   if (!_n) {
-    if (_Array$isArray(t) || (_n = unsupportedIterableToArray(t)) || e && t && "number" == typeof t.length) {
-      _n && (t = _n);
+    if (_Array$isArray(e) || (_n = unsupportedIterableToArray(e)) || t && e && "number" == typeof e.length) {
+      _n && (e = _n);
       var o = 0,
         F = function F() {};
       return {
         s: F,
         n: function n() {
-          return o >= t.length ? {
+          return o >= e.length ? {
             done: !0
           } : {
             done: !1,
-            value: t[o++]
+            value: e[o++]
           };
         },
         e: function e(r) {
@@ -29,19 +29,19 @@ function _createForOfIteratorHelper(t, e) {
   }
   var a,
     i,
-    l = !0;
+    u = !0;
   return {
     s: function s() {
-      _n = _n.call(t);
+      _n = _n.call(e);
     },
     n: function n() {
-      l = !0;
+      u = !0;
       var r = _n.next();
       return r.done ? {
         done: !0
       } : {
         value: r.value,
-        done: l = !1
+        done: u = !1
       };
     },
     e: function e(r) {
@@ -49,11 +49,11 @@ function _createForOfIteratorHelper(t, e) {
     },
     f: function f() {
       try {
-        if (!l) {
+        if (!u) {
           var r = _n["return"];
           if (null != r) {
-            var t = function () {}.call.call(r, _n);
-            if (Object(t) !== t) throw TypeError("iterator result is not an object");
+            var e = r.call(_n);
+            if (Object(e) !== e) throw TypeError("iterator result is not an object");
           }
         }
       } finally {
