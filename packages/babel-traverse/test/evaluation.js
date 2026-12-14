@@ -501,7 +501,9 @@ describe("evaluation", function () {
       .evaluate();
     expect(computed.confident).toBe(true);
     expect(Object.getPrototypeOf(computed.value)).toBe(Object.prototype);
-    expect(Object.hasOwn(computed.value, "__proto__")).toBe(true);
+    expect(
+      Object.prototype.hasOwnProperty.call(computed.value, "__proto__"),
+    ).toBe(true);
     expect(computed.value.polluted).toBeUndefined();
   });
 
@@ -512,7 +514,9 @@ describe("evaluation", function () {
     ]) {
       const evalResult = getPath(code).get("body.0.expression").evaluate();
       expect(evalResult.confident).toBe(true);
-      expect(Object.hasOwn(evalResult.value, "__proto__")).toBe(false);
+      expect(
+        Object.prototype.hasOwnProperty.call(evalResult.value, "__proto__"),
+      ).toBe(false);
       expect(evalResult.value.polluted).toBe(true);
     }
 
@@ -531,7 +535,9 @@ describe("evaluation", function () {
       .evaluate();
     expect(shorthand.confident).toBe(true);
     expect(Object.getPrototypeOf(shorthand.value)).toBe(Object.prototype);
-    expect(Object.hasOwn(shorthand.value, "__proto__")).toBe(true);
+    expect(
+      Object.prototype.hasOwnProperty.call(shorthand.value, "__proto__"),
+    ).toBe(true);
     expect(shorthand.value.polluted).toBeUndefined();
   });
 
@@ -541,7 +547,9 @@ describe("evaluation", function () {
       .evaluate();
     expect(evalResult.confident).toBe(true);
     expect(Object.getPrototypeOf(evalResult.value)).toBe(Object.prototype);
-    expect(Object.hasOwn(evalResult.value, "__proto__")).toBe(false);
+    expect(
+      Object.prototype.hasOwnProperty.call(evalResult.value, "__proto__"),
+    ).toBe(false);
   });
 
   addDeoptTest("({a:{b}})", "ObjectExpression", "Identifier");
