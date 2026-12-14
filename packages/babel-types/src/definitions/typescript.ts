@@ -570,7 +570,7 @@ defineType("TSModuleDeclaration", {
         ),
       ),
     },
-    body: validateType("TSModuleBlock"),
+    body: validateOptionalType("TSModuleBlock"),
   },
 });
 
