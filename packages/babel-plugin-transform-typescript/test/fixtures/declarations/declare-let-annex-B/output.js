@@ -1,5 +1,5 @@
 var x = 1;
 {
-  function c() {}
+  var c = function () {};
 }
 c;

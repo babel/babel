@@ -4,7 +4,7 @@ function main(c, x, y) {
     var _do2;
     {
       var _do;
-      function _f() {}
+      var _f = function () {};
       if (!c) return;
       _do = a;
     }

@@ -7,9 +7,9 @@ function test() {
     {
       var _g2 = 2;
       {
-        function _g() {
+        var _g = function () {
           return 1;
-        }
+        };
         return _g();
       }
     }

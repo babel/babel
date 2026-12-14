@@ -15,7 +15,7 @@ function test() {
       }]);
     }();
     {
-      function _F() {}
+      var _F = function () {};
     }
     return typeof F.x;
   } catch (_) {

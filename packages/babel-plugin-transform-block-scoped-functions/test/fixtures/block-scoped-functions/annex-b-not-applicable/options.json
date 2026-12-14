@@ -1,7 +1,0 @@
-{
-  "plugins": [
-    "transform-block-scoped-functions",
-    "transform-block-scoping"
-  ],
-  "sourceType": "script"
-}

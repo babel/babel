@@ -1,7 +1,7 @@
 var _loop = function (i) {
   setTimeout(() => i);
   {
-    function _c() {}
+    var _c = function () {};
   }
   c;
 };

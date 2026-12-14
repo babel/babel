@@ -1,9 +1,8 @@
 function test() {
   var _loop = function (i) {
-      () => i;
-      N = function () {};
-    },
-    N;
+    () => i;
+    function N() {}
+  };
   for (var i = 0; i < 1; i++) {
     _loop(i);
   }

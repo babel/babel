@@ -11,9 +11,9 @@ function test() {
       });
       var _loop = function () {
         {
-          function _f() {
+          var _f = function () {
             return 1;
-          }
+          };
           result = _f();
         }
       };

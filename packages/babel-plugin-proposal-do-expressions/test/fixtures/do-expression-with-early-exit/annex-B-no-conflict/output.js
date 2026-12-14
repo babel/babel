@@ -3,7 +3,7 @@ function main(c, x) {
   {
     var _do;
     {
-      function f() {}
+      var f = function () {};
     }
     if (!c) return;
     _do = a;

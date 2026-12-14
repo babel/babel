@@ -1,10 +1,4 @@
-import type {
-  NodePath,
-  Scope,
-  Visitor,
-  VisitorBase,
-  PluginPass,
-} from "@babel/core";
+import type { NodePath, Scope, Visitor, PluginPass } from "@babel/core";
 import { types as t } from "@babel/core";
 
 // Once a let/const becomes a var, a function declared with the same name in a
@@ -88,7 +82,7 @@ function visitBlock(
 
 // Visits the statements only, skipping the keys that can only contain
 // expressions.
-const statementsVisitor: VisitorBase<WalkState> = {
+const statementsVisitor: Visitor<WalkState> = {
   BlockStatement: visitBlock,
   StaticBlock: visitBlock,
   SwitchStatement(path, state) {
