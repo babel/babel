@@ -49,9 +49,9 @@ function _createForOfIteratorHelper(e, t) {
     },
     f: function f() {
       try {
-        if (!u && null != _n["return"]) {
-          var r = _n["return"]();
-          if (Object(r) !== r) throw TypeError("iterator result is not an object");
+        if (!u) {
+          var r = _n["return"];
+          if (null != r && (r = r.call(_n), Object(r) !== r)) throw TypeError("iterator result is not an object");
         }
       } finally {
         if (a) throw i;
