@@ -83,7 +83,7 @@ export default function _createForOfIteratorHelper<T>(
     f: function () {
       try {
         if (!normalCompletion) {
-          var result = (it as Iterator<T>)["return"];
+          var result: any = (it as Iterator<T>)["return"];
           if (result != null) {
             result = result.call(it);
             if (Object(result) !== result) {
