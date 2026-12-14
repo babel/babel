@@ -10,7 +10,6 @@ export default function isBinding(
 ): boolean {
   if (
     grandparent &&
-    node.type === "Identifier" &&
     parent.type === "ObjectProperty" &&
     grandparent.type === "ObjectExpression"
   ) {

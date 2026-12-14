@@ -86,6 +86,16 @@ describe("virtual types of wrapped assignment targets", () => {
     return result;
   }
 
+  function getX(code, options) {
+    let result;
+    traverse(parse(code, options), {
+      Identifier(path) {
+        if (path.node.name === "x") result ??= path;
+      },
+    });
+    return result;
+  }
+
   describe.each([
     ["no option", {}],
     [
@@ -125,5 +135,25 @@ describe("virtual types of wrapped assignment targets", () => {
     expect(path.isReferencedIdentifier()).toBe(true);
     expect(path.isReferenced()).toBe(true);
     expect(path.isBindingIdentifier()).toBe(false);
+  });
+
+  it.each([
+    ["({ p: (x) });", { createParenthesizedExpressions: true }],
+    ["({ p: ((x)) });", { createParenthesizedExpressions: true }],
+    ["({ p: x as any });", { plugins: ["typescript"] }],
+    ["({ p: x! });", { plugins: ["typescript"] }],
+  ])("a wrapped object property value in %s is referenced", (code, options) => {
+    const path = getX(code, options);
+    expect(path.isReferencedIdentifier()).toBe(true);
+    expect(path.isBindingIdentifier()).toBe(false);
+  });
+
+  it.each([
+    ["({ p: (x) } = o);", { createParenthesizedExpressions: true }],
+    ["({ p: x as any } = o);", { plugins: ["typescript"] }],
+  ])("a wrapped object pattern value in %s is a binding", (code, options) => {
+    const path = getX(code, options);
+    expect(path.isReferencedIdentifier()).toBe(false);
+    expect(path.isBindingIdentifier()).toBe(true);
   });
 });
