@@ -1,5 +1,5 @@
 import { declare } from "@babel/helper-plugin-utils";
-import type { NodePath, Scope, Visitor, PluginPass } from "@babel/core";
+import type { NodePath, Scope, PluginPass } from "@babel/core";
 import { types as t, traverse } from "@babel/core";
 
 import {
@@ -12,6 +12,11 @@ import {
 } from "./loop.ts";
 import { validateUsage } from "./validation.ts";
 import { annexB33FunctionsVisitor, isVarScope } from "./annex-B_3_3.ts";
+import {
+  renameConflictingFunctions,
+  renameConflictingFunctionsBeforeLoopWrap,
+  renameConflictingFunctionsInDoExpression,
+} from "./conflicting-functions.ts";
 
 export interface Options {
   tdz?: boolean;
@@ -147,6 +152,7 @@ export default declare((api, opts: Options) => {
           }
 
           if (needsBodyWrap) {
+            renameConflictingFunctionsBeforeLoopWrap(path, state);
             const varPath = wrapLoopBody(
               path,
               captured,
@@ -188,6 +194,13 @@ export default declare((api, opts: Options) => {
           transformBlockScopedVariable(path, state, tdzEnabled);
         },
 
+        DoExpression(path, state) {
+          // Async do expressions are always moved to a function.
+          if (!path.node.async) {
+            renameConflictingFunctionsInDoExpression(path, state);
+          }
+        },
+
         // Class declarations are block-scoped: if there is
         // a class declaration in a nested block that conflicts
         // with an outer block-scoped binding, rename it.
@@ -208,20 +221,6 @@ export default declare((api, opts: Options) => {
     ]),
   };
 });
-
-const conflictingFunctionsVisitor: Visitor<{ names: string[] }> = {
-  Scope(path, { names }) {
-    for (const name of names) {
-      const binding = path.scope.getOwnBinding(name);
-      if (binding?.kind === "hoisted") {
-        path.scope.rename(name);
-      }
-    }
-  },
-  "Expression|Declaration"(path) {
-    path.skip();
-  },
-};
 
 function transformBlockScopedVariable(
   path: NodePath<t.VariableDeclaration>,
@@ -280,9 +279,7 @@ function transformBlockScopedVariable(
     }
   }
 
-  blockScope.path.traverse(conflictingFunctionsVisitor, {
-    names: bindingNames,
-  });
+  renameConflictingFunctions(blockScope, bindingNames, state);
 
   for (const name of dynamicTDZNames) {
     path.scope.push({
