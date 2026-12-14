@@ -1,7 +1,0 @@
-{
-  "plugins": [
-    "transform-typescript",
-    "proposal-do-expressions",
-    "transform-block-scoping"
-  ]
-}
