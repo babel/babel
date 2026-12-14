@@ -13,6 +13,7 @@ import {
 } from "@babel/types";
 import type * as t from "@babel/types";
 import {
+  findOptionalChainContext,
   findOptionalChainRoot,
   transformOptionalChain,
 } from "@babel/helper-optional-chaining";
@@ -77,32 +78,6 @@ function isInDetachedTree(path: NodePath) {
 }
 
 type Member = NodePath<t.OptionalMemberExpression | t.MemberExpression>;
-
-/**
- * Return the expression that contains the whole optional chain that `path`
- * belongs to and that can be moved into a function: in `a.#b?.().c`, the
- * chain continues after the call, so that `.c` is skipped when `a.#b` is
- * nullish. The parent of the chain is included when the chain cannot be
- * separated from it, as in `(a.#b?.().c)()`, `delete a.#b?.().c` and
- * `a.#b?.().c = 1`.
- */
-function findOptionalChainContext(
-  path: NodePath<t.OptionalCallExpression>,
-): NodePath<t.Expression> {
-  const chain = walkUpTransparentExprWrappers(
-    findOptionalChainRoot(path),
-  ) as NodePath<t.Expression>;
-  const { parentPath } = chain;
-  if (
-    parentPath.isCallExpression({ callee: chain.node }) ||
-    parentPath.isTaggedTemplateExpression({ tag: chain.node }) ||
-    parentPath.isUnaryExpression({ operator: "delete" }) ||
-    parentPath.isAssignmentExpression({ left: chain.node })
-  ) {
-    return parentPath;
-  }
-  return chain;
-}
 
 const handler = {
   memoise() {
