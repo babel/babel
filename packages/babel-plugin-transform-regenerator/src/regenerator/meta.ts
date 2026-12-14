@@ -22,6 +22,20 @@ export function containsLeap(node: t.Node | null): boolean {
     return false;
   }
 
+  // The bodies of methods and static blocks are opaque as well, but computed
+  // keys and decorators are evaluated in the enclosing function.
+  if (
+    node.type === "ObjectMethod" ||
+    node.type === "ClassMethod" ||
+    node.type === "ClassPrivateMethod"
+  ) {
+    return (
+      (node.computed && containsLeap(node.key)) ||
+      !!node.decorators?.some(containsLeap)
+    );
+  }
+  if (node.type === "StaticBlock") return false;
+
   if (leapTypes.has(node.type)) return true;
 
   return containsLeapInChildren(node);
