@@ -420,14 +420,10 @@ function _evaluate(path: NodePath, state: State): any {
       }
       value = value.value;
       if (!prop.node.computed && !prop.node.shorthand && key === "__proto__") {
-        // Only a non-computed, non-shorthand __proto__ key sets the prototype,
-        // and it is ignored unless the value is an object or null.
         if (typeof value === "object" || typeof value === "function") {
           Object.setPrototypeOf(obj, value);
         }
       } else {
-        // Define an own property, so a computed `["__proto__"]` key does not
-        // set the prototype and no setters on the prototype are triggered.
         Object.defineProperty(obj, key, {
           value,
           configurable: true,
