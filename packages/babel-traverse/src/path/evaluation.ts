@@ -422,8 +422,18 @@ function _evaluate(path: NodePath, state: State): any {
         return;
       }
       value = value.value;
-      // @ts-expect-error key is any type
-      obj[key] = value;
+      if (!prop.node.computed && !prop.node.shorthand && key === "__proto__") {
+        if (typeof value === "object" || typeof value === "function") {
+          Object.setPrototypeOf(obj, value);
+        }
+      } else {
+        Object.defineProperty(obj, key, {
+          value,
+          configurable: true,
+          enumerable: true,
+          writable: true,
+        });
+      }
     }
     return obj;
   }
