@@ -503,10 +503,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 792, gzip size: 458
+  // size: 786, gzip size: 456
   createForOfIteratorHelper: helper(
     "7.9.0",
-    'function _createForOfIteratorHelper(e,t){var n="undefined"!=typeof Symbol&&e[Symbol.iterator]||e["@@iterator"];if(!n){if(Array.isArray(e)||(n=r(e))||t&&e&&"number"==typeof e.length){n&&(e=n);var o=0,F=function(){};return{s:F,n:function(){return o>=e.length?{done:!0}:{done:!1,value:e[o++]}},e:function(r){throw r},f:F}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var a,i,u=!0;return{s:function(){n=n.call(e)},n:function(){u=!0;var r=n.next();return r.done?{done:!0}:{value:r.value,done:u=!1}},e:function(r){a=!0,i=r},f:function(){try{if(!u){var r=n.return;if(null!=r){var e=r.call(n);if(Object(e)!==e)throw TypeError("iterator result is not an object")}}}finally{if(a)throw i}}}}',
+    'function _createForOfIteratorHelper(e,t){var n="undefined"!=typeof Symbol&&e[Symbol.iterator]||e["@@iterator"];if(!n){if(Array.isArray(e)||(n=r(e))||t&&e&&"number"==typeof e.length){n&&(e=n);var o=0,F=function(){};return{s:F,n:function(){return o>=e.length?{done:!0}:{done:!1,value:e[o++]}},e:function(r){throw r},f:F}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var a,i,u=!0;return{s:function(){n=n.call(e)},n:function(){u=!0;var r=n.next();return r.done?{done:!0}:{value:r.value,done:u=!1}},e:function(r){a=!0,i=r},f:function(){try{if(!u){var r=n.return;if(null!=r&&(r=r.call(n),Object(r)!==r))throw TypeError("iterator result is not an object")}}finally{if(a)throw i}}}}',
     {
       globals: ["Symbol", "Array", "TypeError", "Object"],
       locals: { _createForOfIteratorHelper: ["body.0.id"] },
