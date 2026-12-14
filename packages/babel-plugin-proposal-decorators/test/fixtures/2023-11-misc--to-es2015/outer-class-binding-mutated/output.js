@@ -113,16 +113,21 @@
   _classDecs2 = [capture(() => _K4), assertUninitialized(() => _K4)];
   let _K4, _t_K2;
   {
-    var _Class, _K6;
+    var _Class;
     let _K5, _ref3;
     let _K4;
-    new (_K5 = (_ref3 = (_computedKeyDecs3 = capture(() => _K4), _computedKey3 = babelHelpers.toPropertyKey(capture(() => _K4)), "_"), _K6 = class K {}, babelHelpers.defineProperty(_K6, _ref3, void 0), (() => {
-      delete _K6._;
-      ({
-        e: [_init_computedKey3, _init_extra_computedKey3],
-        c: [_K4, _initClass2]
-      } = babelHelpers.applyDecs2311(_K6, _classDecs2, [[_computedKeyDecs3, 8, _computedKey3]]));
-    })(), _K6), _Class = class extends babelHelpers.identity {
+    new (_K5 = (_K6 => {
+      "use strict";
+
+      _ref3 = (_computedKeyDecs3 = capture(() => _K4), _computedKey3 = babelHelpers.toPropertyKey(capture(() => _K4)), "_");
+      return _K6 = class K {}, babelHelpers.defineProperty(_K6, _ref3, void 0), (() => {
+        delete _K6._;
+        ({
+          e: [_init_computedKey3, _init_extra_computedKey3],
+          c: [_K4, _initClass2]
+        } = babelHelpers.applyDecs2311(_K6, _classDecs2, [[_computedKeyDecs3, 8, _computedKey3]]));
+      })(), _K6;
+    })(), _Class = class extends babelHelpers.identity {
       constructor() {
         super(_K4), babelHelpers.defineProperty(this, _computedKey3, _init_computedKey3()), (() => {
           _init_extra_computedKey3();

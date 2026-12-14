@@ -1,13 +1,18 @@
-var _foo = Symbol("foo");
-class Foo {
-  constructor() {
-    Object.defineProperty(this, _foo, {
-      get: _get_foo,
-      set: void 0
-    });
+let Foo = /*#__PURE__*/(() => {
+  "use strict";
+
+  var _foo = Symbol("foo");
+  class Foo {
+    constructor() {
+      Object.defineProperty(this, _foo, {
+        get: _get_foo,
+        set: void 0
+      });
+    }
+    test(other) {
+      return Object.prototype.hasOwnProperty.call(babelHelpers.checkInRHS(other), _foo);
+    }
   }
-  test(other) {
-    return Object.prototype.hasOwnProperty.call(babelHelpers.checkInRHS(other), _foo);
-  }
-}
-function _get_foo() {}
+  function _get_foo() {}
+  return Foo;
+})();

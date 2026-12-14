@@ -1,0 +1,8 @@
+{
+  "sourceType": "script",
+  "plugins": [
+    "transform-private-methods",
+    "transform-class-properties",
+    "transform-class-static-block"
+  ]
+}
