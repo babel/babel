@@ -53,7 +53,7 @@ export interface TransformOptionalChainOptions {
    * The path that is replaced with the lowered chain. It defaults to the
    * chain itself, or to its parent when the chain is deleted or assigned to.
    * When the chain is in a parameter default and needs temporary variables,
-   * this path is moved into an arrow function that declares them.
+   * the lowered chain is moved into an arrow function that declares them.
    */
   replacementPath?: NodePath<t.Expression>;
   /**
@@ -400,18 +400,20 @@ function bindReceiver(temps: Temporaries, member: t.Expression): t.Expression {
 /**
  * Declare the deferred temporary variables of a lowered chain. A chain in a
  * parameter default cannot use variables of the enclosing scope, because
- * recursive calls would share them, so `contextPath` is moved into an arrow
- * function that declares them:
+ * recursive calls would share them, so the lowered chain is moved into an
+ * arrow function that declares them:
  * `function f(a, x = a.b?.c) {}` is transformed to
  * `function f(a, x = (_a$b => (_a$b = a.b) == null ? void 0 : _a$b.c)()) {}`.
+ * A call or tag around the chain stays outside, so that a direct `eval` in
+ * its arguments still declares variables in the parameter scope.
  */
 function declareTemporaries(
   { deferred }: Temporaries,
-  contextPath: NodePath<t.Expression>,
+  loweredPath: NodePath<t.Expression>,
 ) {
   if (!deferred?.length) return;
-  const [iife] = contextPath.replaceWith(
-    callExpression(arrowFunctionExpression([], contextPath.node), []),
+  const [iife] = loweredPath.replaceWith(
+    callExpression(arrowFunctionExpression([], loweredPath.node), []),
   );
   const { scope } = iife.get("callee");
   for (const id of deferred) {
@@ -432,12 +434,6 @@ function isCallOfKeptMember(link: OptionalChain): boolean {
 interface ChainContext {
   /** The path that is replaced with the lowered chain */
   replacementPath: NodePath<t.Expression>;
-  /**
-   * The expression that moves into an arrow function together with the
-   * chain when its temporary variables need one: see
-   * `findOptionalChainContext`.
-   */
-  contextPath: NodePath<t.Expression>;
   ifNullish: t.Expression | undefined;
   /** Whether the lowered chain is `.bind`ed to its object */
   bind: boolean;
@@ -453,12 +449,7 @@ function resolveContext(
   { replacementPath, ifNullish, wrapLast }: TransformOptionalChainOptions,
 ): ChainContext {
   if (replacementPath) {
-    return {
-      replacementPath,
-      contextPath: replacementPath,
-      ifNullish,
-      bind: false,
-    };
+    return { replacementPath, ifNullish, bind: false };
   }
 
   const contextPath = findOptionalChainContext(path);
@@ -467,7 +458,6 @@ function resolveContext(
     // `delete a?.b` evaluates to `true` when `a` is nullish
     return {
       replacementPath: contextPath,
-      contextPath,
       ifNullish: ifNullish ?? booleanLiteral(true),
       bind: false,
     };
@@ -488,12 +478,7 @@ function resolveContext(
         ]);
       }
     }
-    return {
-      replacementPath: contextPath,
-      contextPath,
-      ifNullish,
-      bind: false,
-    };
+    return { replacementPath: contextPath, ifNullish, bind: false };
   }
 
   // `(a?.b)()` and `` (a?.b)`` `` call `a.b` with `a` as `this`, while
@@ -507,10 +492,10 @@ function resolveContext(
   if (bind && lowered && lowered !== path) {
     // The kept `?.` above still provides `this`, so avoid `.bind`:
     // `(a?.#b?.c)()` becomes `((a == null ? void 0 : a.#b)?.c)()`.
-    return { replacementPath: lowered, contextPath, ifNullish, bind: false };
+    return { replacementPath: lowered, ifNullish, bind: false };
   }
 
-  return { replacementPath: path, contextPath, ifNullish, bind };
+  return { replacementPath: path, ifNullish, bind };
 }
 
 interface NullishCheck {
@@ -593,7 +578,7 @@ export function transformOptionalChain(
     return false;
   }
 
-  const { replacementPath, contextPath, ifNullish, bind } = resolveContext(
+  const { replacementPath, ifNullish, bind } = resolveContext(
     path,
     lowered,
     options,
@@ -706,7 +691,7 @@ export function transformOptionalChain(
       ? logicalExpression(logicalOp, test, result)
       : conditionalExpression(test, nullish, result),
   );
-  declareTemporaries(temps, contextPath);
+  declareTemporaries(temps, replacementPath);
 
   return true;
 }
