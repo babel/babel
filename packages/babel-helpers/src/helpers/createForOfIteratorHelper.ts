@@ -78,10 +78,13 @@ export default function _createForOfIteratorHelper<T>(
     },
     f: function () {
       try {
-        if (!normalCompletion && (it as Iterator<T>)["return"] != null) {
-          var result = (it as Iterator<T>)["return"]!();
-          if (Object(result) !== result) {
-            throw TypeError("iterator result is not an object");
+        if (!normalCompletion) {
+          var result: any = (it as Iterator<T>)["return"];
+          if (result != null) {
+            result = result.call(it);
+            if (Object(result) !== result) {
+              throw TypeError("iterator result is not an object");
+            }
           }
         }
       } finally {
