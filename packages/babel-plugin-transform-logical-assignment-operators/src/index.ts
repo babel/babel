@@ -69,6 +69,22 @@ export default declare(api => {
         const lhs = t.cloneNode(left) as t.Identifier | t.MemberExpression;
         if (t.isMemberExpression(left)) {
           const { object, property, computed } = left;
+          const primitiveKey = computed && isPrimitive(property, scope, state);
+
+          if (
+            scope.path.isPattern() &&
+            (!scope.isStatic(object) ||
+              (computed && (!primitiveKey || !scope.isStatic(property))))
+          ) {
+            // We need to inject a temp var, but we are in function parameters
+            // and thus cannot. Wrap the expression in an IIFE. It will be
+            // eventually requeued and transformed.
+            path.replaceWith(
+              t.callExpression(t.arrowFunctionExpression([], node), []),
+            );
+            return;
+          }
+
           const memo = scope.maybeGenerateMemoised(object);
           if (memo) {
             left.object = memo;
@@ -83,7 +99,7 @@ export default declare(api => {
           if (computed) {
             let key: t.Expression = property;
             let memo;
-            if (isPrimitive(property, scope, state)) {
+            if (primitiveKey) {
               memo = scope.maybeGenerateMemoised(property);
             } else {
               memo = scope.generateUidIdentifierBasedOnNode(property);
