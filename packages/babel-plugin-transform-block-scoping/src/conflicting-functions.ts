@@ -30,6 +30,8 @@ import { types as t } from "@babel/core";
 interface NestedFunction {
   scope: Scope;
   name: string;
+  // Its name is changed when it is renamed.
+  id: t.Identifier;
 }
 
 interface WalkState {
@@ -69,8 +71,9 @@ function collectHoistedBindings(path: NodePath, state: WalkState) {
   // The body of a function or catch clause is in their scope.
   if (scope.block !== path.node || scope === state.scope) return;
   for (const name of Object.keys(scope.bindings)) {
-    if (scope.bindings[name].kind === "hoisted") {
-      state.functions.push({ scope, name });
+    const binding = scope.bindings[name];
+    if (binding.kind === "hoisted") {
+      state.functions.push({ scope, name, id: binding.identifier });
     }
   }
 }
@@ -206,35 +209,46 @@ function hasNestedBlocks(root: t.Node) {
   } else if (t.isFunction(root)) {
     if (root.body.type !== "BlockStatement") return false;
     statements = root.body.body;
+  } else if (root.type === "BlockStatement") {
+    statements = root.body;
   } else {
     return true;
   }
   return statements.some(isCompoundStatement);
 }
 
-// The scopes of the hoisted bindings of the nested blocks, by name.
-type NestedFunctions = Map<string, Scope[]>;
+// The hoisted bindings of the nested blocks, by name.
+type NestedFunctions = Map<string, NestedFunction[]>;
 
 function addNestedFunctions(
   nestedFunctions: NestedFunctions,
   functions: NestedFunction[],
 ) {
-  for (const { scope, name } of functions) {
-    const scopes = nestedFunctions.get(name);
-    if (scopes === undefined) nestedFunctions.set(name, [scope]);
-    else scopes.push(scope);
+  for (const fn of functions) {
+    const list = nestedFunctions.get(fn.name);
+    if (list === undefined) nestedFunctions.set(fn.name, [fn]);
+    else list.push(fn);
   }
 }
 
-function walkStatements(root: NodePath) {
-  const nestedFunctions: NestedFunctions = new Map();
-  if (hasNestedBlocks(root.node)) {
-    // Only the body of a function contains statements.
-    const path = root.isFunction() ? root.get("body") : root;
-    addNestedFunctions(
-      nestedFunctions,
-      collectNestedFunctions(path, root.scope),
-    );
+// The nested functions in the statements of `path`, a root or the block of a
+// let/const, walked once.
+function getNestedFunctions(
+  roots: ConflictingFunctionsState["roots"],
+  path: NodePath,
+) {
+  let nestedFunctions = roots.get(path.node);
+  if (nestedFunctions === undefined) {
+    nestedFunctions = new Map();
+    if (hasNestedBlocks(path.node)) {
+      // Only the body of a function contains statements.
+      const body = path.isFunction() ? path.get("body") : path;
+      addNestedFunctions(
+        nestedFunctions,
+        collectNestedFunctions(body, path.scope),
+      );
+    }
+    roots.set(path.node, nestedFunctions);
   }
   return nestedFunctions;
 }
@@ -289,7 +303,7 @@ function getStatementsRoot(path: NodePath) {
 
 interface ConflictingFunctionsState {
   // The nested functions in the statements that were walked, by their root
-  // node.
+  // node, or by the block node of a nested let/const scope.
   roots: Map<t.Node, NestedFunctions>;
   converted: Converted;
 }
@@ -362,10 +376,14 @@ export function renameConflictingFunctionsInDoExpression(
   }
   // If they were not walked yet, they will be after the statements of the do
   // expression are moved.
+  const walked = new Set<NestedFunctions>();
   for (let scope: Scope | undefined = path.scope; scope; scope = scope.parent) {
-    const nestedFunctions = roots.get(getStatementsRoot(scope.path).node);
-    if (nestedFunctions !== undefined) {
-      addNestedFunctions(nestedFunctions, functions);
+    for (const node of [scope.block, getStatementsRoot(scope.path).node]) {
+      const nestedFunctions = roots.get(node);
+      if (nestedFunctions !== undefined && !walked.has(nestedFunctions)) {
+        walked.add(nestedFunctions);
+        addNestedFunctions(nestedFunctions, functions);
+      }
     }
     if (isFunctionOrProgramScope(scope)) break;
   }
@@ -396,25 +414,31 @@ export function renameConflictingFunctions(
   }
   for (const name of names) convertedNames.add(name);
 
-  let nestedFunctions = roots.get(root.node);
-  if (nestedFunctions === undefined) {
-    nestedFunctions = walkStatements(root);
-    roots.set(root.node, nestedFunctions);
+  let nestedFunctions = getNestedFunctions(roots, root);
+  // The functions of the root in other blocks are outside of a nested
+  // let/const, so its block is walked separately, instead of checking where
+  // all of them are for each let/const in a block.
+  if (scope.path !== root && names.some(name => nestedFunctions.has(name))) {
+    nestedFunctions = getNestedFunctions(roots, scope.path);
   }
   const moved: string[] = [];
   for (const name of names) {
-    const scopes = nestedFunctions.get(name);
-    if (scopes === undefined) continue;
-    const locations = scopes.map(fnScope =>
-      locateFunction(fnScope, name, scope),
+    // The functions renamed since, through another let/const, cannot
+    // conflict.
+    const functions = nestedFunctions
+      .get(name)
+      ?.filter(fn => fn.id.name === name);
+    if (functions === undefined) continue;
+    const locations = functions.map(fn =>
+      locateFunction(fn.scope, name, scope),
     );
     if (locations.includes(Location.Unknown)) {
       moved.push(name);
       continue;
     }
-    const outside = scopes.filter((fnScope, i) => {
+    const outside = functions.filter((fn, i) => {
       if (locations[i] === Location.Outside) return true;
-      fnScope.rename(name);
+      fn.scope.rename(name);
       return false;
     });
     if (outside.length > 0) nestedFunctions.set(name, outside);
