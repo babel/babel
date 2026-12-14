@@ -160,7 +160,7 @@ function handleNested(
   if (process.env.BABEL_8_BREAKING) {
     if (t.isTSQualifiedName(id)) {
       // @ts-ignore(Babel 7 vs Babel 8) Babel 8 AST shape
-      namespaceTopLevel = body.body;
+      namespaceTopLevel = body?.body ?? [];
       while (t.isTSQualifiedName(id)) {
         namespaceTopLevel = [
           t.exportNamedDeclaration(
@@ -177,10 +177,12 @@ function handleNested(
       }
     } else {
       // @ts-ignore(Babel 7 vs Babel 8) Babel 8 AST shape
-      namespaceTopLevel = body.body;
+      namespaceTopLevel = body?.body ?? [];
     }
   } else {
-    namespaceTopLevel = t.isTSModuleBlock(body)
+    namespaceTopLevel = !body
+      ? []
+      : t.isTSModuleBlock(body)
       ? body.body
       : // We handle `namespace X.Y {}` as if it was
         //   namespace X {
