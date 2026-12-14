@@ -183,12 +183,12 @@ function handleNested(
     namespaceTopLevel = !body
       ? []
       : t.isTSModuleBlock(body)
-      ? body.body
-      : // We handle `namespace X.Y {}` as if it was
-        //   namespace X {
-        //     export namespace Y {}
-        //   }
-        [t.exportNamedDeclaration(body)];
+        ? body.body
+        : // We handle `namespace X.Y {}` as if it was
+          //   namespace X {
+          //     export namespace Y {}
+          //   }
+          [t.exportNamedDeclaration(body)];
   }
 
   let isEmpty = true;
