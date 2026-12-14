@@ -4,6 +4,7 @@
  */
 
 import template from "@babel/template";
+import { cloneNode } from "@babel/types";
 import type * as t from "@babel/types";
 
 interface Helper {
@@ -26,9 +27,15 @@ function helper(
   source: string,
   metadata: HelperMetadata,
 ): Helper {
+  // Parse once: cloning is faster than parsing again.
+  let ast: t.Program | undefined;
   return Object.freeze({
     minVersion,
-    ast: () => template.program.ast(source, { preserveComments: true }),
+    ast: () =>
+      cloneNode(
+        (ast ??= template.program.ast(source, { preserveComments: true })),
+        true,
+      ),
     metadata,
   });
 }
