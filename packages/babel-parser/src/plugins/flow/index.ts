@@ -2562,7 +2562,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
         | N.RestElement
         | N.Pattern
         | N.TSParameterProperty
-        | N.TSTypeCastExpression,
+        | N.TsTypeCastExpression,
       ancestor: LValAncestor,
       binding: BindingFlag = BindingFlag.TYPE_NONE,
       checkClashes?: Set<string>,

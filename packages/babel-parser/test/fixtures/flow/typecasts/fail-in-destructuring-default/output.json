@@ -3,11 +3,8 @@
   "start":0,"end":138,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":6,"column":25,"index":138}},
   "errors": [
     "SyntaxError: The type cast expression is expected to be wrapped with parenthesis. (1:2)",
-    "SyntaxError: The type cast expression is expected to be wrapped with parenthesis. (2:8)",
     "SyntaxError: The type cast expression is expected to be wrapped with parenthesis. (3:7)",
-    "SyntaxError: The type cast expression is expected to be wrapped with parenthesis. (4:5)",
-    "SyntaxError: The type cast expression is expected to be wrapped with parenthesis. (5:3)",
-    "SyntaxError: The type cast expression is expected to be wrapped with parenthesis. (6:3)"
+    "SyntaxError: The type cast expression is expected to be wrapped with parenthesis. (4:5)"
   ],
   "program": {
     "type": "Program",

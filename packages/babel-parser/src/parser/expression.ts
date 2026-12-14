@@ -3139,12 +3139,10 @@ export default abstract class ExpressionParser extends LValParser {
   ): N.ImportExpression {
     this.expect(tt.parenL);
     node.source = this.parseMaybeAssignAllowIn();
-    this.toReferencedList([node.source]);
     node.options = null;
     if (this.eat(tt.comma)) {
       if (!this.match(tt.parenR)) {
         node.options = this.parseMaybeAssignAllowIn();
-        this.toReferencedList([node.options]);
         if (this.eat(tt.comma)) {
           this.addTrailingCommaExtraToNode(node.options);
           if (!this.match(tt.parenR)) {

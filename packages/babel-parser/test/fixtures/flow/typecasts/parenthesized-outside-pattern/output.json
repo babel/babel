@@ -423,86 +423,97 @@
         "type": "ExpressionStatement",
         "start":163,"end":180,"loc":{"start":{"line":12,"column":0,"index":163},"end":{"line":12,"column":17,"index":180}},
         "expression": {
-          "type": "ImportExpression",
+          "type": "CallExpression",
           "start":163,"end":179,"loc":{"start":{"line":12,"column":0,"index":163},"end":{"line":12,"column":16,"index":179}},
-          "source": {
-            "type": "TypeCastExpression",
-            "start":171,"end":177,"loc":{"start":{"line":12,"column":8,"index":171},"end":{"line":12,"column":14,"index":177}},
-            "expression": {
-              "type": "Identifier",
-              "start":171,"end":172,"loc":{"start":{"line":12,"column":8,"index":171},"end":{"line":12,"column":9,"index":172},"identifierName":"x"},
-              "name": "x"
-            },
-            "typeAnnotation": {
-              "type": "TypeAnnotation",
-              "start":172,"end":177,"loc":{"start":{"line":12,"column":9,"index":172},"end":{"line":12,"column":14,"index":177}},
-              "typeAnnotation": {
-                "type": "AnyTypeAnnotation",
-                "start":174,"end":177,"loc":{"start":{"line":12,"column":11,"index":174},"end":{"line":12,"column":14,"index":177}}
-              }
-            },
-            "extra": {
-              "parenthesized": true,
-              "parenStart": 170
-            }
+          "callee": {
+            "type": "Import",
+            "start":163,"end":169,"loc":{"start":{"line":12,"column":0,"index":163},"end":{"line":12,"column":6,"index":169}}
           },
-          "options": null
+          "arguments": [
+            {
+              "type": "TypeCastExpression",
+              "start":171,"end":177,"loc":{"start":{"line":12,"column":8,"index":171},"end":{"line":12,"column":14,"index":177}},
+              "expression": {
+                "type": "Identifier",
+                "start":171,"end":172,"loc":{"start":{"line":12,"column":8,"index":171},"end":{"line":12,"column":9,"index":172},"identifierName":"x"},
+                "name": "x"
+              },
+              "typeAnnotation": {
+                "type": "TypeAnnotation",
+                "start":172,"end":177,"loc":{"start":{"line":12,"column":9,"index":172},"end":{"line":12,"column":14,"index":177}},
+                "typeAnnotation": {
+                  "type": "AnyTypeAnnotation",
+                  "start":174,"end":177,"loc":{"start":{"line":12,"column":11,"index":174},"end":{"line":12,"column":14,"index":177}}
+                }
+              },
+              "extra": {
+                "parenthesized": true,
+                "parenStart": 170
+              }
+            }
+          ]
         }
       },
       {
         "type": "ExpressionStatement",
         "start":181,"end":206,"loc":{"start":{"line":13,"column":0,"index":181},"end":{"line":13,"column":25,"index":206}},
         "expression": {
-          "type": "ImportExpression",
+          "type": "CallExpression",
           "start":181,"end":205,"loc":{"start":{"line":13,"column":0,"index":181},"end":{"line":13,"column":24,"index":205}},
-          "source": {
-            "type": "TypeCastExpression",
-            "start":189,"end":195,"loc":{"start":{"line":13,"column":8,"index":189},"end":{"line":13,"column":14,"index":195}},
-            "expression": {
-              "type": "Identifier",
-              "start":189,"end":190,"loc":{"start":{"line":13,"column":8,"index":189},"end":{"line":13,"column":9,"index":190},"identifierName":"x"},
-              "name": "x"
-            },
-            "typeAnnotation": {
-              "type": "TypeAnnotation",
-              "start":190,"end":195,"loc":{"start":{"line":13,"column":9,"index":190},"end":{"line":13,"column":14,"index":195}},
-              "typeAnnotation": {
-                "type": "AnyTypeAnnotation",
-                "start":192,"end":195,"loc":{"start":{"line":13,"column":11,"index":192},"end":{"line":13,"column":14,"index":195}}
-              }
-            },
-            "extra": {
-              "parenthesized": true,
-              "parenStart": 188
-            }
+          "callee": {
+            "type": "Import",
+            "start":181,"end":187,"loc":{"start":{"line":13,"column":0,"index":181},"end":{"line":13,"column":6,"index":187}}
           },
-          "options": {
-            "type": "TypeCastExpression",
-            "start":199,"end":203,"loc":{"start":{"line":13,"column":18,"index":199},"end":{"line":13,"column":22,"index":203}},
-            "expression": {
-              "type": "Identifier",
-              "start":199,"end":200,"loc":{"start":{"line":13,"column":18,"index":199},"end":{"line":13,"column":19,"index":200},"identifierName":"y"},
-              "name": "y"
-            },
-            "typeAnnotation": {
-              "type": "TypeAnnotation",
-              "start":200,"end":203,"loc":{"start":{"line":13,"column":19,"index":200},"end":{"line":13,"column":22,"index":203}},
+          "arguments": [
+            {
+              "type": "TypeCastExpression",
+              "start":189,"end":195,"loc":{"start":{"line":13,"column":8,"index":189},"end":{"line":13,"column":14,"index":195}},
+              "expression": {
+                "type": "Identifier",
+                "start":189,"end":190,"loc":{"start":{"line":13,"column":8,"index":189},"end":{"line":13,"column":9,"index":190},"identifierName":"x"},
+                "name": "x"
+              },
               "typeAnnotation": {
-                "type": "GenericTypeAnnotation",
-                "start":202,"end":203,"loc":{"start":{"line":13,"column":21,"index":202},"end":{"line":13,"column":22,"index":203}},
-                "typeParameters": null,
-                "id": {
-                  "type": "Identifier",
-                  "start":202,"end":203,"loc":{"start":{"line":13,"column":21,"index":202},"end":{"line":13,"column":22,"index":203},"identifierName":"T"},
-                  "name": "T"
+                "type": "TypeAnnotation",
+                "start":190,"end":195,"loc":{"start":{"line":13,"column":9,"index":190},"end":{"line":13,"column":14,"index":195}},
+                "typeAnnotation": {
+                  "type": "AnyTypeAnnotation",
+                  "start":192,"end":195,"loc":{"start":{"line":13,"column":11,"index":192},"end":{"line":13,"column":14,"index":195}}
                 }
+              },
+              "extra": {
+                "parenthesized": true,
+                "parenStart": 188
               }
             },
-            "extra": {
-              "parenthesized": true,
-              "parenStart": 198
+            {
+              "type": "TypeCastExpression",
+              "start":199,"end":203,"loc":{"start":{"line":13,"column":18,"index":199},"end":{"line":13,"column":22,"index":203}},
+              "expression": {
+                "type": "Identifier",
+                "start":199,"end":200,"loc":{"start":{"line":13,"column":18,"index":199},"end":{"line":13,"column":19,"index":200},"identifierName":"y"},
+                "name": "y"
+              },
+              "typeAnnotation": {
+                "type": "TypeAnnotation",
+                "start":200,"end":203,"loc":{"start":{"line":13,"column":19,"index":200},"end":{"line":13,"column":22,"index":203}},
+                "typeAnnotation": {
+                  "type": "GenericTypeAnnotation",
+                  "start":202,"end":203,"loc":{"start":{"line":13,"column":21,"index":202},"end":{"line":13,"column":22,"index":203}},
+                  "typeParameters": null,
+                  "id": {
+                    "type": "Identifier",
+                    "start":202,"end":203,"loc":{"start":{"line":13,"column":21,"index":202},"end":{"line":13,"column":22,"index":203},"identifierName":"T"},
+                    "name": "T"
+                  }
+                }
+              },
+              "extra": {
+                "parenthesized": true,
+                "parenStart": 198
+              }
             }
-          }
+          ]
         }
       },
       {
@@ -543,14 +554,19 @@
             }
           ],
           "body": {
-            "type": "ImportExpression",
+            "type": "CallExpression",
             "start":223,"end":232,"loc":{"start":{"line":14,"column":16,"index":223},"end":{"line":14,"column":25,"index":232}},
-            "source": {
-              "type": "Identifier",
-              "start":230,"end":231,"loc":{"start":{"line":14,"column":23,"index":230},"end":{"line":14,"column":24,"index":231},"identifierName":"x"},
-              "name": "x"
+            "callee": {
+              "type": "Import",
+              "start":223,"end":229,"loc":{"start":{"line":14,"column":16,"index":223},"end":{"line":14,"column":22,"index":229}}
             },
-            "options": null
+            "arguments": [
+              {
+                "type": "Identifier",
+                "start":230,"end":231,"loc":{"start":{"line":14,"column":23,"index":230},"end":{"line":14,"column":24,"index":231},"identifierName":"x"},
+                "name": "x"
+              }
+            ]
           }
         }
       }
