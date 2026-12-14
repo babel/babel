@@ -1068,6 +1068,15 @@ export class Emitter {
     // side effects relative to the leaping child(ren).
     const hasLeapingChildren = meta.containsLeapInChildren(expr);
 
+    // Assignment targets such as `[a = yield b] = c` and
+    // `for ({ [yield]: a } in obj)` reach here as patterns.
+    if (t.isArrayPattern(expr) || t.isObjectPattern(expr)) {
+      throw path.buildCodeFrameError(
+        "Destructuring containing `yield` or `await` is not supported by the regenerator transform. " +
+          "Please add @babel/plugin-transform-destructuring to your Babel config.",
+      );
+    }
+
     // If ignoreResult is true, then we must take full responsibility for
     // emitting the expression with all its side effects, and we should not
     // return a result.
