@@ -49,8 +49,10 @@ export function inlineIntoStrictFunction(
   const fn = block.parentPath;
   if (
     !t.isIdentifier(id) ||
-    // not `using` declarations
-    !["var", "let", "const"].includes(declaration.node.kind) ||
+    // A function declaration replaces only `var` and `let`: a `const` binding
+    // is immutable, which a direct eval can observe, and `using` disposes of
+    // its value
+    (declaration.node.kind !== "var" && declaration.node.kind !== "let") ||
     declaration.node.declarations.length !== 1 ||
     !block.isBlockStatement() ||
     !(fn?.isArrowFunctionExpression() || fn?.isFunctionExpression()) ||
