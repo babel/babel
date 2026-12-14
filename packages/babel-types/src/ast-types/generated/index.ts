@@ -2076,7 +2076,7 @@ export interface TSEnumMember extends BaseNode {
 export interface TSModuleDeclaration extends BaseNode {
   type: "TSModuleDeclaration";
   id: Identifier | StringLiteral;
-  body: TSModuleBlock | TSModuleDeclaration;
+  body?: TSModuleBlock | TSModuleDeclaration | null;
   declare?: boolean | null;
   global?: boolean | null;
   kind: "global" | "module" | "namespace";

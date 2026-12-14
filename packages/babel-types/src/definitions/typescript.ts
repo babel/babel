@@ -634,8 +634,8 @@ defineType("TSModuleDeclaration", {
       ? validateType("TSEntityName", "StringLiteral")
       : validateType("Identifier", "StringLiteral"),
     body: process.env.BABEL_8_BREAKING
-      ? validateType("TSModuleBlock")
-      : validateType("TSModuleBlock", "TSModuleDeclaration"),
+      ? validateOptionalType("TSModuleBlock")
+      : validateOptionalType("TSModuleBlock", "TSModuleDeclaration"),
   },
 });
 
