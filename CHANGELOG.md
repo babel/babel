@@ -25,6 +25,38 @@ This file contains the changelog from v7.28.6 onwards. Changes in this file are 
 
 <!-- DO NOT CHANGE THESE COMMENTS - See .github/actions/trigger-github-release/update-changelog.js -->
 <!-- insert-new-changelog-here -->
+## v7.29.20 (2026-12-15)
+
+#### :eyeglasses: Spec Compliance
+* `babel-helpers`, `babel-plugin-external-helpers`, `babel-plugin-transform-classes`, `babel-plugin-transform-modules-systemjs`, `babel-plugin-transform-runtime`, `babel-runtime-corejs3`
+  * [#18956](https://github.com/babel/babel/pull/18956) fix(helpers): ignore Symbol.hasInstance in classCallCheck ([@babel-bot](https://github.com/babel-bot))
+* `babel-helper-create-class-features-plugin`, `babel-plugin-proposal-decorators`, `babel-plugin-proposal-destructuring-private`, `babel-plugin-transform-async-generator-functions`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-class-static-block`, `babel-plugin-transform-classes`, `babel-plugin-transform-private-methods`, `babel-plugin-transform-private-property-in-object`, `babel-plugin-transform-typescript`, `babel-preset-env`
+  * [#18947](https://github.com/babel/babel/pull/18947) fix: ensure transpiled class elements are in strict mode ([@babel-bot](https://github.com/babel-bot))
+* `babel-generator`, `babel-parser`, `babel-types`
+  * [#18949](https://github.com/babel/babel/pull/18949) fix(parser): reject parenthesized Flow casts as assignment targets ([@babel-bot](https://github.com/babel-bot))
+
+#### :bug: Bug Fix
+* `babel-traverse`
+  * [#18951](https://github.com/babel/babel/pull/18951) fix(traverse): do not evaluate var s whose initializer may not have run ([@babel-bot](https://github.com/babel-bot))
+  * [#18950](https://github.com/babel/babel/pull/18950) fix: evaluate computed __proto__ object key as an own property ([@babel-bot](https://github.com/babel-bot))
+* `babel-helpers`, `babel-plugin-transform-destructuring`, `babel-plugin-transform-for-of`, `babel-plugin-transform-modules-commonjs`, `babel-runtime-corejs3`
+  * [#18948](https://github.com/babel/babel/pull/18948) fix: read iterator return methods only once ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-proposal-do-expressions`, `babel-plugin-transform-block-scoping`, `babel-plugin-transform-typescript`
+  * [#18942](https://github.com/babel/babel/pull/18942) fix(block-scoping): avoid quadratic conflicting-function check ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-typescript`, `babel-types`
+  * [#18941](https://github.com/babel/babel/pull/18941) fix(types): make TSModuleDeclaration.body optional ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-unicode-escapes`
+  * [#18940](https://github.com/babel/babel/pull/18940) fix(unicode-escapes): don't mutate the user's `generatorOpts.jsescOption` ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-proposal-function-sent`, `babel-plugin-transform-block-scoping`, `babel-plugin-transform-parameters`, `babel-plugin-transform-regenerator`
+  * [#18928](https://github.com/babel/babel/pull/18928) fix: respect computed keys in function boundary visitors ([@babel-bot](https://github.com/babel-bot))
+* `babel-helper-module-transforms`, `babel-plugin-transform-modules-amd`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-modules-umd`
+  * [#18932](https://github.com/babel/babel/pull/18932) fix: improve `__proto__` named export handling ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-transform-regenerator`
+  * [#18930](https://github.com/babel/babel/pull/18930) fix(regenerator): support yield and await in template literals ([@babel-bot](https://github.com/babel-bot))
+
+#### :house: Internal
+* `babel-cli`, `babel-code-frame`, `babel-core`, `babel-generator`, `babel-helper-create-class-features-plugin`, `babel-helper-create-regexp-features-plugin`, `babel-helper-string-parser`, `babel-helper-transform-fixture-test-runner`, `babel-helper-validator-identifier`, `babel-parser`, `babel-plugin-transform-regenerator`, `babel-plugin-transform-regexp-modifiers`, `babel-plugin-transform-runtime`, `babel-preset-env`, `babel-register`, `babel-standalone`, `babel-traverse`
+  * [#18944](https://github.com/babel/babel/pull/18944) chore: use pnpm node linker ([@JLHwung](https://github.com/JLHwung))
 ## v7.29.19 (2026-12-11)
 
 #### :eyeglasses: Spec Compliance
