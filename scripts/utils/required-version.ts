@@ -16,3 +16,14 @@ export function parseRequiredVersionRange(range: string) {
   }
   return bounds;
 }
+
+// Whether `version`, without a pre-release, satisfies the REQUIRED_VERSION
+// range `range`
+export function satisfiesRequiredVersionRange(version: string, range: string) {
+  const bounds = parseRequiredVersionRange(range);
+  if (!bounds) throw new Error(`Unsupported REQUIRED_VERSION range: ${range}`);
+  const [major, minor, patch] = version.split(".").map(Number);
+  return bounds.some(
+    ([M, m, p]) => major === M && (minor > m || (minor === m && patch >= p))
+  );
+}
