@@ -55,6 +55,42 @@ describe("util", () => {
     expect("hidden" in cloned.body[1]).toBe(false);
   });
 
+  it("deep clone ignores enumerable properties of Object.prototype", () => {
+    class Node {
+      constructor(name) {
+        this.type = "Identifier";
+        this.name = name;
+        this.extra = { parenthesized: false };
+      }
+    }
+    const createAst = () => ({
+      type: "Program",
+      body: [new Node("x"), { type: "Identifier", name: "y" }],
+    });
+    // Marks Node.prototype as plain before Object.prototype is modified
+    cloneDeep(createAst());
+
+    const polluted = {};
+    polluted.self = polluted;
+    Object.defineProperty(Object.prototype, "polluted", {
+      value: polluted,
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+    let cloned;
+    try {
+      cloned = cloneDeep(createAst());
+    } finally {
+      delete Object.prototype.polluted;
+    }
+
+    expect(Object.hasOwn(cloned, "polluted")).toBe(false);
+    expect(Object.keys(cloned.body[0])).toEqual(["type", "name", "extra"]);
+    expect(Object.keys(cloned.body[0].extra)).toEqual(["parenthesized"]);
+    expect(Object.keys(cloned.body[1])).toEqual(["type", "name"]);
+  });
+
   it("deep clone circle", () => {
     const circle = {};
     circle.circle = circle;

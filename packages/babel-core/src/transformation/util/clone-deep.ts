@@ -1,11 +1,25 @@
 const circleSet = new Set();
 let depth = 0;
 
-// The prototypes found to have no enumerable properties: Babel assumes
-// that they are not modified, like built-in prototypes.
+// Whether `Object.prototype` has enumerable properties, e.g. added by a
+// polyfill. It is checked on every `cloneDeep` call, since every prototype
+// chain other than `null`'s ends with `Object.prototype`.
+let objectPrototypeHasKeys = false;
+
+// The prototypes found to have no enumerable properties, except the ones
+// of `Object.prototype`: Babel assumes that they are not modified later,
+// like built-in prototypes.
 const plainPrototypes = new WeakSet<object>();
 
+// Any enumerable property of `object` or of its prototypes
+function hasEnumerableKeys(object: object): boolean {
+  // eslint-disable-next-line guard-for-in
+  for (const _ in object) return true;
+  return false;
+}
+
 function hasInheritedKeys(value: object): boolean {
+  if (objectPrototypeHasKeys) return true;
   const proto = Object.getPrototypeOf(value);
   if (
     proto === Object.prototype ||
@@ -14,9 +28,7 @@ function hasInheritedKeys(value: object): boolean {
   ) {
     return false;
   }
-  // Any enumerable property of `proto` or of its own prototypes
-  // eslint-disable-next-line guard-for-in
-  for (const _ in proto) return true;
+  if (hasEnumerableKeys(proto)) return true;
   plainPrototypes.add(proto);
   return false;
 }
@@ -98,5 +110,6 @@ export default function <T>(value: T): T {
   if (!process.env.IS_PUBLISH && depth > 0) {
     throw new Error("depth > 0");
   }
+  objectPrototypeHasKeys = hasEnumerableKeys(Object.prototype);
   return deepClone(value, new Map(), false);
 }
