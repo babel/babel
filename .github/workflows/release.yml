@@ -6,15 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        # Often minor versions require human intervention, so it's safer if we
-        # force ourselves to always create them locally.
-        description: ⚠️ This workflow can only automatically release patch versions, or Babel 8 pre-releases
+        description: The version to release
         required: true
         default: patch
         type: choice
         options:
           - prerelease
           - patch
+          - minor
           - "8.0.0"
       force-release-all:
         # By default only the packages that changed since the last release are
