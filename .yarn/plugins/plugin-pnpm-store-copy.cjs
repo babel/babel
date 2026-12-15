@@ -130,33 +130,22 @@ module.exports = {
       Object.entries(os.constants.errno).map(([code, errno]) => [errno, code])
     );
 
-    // storeFolder -> { previous: Promise<Map>, next: Map }, maps from the
-    // package path relative to the store to the archive it was copied from
+    // For each store, previous and next map the package path relative to
+    // the store to the archive it was copied from.
     const states = new Map();
 
-    function getState(storeFolder) {
-      let state = states.get(storeFolder);
-      if (!state) {
-        const statePath = ppath.join(storeFolder, STATE_FILE);
-        state = {
-          next: new Map(),
-          previous: (async () => {
-            try {
-              const content = await xfs.readFilePromise(statePath, "utf8");
-              // If this install fails, the next one copies every package again
-              await xfs.unlinkPromise(statePath);
-              const { version, packages } = JSON.parse(content);
-              return new Map(
-                version === FORMAT_VERSION ? Object.entries(packages) : []
-              );
-            } catch {
-              return new Map();
-            }
-          })(),
-        };
-        states.set(storeFolder, state);
+    async function readState(statePath) {
+      try {
+        const content = await xfs.readFilePromise(statePath, "utf8");
+        // If this install fails, the next one copies every package again
+        await xfs.unlinkPromise(statePath);
+        const { version, packages } = JSON.parse(content);
+        return new Map(
+          version === FORMAT_VERSION ? Object.entries(packages) : []
+        );
+      } catch {
+        return new Map();
       }
-      return state;
     }
 
     // storeFolder -> Promise<clone folder, or null if we can't clone into
@@ -467,11 +456,11 @@ module.exports = {
       const storeFolder = ppath.dirname(ppath.dirname(destination));
       const key = ppath.relative(storeFolder, destination);
       const sourceKey = `${archive}#${archiveVersion}#${source}`;
-      const state = getState(storeFolder);
+      const state = states.get(storeFolder);
 
       if (
         !repair &&
-        (await state.previous).get(key) === sourceKey &&
+        state.previous.get(key) === sourceKey &&
         // The linker creates the destination folder before copying
         (await xfs.existsPromise(ppath.join(destination, "package.json")))
       ) {
@@ -512,6 +501,16 @@ module.exports = {
     let repair = false;
     const { linkEverything } = Project.prototype;
     Project.prototype.linkEverything = async function (opts) {
+      if (this.configuration.get("nodeLinker") === "pnpm") {
+        const storeFolder = this.configuration.get("pnpmStoreFolder");
+        // Read and remove the state before Yarn starts cleaning the store.
+        const statePath = ppath.join(storeFolder, STATE_FILE);
+        states.set(storeFolder, {
+          statePath,
+          previous: await readState(statePath),
+          next: new Map(),
+        });
+      }
       repair = opts.cache.check;
       try {
         return await linkEverything.call(this, opts);
@@ -542,6 +541,8 @@ module.exports = {
           const state = states.get(storeFolder);
           if (!state) return;
           states.delete(storeFolder);
+          // Yarn removes the store if it is empty.
+          if (state.next.size === 0) return;
 
           const entries = [...state.next].sort(([a], [b]) =>
             a < b ? -1 : a > b ? 1 : 0
@@ -551,7 +552,7 @@ module.exports = {
             packages: Object.fromEntries(entries),
           };
           await xfs.writeFilePromise(
-            ppath.join(storeFolder, STATE_FILE),
+            state.statePath,
             JSON.stringify(content, null, 2) + "\n"
           );
         },
