@@ -50,6 +50,7 @@
 
 "use strict";
 
+const STATE_FILE = ".yarn-store-state.json";
 const CLONES_FOLDER = "pnpm-store-clones";
 // Bump to discard the install states and clones of earlier versions of this
 // plugin
@@ -133,22 +134,18 @@ module.exports = {
     // the store to the archive it was copied from.
     const states = new Map();
 
-    async function readState(statePath, storeFolder) {
+    async function readState(statePath) {
       try {
         const content = await xfs.readFilePromise(statePath, "utf8");
         // If this install fails, the next one copies every package again
         await xfs.unlinkPromise(statePath);
-        const state = JSON.parse(content);
-        if (
-          state.version === FORMAT_VERSION &&
-          state.storeFolder === storeFolder
-        ) {
-          return new Map(Object.entries(state.packages));
-        }
+        const { version, packages } = JSON.parse(content);
+        return new Map(
+          version === FORMAT_VERSION ? Object.entries(packages) : []
+        );
       } catch {
-        // No usable install state
+        return new Map();
       }
-      return new Map();
     }
 
     // storeFolder -> Promise<clone folder, or null if we can't clone into
@@ -506,15 +503,11 @@ module.exports = {
     Project.prototype.linkEverything = async function (opts) {
       if (this.configuration.get("nodeLinker") === "pnpm") {
         const storeFolder = this.configuration.get("pnpmStoreFolder");
-        // Yarn removes non-package entries from the store while linking.
-        const statePath = ppath.join(
-          this.cwd,
-          "node_modules",
-          ".yarn-store-state.json"
-        );
+        // Read and remove the state before Yarn starts cleaning the store.
+        const statePath = ppath.join(storeFolder, STATE_FILE);
         states.set(storeFolder, {
           statePath,
-          previous: await readState(statePath, storeFolder),
+          previous: await readState(statePath),
           next: new Map(),
         });
       }
@@ -548,13 +541,14 @@ module.exports = {
           const state = states.get(storeFolder);
           if (!state) return;
           states.delete(storeFolder);
+          // Yarn removes the store if it is empty.
+          if (state.next.size === 0) return;
 
           const entries = [...state.next].sort(([a], [b]) =>
             a < b ? -1 : a > b ? 1 : 0
           );
           const content = {
             version: FORMAT_VERSION,
-            storeFolder,
             packages: Object.fromEntries(entries),
           };
           await xfs.writeFilePromise(
