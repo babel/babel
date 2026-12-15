@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-transform-parameters",
-  "version": "7.29.17",
+  "version": "7.29.20",
   "description": "Compile ES2015 default and rest parameters to ES5",
   "repository": {
     "type": "git",

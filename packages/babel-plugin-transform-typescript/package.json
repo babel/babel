@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-transform-typescript",
-  "version": "7.29.19",
+  "version": "7.29.20",
   "description": "Transform TypeScript into ES.next",
   "repository": {
     "type": "git",

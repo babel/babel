@@ -1,6 +1,6 @@
 {
   "name": "@babel/generator",
-  "version": "7.29.19",
+  "version": "7.29.20",
   "description": "Turns an AST into code.",
   "author": "The Babel Team (https://babel.dev/team)",
   "license": "MIT",

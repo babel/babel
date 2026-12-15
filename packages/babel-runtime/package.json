@@ -1,6 +1,6 @@
 {
   "name": "@babel/runtime",
-  "version": "7.29.19",
+  "version": "7.29.20",
   "description": "babel's modular runtime helpers",
   "license": "MIT",
   "publishConfig": {
