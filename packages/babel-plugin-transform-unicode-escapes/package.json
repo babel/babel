@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-transform-unicode-escapes",
-  "version": "8.1.5",
+  "version": "8.1.8",
   "description": "Compile ES2015 Unicode escapes to ES5",
   "repository": {
     "type": "git",

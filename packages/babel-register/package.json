@@ -1,6 +1,6 @@
 {
   "name": "@babel/register",
-  "version": "8.1.5",
+  "version": "8.1.8",
   "description": "babel require hook",
   "license": "MIT",
   "publishConfig": {

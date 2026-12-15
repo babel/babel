@@ -1,6 +1,6 @@
 {
   "name": "@babel/helper-validator-identifier",
-  "version": "8.1.5",
+  "version": "8.1.8",
   "description": "Validate identifier/keywords name",
   "repository": {
     "type": "git",

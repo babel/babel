@@ -1,6 +1,6 @@
 {
   "name": "babel",
-  "version": "8.1.7",
+  "version": "8.1.8",
   "private": true,
   "type": "module",
   "scripts": {

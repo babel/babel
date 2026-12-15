@@ -1,6 +1,6 @@
 {
   "name": "@babel/helper-string-parser",
-  "version": "8.1.5",
+  "version": "8.1.8",
   "description": "A utility package to parse strings",
   "repository": {
     "type": "git",
