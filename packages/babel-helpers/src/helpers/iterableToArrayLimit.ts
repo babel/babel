@@ -1,6 +1,10 @@
 /* @minVersion 7.0.0-beta.0 */
 
-export default function _iterableToArrayLimit<T>(arr: Iterable<T>, i: number) {
+export default function _iterableToArrayLimit<T>(
+  arr: Iterable<T>,
+  i: number,
+  holes?: number[],
+) {
   // this is an expanded form of \`for...of\` that properly supports abrupt completions of
   // iterators etc.
 
@@ -36,7 +40,9 @@ export default function _iterableToArrayLimit<T>(arr: Iterable<T>, i: number) {
         !(iteratorNormalCompletion = (step = next.call(iterator)).done);
         iteratorNormalCompletion = true
       ) {
-        _arr.push(step.value);
+        _arr.push(
+          holes && holes.indexOf(_arr.length) > -1 ? void 0 : step.value,
+        );
         if (_arr.length === i) break;
       }
     }

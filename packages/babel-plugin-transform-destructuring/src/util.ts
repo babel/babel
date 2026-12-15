@@ -198,7 +198,7 @@ export class DestructuringTransformer {
     }
   }
 
-  toArray(node: t.Expression, count?: false | number) {
+  toArray(node: t.Expression, count?: false | number, holes?: number[]) {
     if (
       this.iterableIsArray ||
       (t.isIdentifier(node) && this.arrayRefSet.has(node.name))
@@ -225,7 +225,7 @@ export class DestructuringTransformer {
       }
 
       let helperName;
-      const args = [node];
+      const args: t.Expression[] = [node];
       if (typeof count === "number") {
         args.push(t.numericLiteral(count));
 
@@ -237,9 +237,32 @@ export class DestructuringTransformer {
         helperName = "toArray";
       }
 
+      const holesArg = holes?.length
+        ? t.arrayExpression(holes.map(n => t.numericLiteral(n)))
+        : null;
+
       if (arrayLikeIsIterable) {
-        args.unshift(scope.path.hub.addHelper(helperName));
-        helperName = "maybeArrayLike";
+        const maybeArgs: t.Expression[] = [
+          scope.path.hub.addHelper(helperName),
+          ...args,
+        ];
+        if (holesArg) {
+          if (typeof count !== "number") {
+            maybeArgs.push(t.buildUndefinedNode());
+          }
+          maybeArgs.push(holesArg);
+        }
+        return t.callExpression(
+          scope.path.hub.addHelper("maybeArrayLike"),
+          maybeArgs,
+        );
+      }
+
+      if (holesArg) {
+        if (typeof count !== "number") {
+          args.push(t.buildUndefinedNode());
+        }
+        args.push(holesArg);
       }
 
       return t.callExpression(scope.path.hub.addHelper(helperName), args);
@@ -488,11 +511,16 @@ export class DestructuringTransformer {
 
     const count = !hasArrayRest(pattern) && pattern.elements.length;
 
+    const holes: number[] = [];
+    for (let i = 0; i < pattern.elements.length; i++) {
+      if (!pattern.elements[i]) holes.push(i);
+    }
+
     // so we need to ensure that the `arrayRef` is an array, `scope.toArray` will
     // return a locally bound identifier if it's been inferred to be an array,
     // otherwise it'll be a call to a helper that will ensure it's one
 
-    const toArray = this.toArray(arrayRef, count);
+    const toArray = this.toArray(arrayRef, count, holes);
 
     if (t.isIdentifier(toArray)) {
       // we've been given an identifier so it must have been inferred to be an
