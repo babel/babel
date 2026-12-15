@@ -1,0 +1,17 @@
+var _it = it,
+  _it2 = babelHelpers.slicedToArray(_it, 1, [0]);
+var _it3 = it,
+  _it4 = babelHelpers.slicedToArray(_it3, 3, [1]),
+  a = _it4[0],
+  b = _it4[2];
+var _it5 = it,
+  _it6 = babelHelpers.slicedToArray(_it5, 2, [1]),
+  c = _it6[0];
+var _it7 = it,
+  _it8 = babelHelpers.toArray(_it7, void 0, [0]),
+  d = _it8[1],
+  rest = babelHelpers.arrayLikeToArray(_it8).slice(2);
+var _it9 = it,
+  _it0 = babelHelpers.slicedToArray(_it9, 2),
+  e = _it0[0],
+  f = _it0[1];
