@@ -6,7 +6,6 @@ var A = (() => {
     return this;
   }();
   _key = key();
-  var _ref2 = _ref;
   function A(...args) {
     var _this;
     babelHelpers.classCallCheck(this, A);
@@ -14,11 +13,11 @@ var A = (() => {
     babelHelpers.defineProperty(_this, _key, 1);
     return _this;
   }
-  babelHelpers.inherits(A, _ref2);
+  babelHelpers.inherits(A, _ref);
   babelHelpers.createClass(A);
   return A;
 })(); // Constant keys stay in the class, and so does the heritage
-var B = /*#__PURE__*/function (_ref3) {
+var B = /*#__PURE__*/function (_ref2) {
   "use strict";
 
   function B(...args) {
@@ -28,13 +27,13 @@ var B = /*#__PURE__*/function (_ref3) {
     babelHelpers.defineProperty(_this2, "key", 1);
     return _this2;
   }
-  babelHelpers.inherits(B, _ref3);
+  babelHelpers.inherits(B, _ref2);
   return babelHelpers.createClass(B);
 }(function () {
   return this;
 }()); // A heritage that stays in the class is strict there
 _key2 = key();
-var C = /*#__PURE__*/function (_ref4) {
+var C = /*#__PURE__*/function (_ref3) {
   "use strict";
 
   function C(...args) {
@@ -44,7 +43,7 @@ var C = /*#__PURE__*/function (_ref4) {
     babelHelpers.defineProperty(_this3, _key2, 1);
     return _this3;
   }
-  babelHelpers.inherits(C, _ref4);
+  babelHelpers.inherits(C, _ref3);
   return babelHelpers.createClass(C);
 }(function () {
   this.y = 2;

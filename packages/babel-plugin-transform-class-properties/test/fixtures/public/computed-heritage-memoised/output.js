@@ -23,7 +23,7 @@ var A = /*#__PURE__*/function (_Base) {
 }(Base);
 _mixin = mixin(Base);
 _key2 = key();
-var B = /*#__PURE__*/function (_mixin2) {
+var B = /*#__PURE__*/function () {
   "use strict";
 
   function B(...args) {
@@ -33,12 +33,12 @@ var B = /*#__PURE__*/function (_mixin2) {
     babelHelpers.defineProperty(_this2, _key2, 1);
     return _this2;
   }
-  babelHelpers.inherits(B, _mixin2);
+  babelHelpers.inherits(B, _mixin);
   return babelHelpers.createClass(B);
-}(_mixin);
+}();
 _ns$Base = ns.Base;
 _key3 = key();
-var C = /*#__PURE__*/function (_ns$Base2) {
+var C = /*#__PURE__*/function () {
   "use strict";
 
   function C(...args) {
@@ -48,12 +48,12 @@ var C = /*#__PURE__*/function (_ns$Base2) {
     babelHelpers.defineProperty(_this3, _key3, 1);
     return _this3;
   }
-  babelHelpers.inherits(C, _ns$Base2);
+  babelHelpers.inherits(C, _ns$Base);
   return babelHelpers.createClass(C);
-}(_ns$Base);
+}();
 _Unknown = Unknown;
 _key4 = key();
-var D = /*#__PURE__*/function (_Unknown2) {
+var D = /*#__PURE__*/function () {
   "use strict";
 
   function D(...args) {
@@ -63,9 +63,9 @@ var D = /*#__PURE__*/function (_Unknown2) {
     babelHelpers.defineProperty(_this4, _key4, 1);
     return _this4;
   }
-  babelHelpers.inherits(D, _Unknown2);
+  babelHelpers.inherits(D, _Unknown);
   return babelHelpers.createClass(D);
-}(_Unknown);
+}();
 _key5 = key();
 var E = /*#__PURE__*/function (_ref) {
   "use strict";
