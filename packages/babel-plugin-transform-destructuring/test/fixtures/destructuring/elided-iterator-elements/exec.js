@@ -111,3 +111,67 @@ function createFiniteIterator(length) {
   expect(rest).toEqual([2, 3]);
   expect(log).toEqual({ reads: 2, advances: 3 });
 }
+
+// Rest captures the iterator's next method exactly once.
+{
+  let nextGets = 0;
+  const iterator = {
+    [Symbol.iterator]() {
+      return this;
+    },
+    get next() {
+      nextGets++;
+      let i = 0;
+      return () => (i++ < 2 ? { done: false, value: i } : { done: true });
+    },
+  };
+  const [, ...rest] = iterator;
+  expect(rest).toEqual([2]);
+  expect(nextGets).toBe(1);
+}
+
+// A non-object iterator result is rejected without closing the iterator.
+{
+  let returns = 0;
+  const iterator = {
+    [Symbol.iterator]() {
+      return this;
+    },
+    next() {
+      return 1;
+    },
+    return() {
+      returns++;
+      return {};
+    },
+  };
+  expect(() => {
+    const [, ...rest] = iterator;
+    return rest;
+  }).toThrow(TypeError);
+  expect(returns).toBe(0);
+}
+
+// Iterator operation failures propagate without calling return().
+{
+  let returns = 0;
+  let advances = 0;
+  const iterator = {
+    [Symbol.iterator]() {
+      return this;
+    },
+    next() {
+      if (advances++ === 1) throw new Error("boom");
+      return { done: false, value: advances };
+    },
+    return() {
+      returns++;
+      return {};
+    },
+  };
+  expect(() => {
+    const [, ...rest] = iterator;
+    return rest;
+  }).toThrow("boom");
+  expect(returns).toBe(0);
+}
