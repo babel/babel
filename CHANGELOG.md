@@ -25,6 +25,46 @@ This file contains the changelog starting from v8.0.0-alpha.0.
 
 <!-- DO NOT CHANGE THESE COMMENTS -->
 <!-- insert-new-changelog-here -->
+## v8.1.8 (2026-12-15)
+
+#### :eyeglasses: Spec Compliance
+* `babel-helpers`, `babel-plugin-external-helpers`, `babel-plugin-transform-classes`, `babel-plugin-transform-modules-systemjs`, `babel-runtime-corejs3`
+  * [#18935](https://github.com/babel/babel/pull/18935) fix(helpers): ignore Symbol.hasInstance in classCallCheck ([@joellemd](https://github.com/joellemd))
+* `babel-helper-create-class-features-plugin`, `babel-plugin-proposal-decorators`, `babel-plugin-proposal-destructuring-private`, `babel-plugin-transform-async-generator-functions`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-class-static-block`, `babel-plugin-transform-classes`, `babel-plugin-transform-private-methods`, `babel-plugin-transform-private-property-in-object`, `babel-plugin-transform-typescript`, `babel-preset-env`
+  * [#18931](https://github.com/babel/babel/pull/18931) fix: ensure transpiled class elements are in strict mode ([@JLHwung](https://github.com/JLHwung))
+* `babel-generator`, `babel-parser`, `babel-plugin-transform-exponentiation-operator`, `babel-plugin-transform-logical-assignment-operators`, `babel-types`
+  * [#18514](https://github.com/babel/babel/pull/18514) fix(parser): reject parenthesized Flow casts as assignment targets ([@JLHwung](https://github.com/JLHwung))
+
+#### :bug: Bug Fix
+* `babel-traverse`
+  * [#18118](https://github.com/babel/babel/pull/18118) fix: evaluate computed __proto__ object key as an own property ([@rootvector2](https://github.com/rootvector2))
+  * [#18926](https://github.com/babel/babel/pull/18926) fix(traverse): don't crash in `path.resolve(true)` on object members ([@JLHwung](https://github.com/JLHwung))
+* `babel-helpers`, `babel-plugin-transform-destructuring`, `babel-plugin-transform-for-of`, `babel-plugin-transform-modules-commonjs`, `babel-runtime-corejs3`
+  * [#18934](https://github.com/babel/babel/pull/18934) fix: read iterator return methods only once ([@bhushan4work](https://github.com/bhushan4work))
+* `babel-plugin-proposal-do-expressions`, `babel-plugin-transform-block-scoped-functions`, `babel-plugin-transform-block-scoping`, `babel-plugin-transform-typescript`
+  * [#18764](https://github.com/babel/babel/pull/18764) fix(block-scoping): avoid quadratic conflicting-function check ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-create-class-features-plugin`, `babel-helper-member-expression-to-functions`, `babel-helper-module-transforms`, `babel-helper-skip-transparent-expression-wrappers`, `babel-plugin-proposal-decorators`, `babel-plugin-proposal-optional-chaining-assign`, `babel-plugin-transform-async-to-generator`, `babel-plugin-transform-class-properties`, `babel-plugin-transform-classes`, `babel-plugin-transform-function-name`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-optional-chaining`, `babel-plugin-transform-parameters`, `babel-plugin-transform-private-methods`, `babel-plugin-transform-regenerator`, `babel-traverse`, `babel-types`
+  * [#18850](https://github.com/babel/babel/pull/18850) fix: handle transparent wrappers in more call sites ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-typescript`, `babel-types`
+  * [#18937](https://github.com/babel/babel/pull/18937) fix(types): make TSModuleDeclaration.body optional ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-unicode-escapes`
+  * [#18915](https://github.com/babel/babel/pull/18915) fix(unicode-escapes): don't mutate the user's `generatorOpts.jsescOption` ([@JLHwung](https://github.com/JLHwung))
+* `babel-helper-module-transforms`, `babel-plugin-transform-modules-amd`, `babel-plugin-transform-modules-commonjs`, `babel-plugin-transform-modules-umd`
+  * [#18505](https://github.com/babel/babel/pull/18505) fix: improve `__proto__` named export handling ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-transform-regenerator`
+  * [#18412](https://github.com/babel/babel/pull/18412) fix(regenerator): support yield and await in template literals ([@bhushan4work](https://github.com/bhushan4work))
+* `babel-plugin-proposal-function-sent`, `babel-plugin-transform-block-scoping`, `babel-plugin-transform-parameters`, `babel-plugin-transform-regenerator`
+  * [#18488](https://github.com/babel/babel/pull/18488) fix: respect computed keys in function boundary visitors ([@JLHwung](https://github.com/JLHwung))
+
+#### :house: Internal
+* `babel-cli`, `babel-code-frame`, `babel-core`, `babel-generator`, `babel-helper-create-class-features-plugin`, `babel-helper-string-parser`, `babel-helper-transform-fixture-test-runner`, `babel-helper-validator-identifier`, `babel-parser`, `babel-plugin-transform-regenerator`, `babel-preset-typescript`, `babel-register`
+  * [#18702](https://github.com/babel/babel/pull/18702) chore: use the pnpm node linker ([@JLHwung](https://github.com/JLHwung))
+
+#### :running_woman: Performance
+* `babel-generator`
+  * [#18526](https://github.com/babel/babel/pull/18526) perf(generator): general improvement ([@JLHwung](https://github.com/JLHwung))
+* `babel-helpers`
+  * [#18939](https://github.com/babel/babel/pull/18939) perf(helpers): parse each helper once ([@JLHwung](https://github.com/JLHwung))
 ## v8.1.7 (2026-12-11)
 
 #### :eyeglasses: Spec Compliance
