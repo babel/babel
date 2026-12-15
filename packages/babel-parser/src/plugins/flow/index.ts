@@ -3796,7 +3796,6 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
                 members.defaultedMembers.push(
                   this.finishNode(
                     // Without the type assertion, TS will throw
-                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
                     memberNode as Undone<N.EnumDefaultedMember>,
                     "EnumDefaultedMember",
                   ),
