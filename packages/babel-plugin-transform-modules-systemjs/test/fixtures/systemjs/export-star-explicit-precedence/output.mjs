@@ -1,9 +1,10 @@
 System.register(["star", "named"], function (_export, _context) {
   "use strict";
 
-  var a, value;
+  var count, a, value;
   function fn() {}
   var _starExcludes = {
+    "count": 1,
     "a": 1,
     "fn": 1,
     "__proto__": null,
@@ -15,6 +16,7 @@ System.register(["star", "named"], function (_export, _context) {
   _export("fn", fn);
   return {
     setters: [function (_star) {
+      count = _star.count;
       var _exportObj = {
         __proto__: null
       };
@@ -22,6 +24,7 @@ System.register(["star", "named"], function (_export, _context) {
         if ({}.hasOwnProperty.call(_starExcludes, _key)) continue;
         if (_key !== "default" && _key !== "__esModule") _exportObj[_key] = _star[_key];
       }
+      _exportObj.count = count;
       _export(_exportObj);
     }, function (_named) {
       _export({

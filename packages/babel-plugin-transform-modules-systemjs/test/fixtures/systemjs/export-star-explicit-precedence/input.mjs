@@ -1,3 +1,5 @@
+import { count } from "star";
+export { count };
 export * from "star";
 export let a = "local";
 export function fn() {}

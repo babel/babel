@@ -1,0 +1,83 @@
+{
+  "type": "File",
+  "start":0,"end":64,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":3,"column":24,"index":64}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":64,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":3,"column":24,"index":64}},
+    "sourceType": "script",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "FunctionDeclaration",
+        "start":14,"end":39,"loc":{"start":{"line":2,"column":0,"index":14},"end":{"line":2,"column":25,"index":39}},
+        "id": {
+          "type": "Identifier",
+          "start":23,"end":24,"loc":{"start":{"line":2,"column":9,"index":23},"end":{"line":2,"column":10,"index":24},"identifierName":"f"},
+          "name": "f"
+        },
+        "generator": false,
+        "async": false,
+        "params": [
+          {
+            "type": "Identifier",
+            "start":25,"end":26,"loc":{"start":{"line":2,"column":11,"index":25},"end":{"line":2,"column":12,"index":26},"identifierName":"a"},
+            "name": "a"
+          },
+          {
+            "type": "Identifier",
+            "start":28,"end":29,"loc":{"start":{"line":2,"column":14,"index":28},"end":{"line":2,"column":15,"index":29},"identifierName":"a"},
+            "name": "a"
+          }
+        ],
+        "body": {
+          "type": "Placeholder",
+          "start":31,"end":39,"loc":{"start":{"line":2,"column":17,"index":31},"end":{"line":2,"column":25,"index":39}},
+          "name": {
+            "type": "Identifier",
+            "start":33,"end":37,"loc":{"start":{"line":2,"column":19,"index":33},"end":{"line":2,"column":23,"index":37},"identifierName":"BODY"},
+            "name": "BODY"
+          },
+          "expectedNode": "BlockStatement"
+        }
+      },
+      {
+        "type": "FunctionDeclaration",
+        "start":40,"end":64,"loc":{"start":{"line":3,"column":0,"index":40},"end":{"line":3,"column":24,"index":64}},
+        "id": {
+          "type": "Identifier",
+          "start":49,"end":53,"loc":{"start":{"line":3,"column":9,"index":49},"end":{"line":3,"column":13,"index":53},"identifierName":"eval"},
+          "name": "eval"
+        },
+        "generator": false,
+        "async": false,
+        "params": [],
+        "body": {
+          "type": "Placeholder",
+          "start":56,"end":64,"loc":{"start":{"line":3,"column":16,"index":56},"end":{"line":3,"column":24,"index":64}},
+          "name": {
+            "type": "Identifier",
+            "start":58,"end":62,"loc":{"start":{"line":3,"column":18,"index":58},"end":{"line":3,"column":22,"index":62},"identifierName":"BODY"},
+            "name": "BODY"
+          },
+          "expectedNode": "BlockStatement"
+        }
+      }
+    ],
+    "directives": [
+      {
+        "type": "Directive",
+        "start":0,"end":13,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":13,"index":13}},
+        "value": {
+          "type": "DirectiveLiteral",
+          "start":0,"end":12,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":12,"index":12}},
+          "extra": {
+            "rawValue": "use strict",
+            "raw": "\"use strict\"",
+            "expressionValue": "use strict"
+          },
+          "value": "use strict"
+        }
+      }
+    ]
+  }
+}

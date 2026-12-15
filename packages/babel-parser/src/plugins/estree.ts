@@ -181,14 +181,12 @@ export default (superClass: typeof Parser) =>
       allowDirectives: boolean | undefined | null,
       topLevel: boolean,
       end: TokenType,
-      afterBlockParse?: (hasStrictModeDirective: boolean) => void,
-    ): void {
-      super.parseBlockBody(
+    ): boolean {
+      const hasStrictModeDirective = super.parseBlockBody(
         node,
         allowDirectives,
         topLevel,
         end,
-        afterBlockParse,
       );
 
       const directiveStatements = node.directives.map(d =>
@@ -198,6 +196,8 @@ export default (superClass: typeof Parser) =>
       node.body = directiveStatements.concat(node.body);
       // @ts-expect-error delete non-optional properties
       delete node.directives;
+
+      return hasStrictModeDirective;
     }
 
     parsePrivateName(): any {
