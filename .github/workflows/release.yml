@@ -14,7 +14,6 @@ on:
           - prerelease
           - patch
           - minor
-          - "8.0.0"
       force-release-all:
         # By default only the packages that changed since the last release are
         # published, to avoid npm caching problems.
