@@ -51,11 +51,7 @@
               {
                 "type": "TSTypeParameter",
                 "start":37,"end":38,"loc":{"start":{"line":2,"column":22,"index":37},"end":{"line":2,"column":23,"index":38}},
-                "name": {
-                  "type": "Identifier",
-                  "start":37,"end":38,"loc":{"start":{"line":2,"column":22,"index":37},"end":{"line":2,"column":23,"index":38},"identifierName":"T"},
-                  "name": "T"
-                }
+                "name": "T"
               }
             ]
           },
