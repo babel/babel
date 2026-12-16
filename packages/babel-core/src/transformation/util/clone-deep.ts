@@ -33,11 +33,14 @@ function deepClone(
       const keys = Object.keys(value);
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
+        // Perf: read each property once, since `value[key]` is a slow
+        // megamorphic load
+        const property = value[key];
         cloned[key] =
-          typeof value[key] !== "object"
-            ? value[key]
+          typeof property !== "object"
+            ? property
             : deepClone(
-                value[key],
+                property,
                 cache,
                 allowCircle ||
                   key === "leadingComments" ||
