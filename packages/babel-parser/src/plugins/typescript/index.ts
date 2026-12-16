@@ -2020,7 +2020,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       if (properties.declare) node.declare = true;
       if (tokenIsIdentifier(this.state.type)) {
         node.id = this.parseIdentifier();
-        this.checkIdentifier(node.id, BindingFlag.TYPE_TS_INTERFACE);
+        this.declareNameFromIdentifier(node.id, BindingFlag.TYPE_TS_INTERFACE);
       } else {
         node.id = null;
         this.raise(TSErrors.MissingInterfaceName, this.state.startLoc);
@@ -2042,7 +2042,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       node: Undone<N.TsTypeAliasDeclaration>,
     ): N.TsTypeAliasDeclaration {
       node.id = this.parseIdentifier();
-      this.checkIdentifier(node.id, BindingFlag.TYPE_TS_TYPE);
+      this.declareNameFromIdentifier(node.id, BindingFlag.TYPE_TS_TYPE);
 
       node.typeAnnotation = this.tsInType(() => {
         node.typeParameters = this.tsTryParseTypeParameters(
