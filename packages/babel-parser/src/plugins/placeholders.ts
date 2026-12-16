@@ -280,6 +280,7 @@ export default (superClass: typeof Parser) =>
       const oldStrict = this.state.strict;
 
       const placeholder = this.parsePlaceholder("Identifier");
+      this.state.strict = true;
       if (placeholder) {
         if (
           this.match(tt._extends) ||
@@ -290,6 +291,7 @@ export default (superClass: typeof Parser) =>
         } else if (optionalId || !isStatement) {
           node.id = null;
           node.body = this.finishPlaceholder(placeholder, "ClassBody");
+          this.state.strict = oldStrict;
           return this.finishNode(node, type);
         } else {
           throw this.raise(
@@ -302,9 +304,12 @@ export default (superClass: typeof Parser) =>
       }
 
       super.parseClassSuper(node);
-      node.body =
-        this.parsePlaceholder("ClassBody") ||
-        super.parseClassBody(!!node.superClass, oldStrict);
+      if (this.match(tt.placeholder)) {
+        this.state.strict = oldStrict;
+        node.body = this.parsePlaceholder("ClassBody")!;
+      } else {
+        node.body = super.parseClassBody(!!node.superClass, oldStrict);
+      }
       return this.finishNode(node, type);
     }
 
