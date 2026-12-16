@@ -201,6 +201,9 @@ test-test262-update-allowlist:
 new-version-checklist:
 	$(MAKEJS) new-version-checklist
 
+check-required-versions:
+	$(MAKEJS) check-required-versions
+
 new-version:
 	$(MAKEJS) new-version
 
