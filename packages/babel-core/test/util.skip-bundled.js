@@ -67,9 +67,6 @@ describe("util", () => {
       type: "Program",
       body: [new Node("x"), { type: "Identifier", name: "y" }],
     });
-    // Clones once before Object.prototype is modified
-    cloneDeep(createAst());
-
     const polluted = {};
     polluted.self = polluted;
     Object.defineProperty(Object.prototype, "polluted", {
