@@ -67,7 +67,7 @@ describe("util", () => {
       type: "Program",
       body: [new Node("x"), { type: "Identifier", name: "y" }],
     });
-    // Marks Node.prototype as plain before Object.prototype is modified
+    // Clones once before Object.prototype is modified
     cloneDeep(createAst());
 
     const polluted = {};
