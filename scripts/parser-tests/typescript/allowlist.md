@@ -45,7 +45,7 @@
 - [umdNamespaceMergedWithGlobalAugmentationIsNotCircular.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/umdNamespaceMergedWithGlobalAugmentationIsNotCircular.ts) <!-- TS checks duplicate identifiers across related files, but babel-parser handles them separately -->
 - [uniqueSymbolJs.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/uniqueSymbolJs.ts) <!-- JSDoc syntax error. babel-parser does not parse JSDoc comments -->
 
-## 60 valid programs produced a parsing error
+## 58 valid programs produced a parsing error
 
 - [anyDeclare.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/anyDeclare.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [augmentedTypesClass2a.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/augmentedTypesClass2a.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
@@ -72,8 +72,6 @@
 - [fileWithNextLine2.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/fileWithNextLine2.ts) <!-- TS quirk introduced in https://github.com/microsoft/TypeScript/pull/2448. The general category of U+0085 is Cc rather than Zs, so U_0085 should not be considered a whitespace-->
 - [funClodule.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/funClodule.ts) <!-- TS reports the redeclaration as TS2813, which is not listed in error-codes.js because it is also reported across files -->
 - [functionCall15.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/functionCall15.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
-- [functionDeclarationWithResolutionOfTypeNamedArguments01.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/functionDeclarationWithResolutionOfTypeNamedArguments01.ts) <!-- todo: `interface arguments {}` is allowed in strict mode, it does not declare a value -->
-- [functionExpressionWithResolutionOfTypeNamedArguments01.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/functionExpressionWithResolutionOfTypeNamedArguments01.ts) <!-- todo: `interface arguments {}` is allowed in strict mode, it does not declare a value -->
 - [importAndVariableDeclarationConflict3.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/importAndVariableDeclarationConflict3.ts) <!-- TS reports the redeclaration as TS2300, which is not listed in error-codes.js because it is also reported across files -->
 - [importAttributeArbitraryExtension.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/importAttributeArbitraryExtension.ts) <!-- todo: import attributes on ambient module declarations, e.g. `declare module "*.css" with { type: "css" } {}` -->
 - [importAttributeDuplicatePatternMergedResolution.ts](../../../build/typescript/tsc/testdata/tests/cases/compiler/importAttributeDuplicatePatternMergedResolution.ts) <!-- todo: import attributes on ambient module declarations, e.g. `declare module "*.css" with { type: "css" } {}` -->
