@@ -96,6 +96,9 @@ jobs:
           make new-version-checklist
           yarn release-tool version ${{ inputs.force-release-all && '--all' || '-f @babel/standalone' }} --yes "$VERSION"
 
+      - name: Check that the REQUIRED_VERSION ranges accept the new @babel/core
+        run: make check-required-versions
+
       - name: Get the new tag name
         id: tag-name
         run: |

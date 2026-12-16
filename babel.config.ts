@@ -16,6 +16,7 @@ import babelCorePackageJson from "./packages/babel-core/package.json" with { typ
 import pluginToggleBooleanFlag from "./scripts/babel-plugin-toggle-boolean-flag/plugin.ts";
 import pluginBitDecorator from "./scripts/babel-plugin-bit-decorator/plugin.ts";
 import pluginTransformNodeProtocolImport from "./scripts/babel-plugin-transform-node-protocol-import/plugin.ts";
+import { parseRequiredVersionRange } from "./scripts/utils/required-version.ts";
 
 let jestSnapshot = false;
 if (typeof it === "function") {
@@ -408,10 +409,16 @@ function pluginRequiredVersionMacro(
           );
         }
 
-        const arg = path.get("arguments.0").evaluate().value;
-        if (!arg) {
+        const argPath = path.get("arguments.0");
+        if (!argPath.isStringLiteral()) {
           throw path.buildCodeFrameError(
-            `"${fnName}" expects a literal argument.`
+            `"${fnName}" expects a string literal argument.`
+          );
+        }
+        const arg = argPath.node.value;
+        if (!parseRequiredVersionRange(arg)) {
+          throw path.buildCodeFrameError(
+            `"${fnName}" expects "^x.y.z" ranges joined by "||", got "${arg}".`
           );
         }
 

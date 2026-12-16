@@ -15,6 +15,7 @@ import {
   globSync,
 } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { satisfiesRequiredVersionRange } from "./scripts/utils/required-version.ts";
 
 mod.enableCompileCache?.();
 
@@ -672,11 +673,64 @@ target["new-version-checklist"] = function () {
   }
 };
 
+// Exits when a REQUIRED_VERSION range rejects the bumped @babel/core version.
+// Skips pre-releases, whose packages also accept their own version.
+function checkRequiredVersions(hint = "") {
+  const coreVersion = JSON.parse(
+    readFileSync("packages/babel-core/package.json", "utf8")
+  ).version;
+  if (coreVersion.includes("-")) return;
+
+  let found = 0;
+  const unsatisfied = [];
+  for (const file of globSync(
+    "{packages,eslint}/*/src/**/*.{ts,js,cjs,mjs,cts,mts}"
+  )) {
+    const source = readFileSync(file, "utf8");
+    for (const [call, range] of source.matchAll(
+      /REQUIRED_VERSION\("([^"]+)"\)/g
+    )) {
+      found++;
+      if (!satisfiesRequiredVersionRange(coreVersion, range)) {
+        unsatisfied.push(`  ${file}: ${call}`);
+      }
+    }
+  }
+  if (found === 0) {
+    // The glob or the regex is out of date
+    console.error('No REQUIRED_VERSION("...") call found to check.');
+    // eslint-disable-next-line n/no-process-exit
+    process.exit(1);
+  }
+  if (unsatisfied.length > 0) {
+    console.error(
+      `These ranges do not accept @babel/core ${coreVersion}, its latest version on npm after this release:\n` +
+        unsatisfied.join("\n") +
+        hint
+    );
+    // eslint-disable-next-line n/no-process-exit
+    process.exit(1);
+  }
+}
+
+target["check-required-versions"] = function () {
+  checkRequiredVersions();
+};
+
 target["new-version"] = function () {
   target["new-version-checklist"]();
 
   exec("git", ["pull", "--rebase"]);
+  const head = exec("git", ["rev-parse", "HEAD"], undefined, false);
   yarn(["release-tool", "version", "-f", "@babel/standalone"]);
+
+  // A declined prompt creates no commit
+  if (exec("git", ["rev-parse", "HEAD"], undefined, false) === head) return;
+
+  const tag = exec("git", ["describe", "--exact-match"], undefined, false);
+  checkRequiredVersions(
+    `\nDelete the version commit and tag before pushing them:\n  git tag -d ${tag}\n  git reset --hard HEAD^`
+  );
 };
 
 // `node Makefile.ts <target>... [-- <args>]` runs the targets in order, passing
