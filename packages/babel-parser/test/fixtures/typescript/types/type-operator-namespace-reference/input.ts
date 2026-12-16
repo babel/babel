@@ -9,6 +9,7 @@ type NewLine = keyof
 
 type TupleKeys = keyof [number];
 type NumberKeys = keyof .5;
+type NumberKeysNoSpace = keyof.5;
 declare const tag: unique symbol;
 
 f<keyof.Option>(x);
