@@ -204,26 +204,6 @@ export function resync(this: NodePath<t.Node | null>) {
   }
 }
 
-// A path is usually visited in one context at a time, so `path._contexts`
-// holds the stack of contexts as `undefined` when it is empty, as the context
-// itself when it has one, and as an array otherwise. `path.contexts` turns it
-// into an array, kept from then on, so that it stays the live stack.
-
-export function getContexts(this: {
-  _contexts: NodePath["_contexts"];
-}): TraversalContext[] {
-  const contexts = this._contexts;
-  if (Array.isArray(contexts)) return contexts;
-  return (this._contexts = contexts === undefined ? [] : [contexts]);
-}
-
-export function setContexts(
-  this: { _contexts: NodePath["_contexts"] },
-  contexts: TraversalContext[],
-) {
-  this._contexts = contexts;
-}
-
 /**
  * The last context pushed to the path, or `undefined`
  */
@@ -312,5 +292,5 @@ export function _getQueueContexts(this: NodePath<t.Node | null>) {
     if (!parentPath) break;
     path = parentPath;
   }
-  return getContexts.call(path);
+  return path.contexts;
 }

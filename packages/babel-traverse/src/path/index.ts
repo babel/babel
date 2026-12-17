@@ -90,17 +90,22 @@ const NodePath_Final = class NodePath {
   declare context: TraversalContext;
   declare scope: Scope;
 
-  /** See `getContexts` in context.ts */
+  // A path is usually visited in one context at a time, so `_contexts` holds
+  // the stack of contexts as `undefined` when it is empty, as the context
+  // itself when it has one, and as an array otherwise. `contexts` turns it
+  // into an array, kept from then on, so that it stays the live stack.
   _contexts: TraversalContext | TraversalContext[] | undefined = undefined;
   /**
    * @deprecated The stack of traversal contexts of the path is internal to
    * `@babel/traverse`.
    */
   get contexts(): TraversalContext[] {
-    return NodePath_context.getContexts.call(this);
+    const contexts = this._contexts;
+    if (Array.isArray(contexts)) return contexts;
+    return (this._contexts = contexts === undefined ? [] : [contexts]);
   }
   set contexts(contexts: TraversalContext[]) {
-    NodePath_context.setContexts.call(this, contexts);
+    this._contexts = contexts;
   }
   // `state` and `opts` are those of the context: they are accessors rather
   // than fields, to keep paths small. Assigning them shadows the accessor.
