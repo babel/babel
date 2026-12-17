@@ -60,7 +60,8 @@ export function getCachedPath(
 }
 
 /**
- * Store `path` as the path of `node`, a child of `parent`.
+ * Store `path` as the path of `node`, a child of `parent`. `path.node` must
+ * already be `node`.
  */
 export function setCachedPath(
   parent: Node,
@@ -75,11 +76,11 @@ export function setCachedPath(
     return;
   }
 
-  // A node has only one path in its parent
+  // A node has only one path in its parent, so remove the path that `node`
+  // may already have: a Map would overwrite it, but a slot would keep it.
+  // Since `path.node` is already `node`, this also removes `path` itself if it
+  // is cached, so that it is not stored twice.
   deleteCachedPath(parent, parentPath, node);
-  if (parentPath._childPath0 === path || parentPath._childPath1 === path) {
-    return;
-  }
   addCachedPath(parent, parentPath, node, path);
 }
 
