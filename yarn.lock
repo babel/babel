@@ -719,7 +719,7 @@ __metadata:
     "@babel/core": "workspace:^"
     "@babel/helper-annotate-as-pure": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
-    regexpu-core: "npm:^6.5.4"
+    regexpu-core: "npm:^6.6.0"
     verkit: "catalog:"
   peerDependencies:
     "@babel/core": ^8.0.0
@@ -11116,24 +11116,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"regexpu-core@npm:^6.5.4":
-  version: 6.5.5
-  resolution: "regexpu-core@npm:6.5.5"
+"regexpu-core@npm:^6.5.4, regexpu-core@npm:^6.6.0":
+  version: 6.6.0
+  resolution: "regexpu-core@npm:6.6.0"
   dependencies:
     regenerate: "npm:^1.5.0"
     regenerate-unicode-properties: "npm:^10.3.0"
-    regjsgen: "npm:^0.8.0"
+    regjsgen: "npm:^0.9.0"
     regjsparser: "npm:^1.0.1"
     unicode-match-property-ecmascript: "npm:^2.0.0"
     unicode-match-property-value-ecmascript: "npm:^2.2.1"
-  checksum: 10/86f5b2215f803f538988380ec712e6209684eb668ff6456fc3555f574affdf8d109ddabf3d32b5c8ba62065f73209451958b7e7b713d763a6c1f4173b7c99d7c
+  checksum: 10/aec91a0ebee6a7320f953d6bc6c00e1656ca199f03374a912de0701db294e01e243d3ac646ecdca07807eecb5159527f9e1cf3be860daf2d99cff6ac42600bcb
   languageName: node
   linkType: hard
 
-"regjsgen@npm:^0.8.0":
-  version: 0.8.0
-  resolution: "regjsgen@npm:0.8.0"
-  checksum: 10/b930f03347e4123c917d7b40436b4f87f625b8dd3e705b447ddd44804e4616c3addb7453f0902d6e914ab0446c30e816e445089bb641a4714237fe8141a0ef9d
+"regjsgen@npm:^0.9.0":
+  version: 0.9.0
+  resolution: "regjsgen@npm:0.9.0"
+  checksum: 10/6350af5bc398b9f833274cdf664fadad44fb01fee8cd3c0501ad4872b24129307d30bac83e98846299c866f9435dc10b1b20ed4fc918852f061de247e9f5c78e
   languageName: node
   linkType: hard
 

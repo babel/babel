@@ -19,7 +19,7 @@
   ],
   "dependencies": {
     "@babel/helper-annotate-as-pure": "workspace:^",
-    "regexpu-core": "^6.5.4",
+    "regexpu-core": "^6.6.0",
     "verkit": "catalog:"
   },
   "peerDependencies": {
