@@ -235,12 +235,6 @@ export function getTopContext(
   return contexts;
 }
 
-function hasContexts(path: NodePath<t.Node | null>): boolean {
-  const contexts = path._contexts;
-  if (Array.isArray(contexts)) return contexts.length > 0;
-  return contexts !== undefined;
-}
-
 export function popContext(this: NodePath<t.Node | null>) {
   const contexts = this._contexts;
   let top;
@@ -313,7 +307,7 @@ export function requeueComputedKeyAndDecorators(
 
 export function _getQueueContexts(this: NodePath<t.Node | null>) {
   let path = this;
-  while (!hasContexts(path)) {
+  while (getTopContext(path) === undefined) {
     const parentPath = path.parentPath;
     if (!parentPath) break;
     path = parentPath;
