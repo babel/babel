@@ -10,8 +10,19 @@ export let scope = new WeakMap<Node, Scope>();
 
 // The first slot of a path whose child paths are all kept in its map, since
 // it was returned by getCachedPaths or getOrCreateCachedPaths: its `node`
-// matches no node, and the slot is never free.
-const IN_MAP = { node: {} } as unknown as NodePath;
+// matches no node, and the slot is never free. Its type is not a NodePath, so
+// that it cannot be returned as one.
+export interface InMap {
+  readonly node: object;
+  readonly __inMap: true;
+}
+const IN_MAP = { node: {} } as InMap;
+
+function isNotInMap(
+  slot: NodePath | InMap | undefined,
+): slot is NodePath | undefined {
+  return slot !== IN_MAP;
+}
 
 export function clear() {
   clearPath();
@@ -40,7 +51,8 @@ export function getCachedPath(
   if (!parentPath) return rootPathsCache.get(parent)?.get(node);
 
   const first = parentPath._childPath0;
-  if (first?.node === node) return first;
+  // The `node` of IN_MAP is no node
+  if (first?.node === node) return first as NodePath;
   const second = parentPath._childPath1;
   if (second === undefined) return undefined;
   if (second instanceof Map) return second.get(node);
@@ -139,18 +151,18 @@ export function forEachCachedPath(
     return;
   }
   const first = parentPath._childPath0;
-  if (first !== undefined && first !== IN_MAP) callback(first);
+  if (first !== undefined && isNotInMap(first)) callback(first);
   const second = parentPath._childPath1;
   if (second instanceof Map) second.forEach(callback);
   else if (second !== undefined) callback(second);
 }
 
 function moveToMap(parentPath: NodePath): Map<Node, NodePath> {
+  const first = parentPath._childPath0;
   const second = parentPath._childPath1;
-  if (parentPath._childPath0 === IN_MAP) return second as Map<Node, NodePath>;
+  if (!isNotInMap(first)) return second as Map<Node, NodePath>;
   // The path in the first slot was usually created first
   const paths = new Map<Node, NodePath>();
-  const first = parentPath._childPath0;
   if (first?.node) paths.set(first.node, first);
   if (second instanceof Map) {
     second.forEach((path, node) => paths.set(node, path));

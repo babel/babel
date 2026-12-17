@@ -153,7 +153,7 @@ const NodePath_Final = class NodePath {
   node: t.Node | null = null;
   type: t.Node["type"] | null = null;
   // The cached paths of the children: see getCachedPath in cache.ts
-  _childPath0: NodePath_Final | undefined = undefined;
+  _childPath0: NodePath_Final | cache.InMap | undefined = undefined;
   _childPath1: NodePath_Final | Map<t.Node, NodePath_Final> | undefined =
     undefined;
 
