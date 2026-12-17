@@ -40,12 +40,16 @@ export default declare(api => {
         name: PACKAGE_JSON.name,
         version: PACKAGE_JSON.version,
         getWrapperPayload(source, metadata, importNodes) {
-          let needsProxy = false;
-          for (const node of importNodes) {
-            if (!t.isImportDeclaration(node)) return null;
-            if (node.phase !== "defer") return null;
-            if (!allReferencesAreProps(file.scope, node)) needsProxy = true;
-          }
+          const isDeferred = (node: t.Node) =>
+            t.isImportDeclaration(node, { phase: "defer" });
+          if (!importNodes.some(isDeferred)) return null;
+          // The module is also imported eagerly, so it can't be deferred. Don't
+          // return null: the CommonJS transform throws if no hook handles an
+          // `import defer`.
+          if (!importNodes.every(isDeferred)) return "defer/eager";
+          const needsProxy = importNodes.some(
+            node => !allReferencesAreProps(file.scope, node),
+          );
           return needsProxy ? "defer/proxy" : "defer/function";
         },
         buildRequireWrapper(name, init, payload, referenced) {
@@ -93,6 +97,9 @@ export default declare(api => {
         //   import "b"
         //   import "a"
         // we have the correct evaluation order
+        //
+        // This only affects the order: an eager import may be type-only and
+        // removed later, so getWrapperPayload checks which imports are left.
 
         const eagerImports = new Set();
 
@@ -115,7 +122,6 @@ export default declare(api => {
             const specifier = child.node.source.value;
             if (!eagerImports.has(specifier)) continue;
 
-            child.node.phase = null;
             importsToPush.push(child.node);
             child.remove();
           }

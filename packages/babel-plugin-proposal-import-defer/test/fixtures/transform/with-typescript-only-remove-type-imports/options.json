@@ -1,0 +1,8 @@
+{
+  "sourceType": "module",
+  "plugins": [
+    "proposal-import-defer",
+    ["transform-typescript", { "onlyRemoveTypeImports": true }],
+    "transform-modules-commonjs"
+  ]
+}
