@@ -1616,6 +1616,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@babel/plugin-proposal-regexp-buffer-boundaries@workspace:packages/babel-plugin-proposal-regexp-buffer-boundaries":
+  version: 0.0.0-use.local
+  resolution: "@babel/plugin-proposal-regexp-buffer-boundaries@workspace:packages/babel-plugin-proposal-regexp-buffer-boundaries"
+  dependencies:
+    "@babel/core": "workspace:^"
+    "@babel/helper-create-regexp-features-plugin": "workspace:^"
+    "@babel/helper-plugin-test-runner": "workspace:^"
+    "@babel/helper-plugin-utils": "workspace:^"
+  peerDependencies:
+    "@babel/core": ^8.0.0
+  languageName: unknown
+  linkType: soft
+
 "@babel/plugin-proposal-text-modules@workspace:packages/babel-plugin-proposal-text-modules":
   version: 0.0.0-use.local
   resolution: "@babel/plugin-proposal-text-modules@workspace:packages/babel-plugin-proposal-text-modules"
