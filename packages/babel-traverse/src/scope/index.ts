@@ -1149,6 +1149,8 @@ class Scope {
       }
     } while ((scope = scope.parent));
 
+    // Crawls can nest despite the check above: e.g. the body of a module
+    // expression is a Program, crawled during the crawl of the outer one.
     if (crawlDepth++ === 0) parentCacheEpoch = ++lastParentCacheEpoch;
     try {
       this._crawl(scope!);
