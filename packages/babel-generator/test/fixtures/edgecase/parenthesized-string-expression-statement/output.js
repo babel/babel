@@ -28,7 +28,7 @@ class C {
     ('a');
   }
   static {
-    'not a prologue';
+    ('not a prologue');
   }
 }
 function afterDirective() {
@@ -36,26 +36,26 @@ function afterDirective() {
 
   ('a');
 }
-function onlyFirstNeedsParens() {
+function severalStrings() {
   ('a');
-  'b';
+  ('b');
   'c';
 }
 function afterEmptyStatement() {
   ;
-  'not a prologue';
+  ('not a prologue');
 }
 function afterOtherStatement() {
   foo;
-  'not a prologue';
+  ('not a prologue');
 }
 function firstInPlainBlock() {
   {
-    'not a prologue';
+    ('not a prologue');
   }
 }
 foo;
 'bar';
 {
-  'plain block';
+  ('plain block');
 }

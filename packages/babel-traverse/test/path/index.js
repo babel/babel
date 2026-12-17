@@ -165,7 +165,7 @@ describe("NodePath", () => {
   });
 
   describe("toString", () => {
-    it("prints a string statement", () => {
+    it("keeps the parentheses of a string statement", () => {
       let path;
       traverse(parse(`("use strict");`), {
         ExpressionStatement(_path) {
@@ -174,7 +174,7 @@ describe("NodePath", () => {
         },
       });
 
-      expect(path.toString()).toBe(`"use strict";`);
+      expect(path.toString()).toBe(`("use strict");`);
     });
   });
 });

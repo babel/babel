@@ -13,11 +13,11 @@ namespace AfterBareString {
 }
 namespace NotFirst {
   foo;
-  "not a prologue";
+  ("not a prologue");
 }
 namespace Outer {
   namespace Inner {
     ("use strict");
   }
-  "not a prologue";
+  ("not a prologue");
 }

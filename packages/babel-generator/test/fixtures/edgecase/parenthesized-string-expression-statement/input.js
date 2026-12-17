@@ -42,7 +42,7 @@ function afterDirective() {
   ('a');
 }
 
-function onlyFirstNeedsParens() {
+function severalStrings() {
   ('a');
   ('b');
   'c';

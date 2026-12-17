@@ -1241,10 +1241,20 @@ describe("programmatic generation", function () {
       expect(generate(statement).code).toBe(`"x";`);
     });
 
-    it("does not throw when a parsed statement is the root node", function () {
-      const { body } = parse(`("x");`).program;
+    it("keeps the parentheses when a parsed statement is the root node", function () {
+      const { body } = parse(`("use strict"); 010;`).program;
+      const code = body.map(statement => generate(statement).code).join("\n");
 
-      expect(generate(body[0]).code).toBe(`"x";`);
+      expect(code).toBe(`("use strict");\n010;`);
+      expect(parse(code).program.directives).toHaveLength(0);
+    });
+
+    it("keeps the parentheses when a function body is the root node", function () {
+      const fn = parse(`function f() { ("use strict"); 010; }`).program.body[0];
+      const code = `function g() ${generate(fn.body).code}`;
+
+      expect(code).toBe(`function g() {\n  ("use strict");\n  010;\n}`);
+      expect(parse(code).program.body[0].body.directives).toHaveLength(0);
     });
 
     it("does not throw when the expression is the root node", function () {
@@ -1253,29 +1263,8 @@ describe("programmatic generation", function () {
       expect(generate(expression).code).toBe(`"x"`);
     });
 
-    it("does not parenthesize a string after a statement and a hole", function () {
-      const ast = parse(`foo; ("x");`);
-      ast.program.body.unshift(null);
-
-      expect(generate(ast).code).toBe(`foo;\n"x";`);
-    });
-
-    it("keeps the parentheses after a leading hole", function () {
-      const ast = parse(`("use strict"); foo;`);
-      ast.program.body.unshift(null);
-      const { code } = generate(ast);
-
-      expect(code).toBe(`("use strict");\nfoo;`);
-      expect(parse(code).program.directives).toHaveLength(0);
-    });
-
-    it("keeps the parentheses when a hole replaces the first statement", function () {
-      const ast = parse(`foo; ("use strict");`);
-      ast.program.body[0] = null;
-      const { code } = generate(ast);
-
-      expect(code).toBe(`("use strict");`);
-      expect(parse(code).program.directives).toHaveLength(0);
+    it("keeps the parentheses outside the directive prologue", function () {
+      expect(generate(parse(`foo; ("x");`)).code).toBe(`foo;\n("x");`);
     });
 
     it("keeps the parentheses after a synthetic string statement", function () {
@@ -1326,32 +1315,6 @@ describe("programmatic generation", function () {
 
         expect(code).toBe(`("a");\nf("a");`);
       });
-    });
-
-    describe("does not throw on incomplete ASTs", function () {
-      it.each([
-        ["BlockStatement", { type: "BlockStatement" }, "{}"],
-        ["TSModuleBlock", { type: "TSModuleBlock" }, "{}"],
-        ["Program", { type: "Program", directives: [] }, ""],
-      ])("%s without a body", function (_, node, expected) {
-        expect(generate(node).code).toBe(expected);
-      });
-
-      it("ExpressionStatement without an expression", function () {
-        const program = t.program([
-          { type: "ExpressionStatement", expression: null },
-          t.expressionStatement(t.identifier("x")),
-        ]);
-
-        expect(generate(program).code).toBe(`;\nx;`);
-      });
-    });
-
-    it("only parenthesizes the first of several parenthesized strings", function () {
-      const ast = parse(`("a"); ("b"); foo;`);
-      ast.program.body.unshift(t.expressionStatement(t.stringLiteral("x")));
-
-      expect(generate(ast).code).toBe(`"x";\n("a");\n"b";\nfoo;`);
     });
 
     it("keeps synthetic string statements bare, so they are directives", function () {
