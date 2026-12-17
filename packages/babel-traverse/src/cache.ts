@@ -4,8 +4,8 @@ import type Scope from "./scope/index.ts";
 
 // The paths of nodes without a parent path. The paths of the other nodes are
 // stored on their parent path: see getCachedPath.
-let pathsCache = new WeakMap<Node, Map<Node, NodePath>>();
-export { pathsCache as path };
+let rootPathsCache = new WeakMap<Node, Map<Node, NodePath>>();
+export { rootPathsCache as path };
 export let scope = new WeakMap<Node, Scope>();
 
 // The first slot of a path whose child paths are all kept in its map, since
@@ -19,7 +19,7 @@ export function clear() {
 }
 
 export function clearPath() {
-  pathsCache = new WeakMap();
+  rootPathsCache = new WeakMap();
 }
 
 export function clearScope() {
@@ -37,7 +37,7 @@ export function getCachedPath(
   parentPath: NodePath | null | undefined,
   node: Node,
 ): NodePath | undefined {
-  if (!parentPath) return pathsCache.get(parent)?.get(node);
+  if (!parentPath) return rootPathsCache.get(parent)?.get(node);
 
   const first = parentPath._childPath0;
   if (first?.node === node) return first;
@@ -57,8 +57,8 @@ export function setCachedPath(
   path: NodePath,
 ) {
   if (!parentPath) {
-    let paths = pathsCache.get(parent);
-    if (!paths) pathsCache.set(parent, (paths = new Map()));
+    let paths = rootPathsCache.get(parent);
+    if (!paths) rootPathsCache.set(parent, (paths = new Map()));
     paths.set(node, path);
     return;
   }
@@ -112,7 +112,7 @@ export function deleteCachedPath(
 ) {
   if (node == null) return;
   if (!parentPath) {
-    pathsCache.get(parent)?.delete(node);
+    rootPathsCache.get(parent)?.delete(node);
     return;
   }
   if (parentPath._childPath0?.node === node) {
@@ -135,7 +135,7 @@ export function forEachCachedPath(
   callback: (path: NodePath) => void,
 ) {
   if (!parentPath) {
-    pathsCache.get(parent)?.forEach(callback);
+    rootPathsCache.get(parent)?.forEach(callback);
     return;
   }
   const first = parentPath._childPath0;
@@ -170,7 +170,7 @@ export function getCachedPaths(
   path: NodePath<Node | null>,
 ): Map<Node, NodePath> | null | undefined {
   const { parent, parentPath } = path;
-  if (!parentPath) return pathsCache.get(parent);
+  if (!parentPath) return rootPathsCache.get(parent);
   return moveToMap(parentPath);
 }
 
@@ -185,8 +185,8 @@ export function getOrCreateCachedPaths(
 ) {
   if (parentPath) return moveToMap(parentPath);
 
-  let paths = pathsCache.get(node);
-  if (!paths) pathsCache.set(node, (paths = new Map()));
+  let paths = rootPathsCache.get(node);
+  if (!paths) rootPathsCache.set(node, (paths = new Map()));
 
   return paths;
 }
