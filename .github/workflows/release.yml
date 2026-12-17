@@ -6,16 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        # Often minor versions require human intervention, so it's safer if we
-        # force ourselves to always create them locally.
-        description: ⚠️ This workflow can only automatically release patch versions, or Babel 8 pre-releases
+        description: The version to release
         required: true
         default: patch
         type: choice
         options:
           - prerelease
           - patch
-          - "8.0.0"
+          - minor
       force-release-all:
         # By default only the packages that changed since the last release are
         # published, to avoid npm caching problems.
@@ -42,10 +40,24 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            yarn release-tool version --dry ${{ inputs.force-release-all && '--all' || '' }} "$VERSION"
+            plan="$(yarn release-tool version --dry ${{ inputs.force-release-all && '--all' || '-f @babel/standalone' }} "$VERSION")"
+            echo "$plan"
+            # " - @babel/core: 8.1.0 => 8.1.1" -> "@babel/core@8.1.1"
+            packages="$(sed -n 's/^ - \(.*\): .* => \(.*\)$/\1@\2/p' <<< "$plan")"
+            title="Packages to version"
           else
-            git diff --name-only HEAD^..HEAD
+            packages="$(git diff --name-only HEAD^ HEAD -- '*/package.json' |
+              xargs -r jq -r 'select(.private != true) | "\(.name)@\(.version)"')"
+            echo "$packages"
+            title="Packages to stage on npm"
           fi
+          {
+            echo "### $title ($(grep -c . <<< "$packages"))"
+            if [ -n "$packages" ]; then
+              echo
+              sed 's/.*/- `&`/' <<< "$packages"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   ensure-npm-packages-exist:
     name: Ensure npm packages exist
@@ -137,6 +149,7 @@ jobs:
     name: Build, Test and Publish
     runs-on: ubuntu-latest
     needs:
+      - log-updates
       - ensure-npm-packages-exist
     # A workflow_dispatch run only creates and pushes the tag, see git-version
     if: github.event_name == 'push'
