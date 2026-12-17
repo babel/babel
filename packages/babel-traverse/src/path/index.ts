@@ -103,6 +103,10 @@ const NodePath_Final = class NodePath {
 
   /** See `getContexts` in context.ts */
   _contexts: TraversalContext | TraversalContext[] | undefined = undefined;
+  /**
+   * @deprecated The stack of traversal contexts of the path is internal to
+   * `@babel/traverse`.
+   */
   get contexts(): TraversalContext[] {
     return NodePath_context.getContexts.call(this);
   }

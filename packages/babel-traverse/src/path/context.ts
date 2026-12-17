@@ -350,5 +350,5 @@ export function _getQueueContexts(this: NodePath<t.Node | null>) {
     if (!parentPath) break;
     path = parentPath;
   }
-  return path.contexts;
+  return getContexts.call(path);
 }
