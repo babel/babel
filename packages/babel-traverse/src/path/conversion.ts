@@ -44,7 +44,6 @@ import template from "@babel/template";
 import { environmentVisitor, explode } from "../visitors.ts";
 import type NodePath from "./index.ts";
 import type { Visitor } from "../types.ts";
-import { setup } from "./context.ts";
 import { setCachedPath } from "../cache.ts";
 import type Scope from "../scope/index.ts";
 import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
@@ -97,8 +96,14 @@ export function ensureBlock(
     key = isFunction ? "argument" : "expression";
   }
   setCachedPath(parentPath.node, parentPath, bodyNode, body);
-  (body as NodePath).parent = parentPath.node;
-  setup.call(body, parentPath, container, listKey, key);
+  // Like the end of `NodePath._get`, keep them in sync. `node` and `type` are
+  // unchanged: `container[key]` is still `bodyNode`.
+  const bodyPath = body as NodePath;
+  bodyPath.parent = parentPath.node;
+  bodyPath.listKey = listKey;
+  bodyPath.container = container;
+  bodyPath.parentPath = parentPath;
+  bodyPath.key = key;
   // The block of a function body has no scope of its own: the body keeps the
   // scope of the function
   if (scope?.block === block) scope.crawl();

@@ -205,7 +205,8 @@ const NodePath_Final = class NodePath {
       if (targetNode) cache.addCachedPath(parent, parentPath, targetNode, path);
     }
 
-    // Inlined `setup`
+    // Also done for the moved body in `ensureBlock` (conversion.ts): keep them
+    // in sync
     path.listKey = listKey;
     path.container = container;
     if (parentPath) path.parentPath = parentPath;

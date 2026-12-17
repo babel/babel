@@ -300,20 +300,6 @@ export function pushContext(
   this.setContext(context);
 }
 
-export function setup(
-  this: NodePath,
-  parentPath: NodePath | undefined | null,
-  container: t.Node | t.Node[],
-  listKey: string | undefined | null,
-  key: string | number,
-) {
-  this.listKey = listKey;
-  this.container = container;
-
-  this.parentPath = parentPath || this.parentPath;
-  _setKey.call(this, key);
-}
-
 function _setKey(this: NodePath<t.Node | null>, key: string | number) {
   this.key = key;
   this.node =
