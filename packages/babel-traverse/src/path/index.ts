@@ -10,7 +10,7 @@ import type {
   ExplodedVisitor,
 } from "../types.ts";
 import Scope from "../scope/index.ts";
-import { validate } from "@babel/types";
+import { isScope, validate } from "@babel/types";
 import * as t from "@babel/types";
 import * as cache from "../cache.ts";
 import generator from "@babel/generator";
@@ -30,7 +30,6 @@ import * as NodePath_comments from "./comments.ts";
 import * as NodePath_virtual_types_validator from "./lib/virtual-types-validator.ts";
 import type { NodePathAssertions } from "./generated/asserts.d.ts";
 import type { NodePathValidators } from "./generated/validators.d.ts";
-import { isScopePath } from "./context.ts";
 
 const debug = createDebug("babel");
 
@@ -222,7 +221,7 @@ const NodePath_Final = class NodePath {
   }
 
   getScope(this: NodePath_Final, scope: Scope): Scope {
-    return isScopePath(this) ? getOwnScope(this) : scope;
+    return isScope(this.node, this.parent) ? getOwnScope(this) : scope;
   }
 
   setData<T>(key: string | symbol, val: T): T {

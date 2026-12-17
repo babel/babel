@@ -10,44 +10,7 @@ import {
 import type TraversalContext from "../context.ts";
 import type NodePath from "./index.ts";
 import * as t from "@babel/types";
-
-const { Scopable, Pattern, Function: FunctionTypes } = t.FLIPPED_ALIAS_KEYS;
-const functionTypes = new Set<string>(FunctionTypes);
-
-// Whether nodes of a type are scopes, by `isScopePath`
-const SCOPE = 1;
-// a block, except as the body of a function or a catch clause
-const BLOCK = 2;
-// a pattern, only as a parameter of a function or a catch clause
-const PATTERN = 3;
-// Placeholders match some aliases depending on their `expectedNode`
-const PLACEHOLDER = 4;
-const scopeKinds = new Map<string, number>();
-for (const type of Scopable) scopeKinds.set(type, SCOPE);
-scopeKinds.set("BlockStatement", BLOCK);
-for (const type of Pattern) scopeKinds.set(type, PATTERN);
-scopeKinds.set("Placeholder", PLACEHOLDER);
-
-/**
- * Equivalent to `path.isScope()`, with fewer calls: this runs for every
- * visited path.
- */
-export function isScopePath(path: NodePath<t.Node | null>): boolean {
-  const { node } = path;
-  if (node == null) return false;
-  const kind = scopeKinds.get(node.type);
-  if (kind === undefined) return false;
-  if (kind === SCOPE) return true;
-  if (kind === PLACEHOLDER) return path.isScope();
-  const { parent } = path;
-  if (parent == null) return kind === BLOCK;
-  const parentType = parent.type;
-  if (parentType === "Placeholder") return path.isScope();
-  // The body or the parameters of a function or a catch clause
-  const inFunction =
-    functionTypes.has(parentType) || parentType === "CatchClause";
-  return kind === BLOCK ? !inFunction : inFunction;
-}
+import { isScope } from "@babel/types";
 
 export function _call(this: NodePath, fns?: Function[]): boolean {
   if (!fns) return false;
@@ -126,11 +89,11 @@ export function _forceSetScope(this: NodePath): boolean {
     path = path.parentPath;
   }
 
-  const isScope = isScopePath(this);
+  const hasOwnScope = isScope(this.node, this.parent);
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-  this.scope = isScope ? getOwnScope(this) : target!;
+  this.scope = hasOwnScope ? getOwnScope(this) : target!;
   this.scope?.init();
-  return isScope;
+  return hasOwnScope;
 }
 
 export function setScope(this: NodePath<t.Node | null>) {
