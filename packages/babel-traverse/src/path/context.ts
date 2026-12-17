@@ -5,10 +5,10 @@ import {
   SHOULD_SKIP,
   SHOULD_STOP,
   OWN_STATE_OR_OPTS,
-  getOwnScope,
 } from "./index.ts";
 import type TraversalContext from "../context.ts";
 import type NodePath from "./index.ts";
+import Scope from "../scope/index.ts";
 import * as t from "@babel/types";
 import { isScope } from "@babel/types";
 
@@ -90,8 +90,13 @@ export function _forceSetScope(this: NodePath): boolean {
   }
 
   const hasOwnScope = isScope(this.node, this.parent);
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-  this.scope = hasOwnScope ? getOwnScope(this) : target!;
+  if (hasOwnScope) {
+    this.scope =
+      Scope.getCached(this) ??
+      new Scope(this as NodePath<t.Scopable | t.Pattern>);
+  } else {
+    this.scope = target!;
+  }
   this.scope?.init();
   return hasOwnScope;
 }

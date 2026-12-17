@@ -615,13 +615,9 @@ class Scope {
    * within.
    */
   constructor(path: NodePath<t.Pattern | t.Scopable>) {
+    const cached = Scope.getCached(path);
+    if (cached) return cached;
     const { node } = path;
-    const cached = scopeCache.get(node);
-    // Sometimes, a scopable path is placed higher in the AST tree.
-    // In these cases, have to create a new Scope.
-    if (cached?.path === path) {
-      return cached;
-    }
     scopeCache.set(node, this);
 
     this.uid = uid++;
@@ -636,6 +632,17 @@ class Scope {
     this.inited = false;
     this._parent = undefined;
     this._parentEpoch = 0;
+  }
+
+  /**
+   * The scope of `path` if it has one already: `new Scope(path)` returns it
+   * too, but allocates an object first.
+   */
+  static getCached(path: NodePath): Scope | undefined {
+    const cached = scopeCache.get(path.node);
+    // Sometimes, a scopable path is placed higher in the AST tree.
+    // In these cases, have to create a new Scope.
+    return cached?.path === path ? cached : undefined;
   }
 
   /**

@@ -64,16 +64,6 @@ export type NodeOrNodeList<T extends t.Node> = T | NodeList<T>;
 
 export type NodeList<T extends t.Node> = T[] | [T, ...T[]];
 
-/**
- * The scope of `path`, a scope path: like `new Scope(path)`, without
- * allocating a Scope when the path keeps its scope.
- */
-export function getOwnScope(path: NodePath_Final): Scope {
-  const cached = cache.scope.get(path.node);
-  if (cached?.path === path) return cached;
-  return new Scope(path as NodePath_Final<t.Scopable | t.Pattern>);
-}
-
 function defineOwn(path: object, key: string, value: unknown) {
   Object.defineProperty(path, key, {
     value,
@@ -221,7 +211,11 @@ const NodePath_Final = class NodePath {
   }
 
   getScope(this: NodePath_Final, scope: Scope): Scope {
-    return isScope(this.node, this.parent) ? getOwnScope(this) : scope;
+    if (!isScope(this.node, this.parent)) return scope;
+    return (
+      Scope.getCached(this) ??
+      new Scope(this as NodePath_Final<t.Scopable | t.Pattern>)
+    );
   }
 
   setData<T>(key: string | symbol, val: T): T {
