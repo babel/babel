@@ -112,19 +112,13 @@ const NodePath_Final = class NodePath {
     this._traverseFlags |= OWN_STATE_OR_OPTS;
     defineOwn(this, "state", state);
   }
-  // `data` and `skipKeys` are rarely set: they are own properties once
-  // assigned, and `null` before.
-  get data(): Record<string | symbol, unknown> | null {
-    return null;
-  }
-  set data(data: Record<string | symbol, unknown> | null) {
-    defineOwn(this, "data", data);
-  }
-  get skipKeys(): Record<string, boolean> | null {
-    return null;
-  }
-  set skipKeys(skipKeys: Record<string, boolean> | null) {
-    defineOwn(this, "skipKeys", skipKeys);
+  // `data` and `skipKeys` are rarely set: they are `null` on the prototype,
+  // and assigning them defines an own property.
+  declare data: Record<string | symbol, unknown> | null;
+  declare skipKeys: Record<string, boolean> | null;
+  static {
+    this.prototype.data = null;
+    this.prototype.skipKeys = null;
   }
   get opts(): TraverseOptions & ExplodedVisitor {
     return this.context?.opts;
