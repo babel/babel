@@ -8,6 +8,7 @@ import type {
   Visitor,
 } from "@babel/core";
 import { injectInitialization } from "@babel/helper-create-class-features-plugin";
+import { skipTransparentExprWrapperNodes } from "@babel/helper-skip-transparent-expression-wrappers";
 import type { Options as SyntaxOptions } from "@babel/plugin-syntax-typescript";
 
 import transpileConstEnum from "./const-enum.ts";
@@ -654,6 +655,16 @@ export default declare((api, opts: Options) => {
         path.replaceWith(
           template.statement.ast`module.exports = ${path.node.expression}`,
         );
+      },
+
+      UpdateExpression(path) {
+        const { argument } = path.node;
+        if (t.isTypeScript(argument)) {
+          // Update operands must be identifiers or members after replacement.
+          path
+            .get("argument")
+            .replaceWith(skipTransparentExprWrapperNodes(argument));
+        }
       },
 
       TSTypeAssertion(path) {
