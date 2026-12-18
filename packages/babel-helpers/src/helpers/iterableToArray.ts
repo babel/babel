@@ -1,6 +1,9 @@
 /* @minVersion 7.0.0-beta.0 */
 
-export default function _iterableToArray<T>(iter: Iterable<T>) {
+export default function _iterableToArray<T>(
+  iter: Iterable<T>,
+  holes?: number[],
+) {
   // no == null check: reading the property of null/undefined must throw,
   // like it does when spreading them
   var iterator =
@@ -19,7 +22,7 @@ export default function _iterableToArray<T>(iter: Iterable<T>) {
   // don't use Array.from, it would read the iterator a second time
   var arr: T[] = [];
   for (var it = iterator.call(iter), step; !(step = it.next()).done;) {
-    arr.push(step.value);
+    arr.push(holes && holes.indexOf(arr.length) !== -1 ? void 0 : step.value);
   }
   return arr;
 }

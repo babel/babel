@@ -15,7 +15,7 @@ class MyArray {
   }
 }
 var arr = new MyArray();
-var _arr = babelHelpers.toArray(arr),
+var _arr = babelHelpers.toArray(arr, void 0, [0]),
   _arr$ = _arr[1],
   _ = _arr$.p,
   rest1 = babelHelpers.objectWithoutProperties(_arr$, ["p"]),
