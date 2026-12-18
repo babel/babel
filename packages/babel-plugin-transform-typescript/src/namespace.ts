@@ -1,6 +1,6 @@
 import { template, types as t, type NodePath } from "@babel/core";
 
-import { registerGlobalType } from "./global-types.ts";
+import { GLOBAL_TYPES, registerGlobalType } from "./global-types.ts";
 import { EXPORTED_CONST_ENUMS_IN_NAMESPACE } from "./const-enum.ts";
 
 export function getFirstIdentifier(node: t.TSEntityName): t.Identifier {
@@ -33,11 +33,18 @@ export default function transpileNamespace(
   }
 
   const name = getFirstIdentifier(path.node.id).name;
-  const value = handleNested(path, path.node);
+  const program = path.findParent(p => p.isProgram()) as NodePath<t.Program>;
+  const value = handleNested(
+    path,
+    path.node,
+    name =>
+      !path.scope.hasBinding(name, { noGlobals: true }) &&
+      (GLOBAL_TYPES.get(program.scope)!.has(name) ||
+        declaresType(program.node.body, name)),
+  );
   if (value === null) {
     // This means that `path` is a type-only namespace.
     // We call `registerGlobalType` here to allow it to be stripped.
-    const program = path.findParent(p => p.isProgram())!;
     registerGlobalType(program.scope, name);
 
     path.remove();
@@ -140,12 +147,49 @@ function buildNestedAmbientModuleError(path: NodePath, node: t.Node) {
   );
 }
 
+function declaresType(body: t.Statement[], name: string) {
+  return body.some(node => {
+    const declaration = t.isExportNamedDeclaration(node)
+      ? node.declaration
+      : node;
+    switch (declaration?.type) {
+      case "TSInterfaceDeclaration":
+      case "TSTypeAliasDeclaration":
+      case "TSImportEqualsDeclaration":
+        return declaration.id.name === name;
+      case "TSModuleDeclaration":
+        return (
+          !t.isStringLiteral(declaration.id) &&
+          getFirstIdentifier(declaration.id).name === name
+        );
+      default:
+        return false;
+    }
+  });
+}
+
+function isTypeAlias(
+  path: NodePath,
+  { moduleReference }: t.TSImportEqualsDeclaration,
+  isType: (name: string) => boolean,
+) {
+  if (t.isTSExternalModuleReference(moduleReference)) {
+    throw path.hub.buildError(
+      moduleReference,
+      "Import declarations in a namespace cannot reference a module.",
+      Error,
+    );
+  }
+  return isType(getFirstIdentifier(moduleReference).name);
+}
+
 function handleNested(
   path: NodePath,
   node: t.TSModuleDeclaration,
+  isOuterType: (name: string) => boolean,
   parentExport?: t.Expression,
 ): t.Statement | null {
-  const names = new Set();
+  const names = new Set<string>();
   const realName = t.isIdentifier(node.id)
     ? node.id
     : getFirstIdentifier(node.id as unknown as t.TSQualifiedName);
@@ -174,6 +218,12 @@ function handleNested(
     namespaceTopLevel = body;
   }
 
+  const originalBody = [...namespaceTopLevel];
+  const isType = (name: string) =>
+    name !== realName.name &&
+    !names.has(name) &&
+    (declaresType(originalBody, name) || isOuterType(name));
+
   let isEmpty = true;
 
   for (let i = 0; i < namespaceTopLevel.length; i++) {
@@ -187,7 +237,7 @@ function handleNested(
           throw buildNestedAmbientModuleError(path, subNode);
         }
 
-        const transformed = handleNested(path, subNode);
+        const transformed = handleNested(path, subNode, isType);
         if (transformed !== null) {
           isEmpty = false;
           const moduleName = subNode.id.name;
@@ -220,6 +270,13 @@ function handleNested(
         }
         continue;
       }
+      case "TSImportEqualsDeclaration":
+        if (isTypeAlias(path, subNode, isType)) {
+          namespaceTopLevel.splice(i--, 1);
+        } else {
+          names.add(subNode.id.name);
+        }
+        continue;
       default:
         isEmpty &&= t.isTypeScript(subNode);
         // Neither named declaration nor export, continue to next item.
@@ -232,11 +289,20 @@ function handleNested(
       continue;
     }
 
+    if (
+      t.isTSImportEqualsDeclaration(subNode.declaration) &&
+      isTypeAlias(path, subNode.declaration, isType)
+    ) {
+      namespaceTopLevel.splice(i--, 1);
+      continue;
+    }
+
     // Transform the export declarations that occur inside of a namespace.
     switch (subNode.declaration!.type) {
       case "TSEnumDeclaration":
         EXPORTED_CONST_ENUMS_IN_NAMESPACE.add(subNode.declaration);
       // fallthrough
+      case "TSImportEqualsDeclaration":
       case "FunctionDeclaration":
       case "ClassDeclaration": {
         isEmpty = false;
@@ -275,6 +341,7 @@ function handleNested(
         const transformed = handleNested(
           path,
           subNode.declaration,
+          isType,
           t.identifier(name),
         );
         if (transformed !== null) {
