@@ -63,13 +63,35 @@ type PropertyInfo = {
 };
 
 /**
- * Whether the key is a variable assigned once, before the key is evaluated
- * and in the same function as the class, so that its value cannot change
- * while the class is defined.
+ * Whether the function runs once, in place and without being suspended, like
+ * the strict arrow function of the class features transform, compiled or not.
+ * A function can call itself again by its name or `arguments.callee`.
  */
-function isAssignedOnceBefore(keyPath: NodePath, path: NodePath<t.Class>) {
-  if (!keyPath.isIdentifier()) return false;
-  const binding = path.scope.getBinding(keyPath.node.name);
+function isCalledOnceInPlace(path: NodePath<t.Function>) {
+  const { node } = path;
+  return (
+    !node.async &&
+    !node.generator &&
+    (path.isArrowFunctionExpression() ||
+      (path.isFunctionExpression() &&
+        !path.node.id &&
+        path.get("body").isInStrictMode())) &&
+    path.parentPath.isCallExpression({ callee: node })
+  );
+}
+
+/**
+ * Whether the expression is a variable assigned once, before it is evaluated
+ * and in the same function as the class, so that its value cannot change
+ * while the class is defined, nor later with `readLater`.
+ */
+function isAssignedOnceBefore(
+  refPath: NodePath,
+  path: NodePath<t.Class>,
+  readLater = false,
+) {
+  if (!refPath.isIdentifier()) return false;
+  const binding = path.scope.getBinding(refPath.node.name);
   if (
     (binding?.kind !== "var" && binding?.kind !== "let") ||
     !binding.path.isVariableDeclarator() ||
@@ -79,11 +101,33 @@ function isAssignedOnceBefore(keyPath: NodePath, path: NodePath<t.Class>) {
     return false;
   }
   const [assignment] = binding.constantViolations;
-  const functionParent = path.scope.getFunctionParent();
+  if (
+    assignment.scope.getFunctionParent() !== path.scope.getFunctionParent() ||
+    assignment._guessExecutionStatusRelativeTo(refPath) !== "before"
+  ) {
+    return false;
+  }
+  // Other scripts can reassign a global variable. Block scoping also makes
+  // the variables of top-level blocks global.
+  const program = binding.scope.getProgramParent();
+  const functionParent = binding.scope.getFunctionParent();
+  if (
+    readLater &&
+    !functionParent &&
+    program.path.isProgram({ sourceType: "script" })
+  ) {
+    return false;
+  }
+  // The class must run once per declaration of the variable. Block scoping
+  // can move a variable out of a loop body, which matters if it is read later.
+  const { block } = readLater ? functionParent || program : binding.scope;
   return (
-    binding.scope.getFunctionParent() === functionParent &&
-    assignment.scope.getFunctionParent() === functionParent &&
-    assignment._guessExecutionStatusRelativeTo(keyPath) === "before"
+    path.findParent(
+      p =>
+        p.node === block ||
+        (p.isFunction() && !isCalledOnceInPlace(p)) ||
+        (readLater && p.isLoop()),
+    )?.node === block
   );
 }
 
@@ -755,7 +799,21 @@ export default function transformClass(
     const closureParams = [];
     const closureArgs = [];
 
-    if (superName) {
+    // A heritage memoised in a variable that keeps its value is not passed to
+    // the closure. Only Babel's variables: the user's can be shadowed, or
+    // reassigned by a direct eval. Methods only read it under these assumptions.
+    if (
+      superName &&
+      !(
+        t.isIdentifier(superName) &&
+        scope.hasUid(superName.name) &&
+        isAssignedOnceBefore(
+          path.get("superClass") as NodePath,
+          path,
+          assumptions.constantSuper || assumptions.superIsCallableConstructor,
+        )
+      )
+    ) {
       let arg = t.cloneNode(superName);
       if (
         t.isIdentifier(superName) &&

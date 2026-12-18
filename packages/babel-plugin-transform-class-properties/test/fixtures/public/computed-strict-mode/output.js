@@ -10,23 +10,22 @@ var A = (() => {
     delete object.x;
   })();
   _unchanged = unchanged();
-  var _ref2 = _ref;
   function A() {
     babelHelpers.classCallCheck(this, A);
     babelHelpers.defineProperty(this, _x, 1);
     babelHelpers.defineProperty(this, _unchanged, 3);
   }
   babelHelpers.createClass(A, [{
-    key: _ref2,
+    key: _ref,
     value: function () {}
   }]);
   babelHelpers.defineProperty(A, _call, 2);
   return A;
 })();
 function* gen() {
-  var _yield$x, _ref3;
+  var _yield$x, _ref2;
   _yield$x = yield x = 1;
-  _ref3 = ({
+  _ref2 = ({
     [yield]() {}
   }, x = 1);
   var B = /*#__PURE__*/babelHelpers.createClass(function B() {
@@ -34,18 +33,18 @@ function* gen() {
 
     babelHelpers.classCallCheck(this, B);
     babelHelpers.defineProperty(this, _yield$x, 1);
-    babelHelpers.defineProperty(this, _ref3, 2);
+    babelHelpers.defineProperty(this, _ref2, 2);
   });
 }
 async function asyncFn() {
-  var _ref4;
-  _ref4 = ({
+  var _ref3;
+  _ref3 = ({
     [await 1]() {}
   }, x = 1);
   var C = /*#__PURE__*/babelHelpers.createClass(function C() {
     "use strict";
 
     babelHelpers.classCallCheck(this, C);
-    babelHelpers.defineProperty(this, _ref4, 1);
+    babelHelpers.defineProperty(this, _ref3, 1);
   });
 }

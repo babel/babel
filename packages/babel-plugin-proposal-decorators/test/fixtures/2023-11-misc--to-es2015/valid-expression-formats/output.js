@@ -9,8 +9,8 @@ class Foo {
   }
   method() {}
   makeClass() {
-    var _Nested;
-    let _barDecs, _init_bar, _init_extra_bar, _ref;
+    var _ref, _Nested;
+    let _barDecs, _init_bar, _init_extra_bar;
     return _ref = (_barDecs = babelHelpers.classPrivateFieldGet2(_a, this), "bar"), _Nested = class Nested {
       constructor() {
         babelHelpers.defineProperty(this, _ref, _init_bar(this));

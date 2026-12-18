@@ -1,6 +1,7 @@
 import { types as t } from "@babel/core";
 import type { NodePath, Scope } from "@babel/core";
 import annotateAsPure from "@babel/helper-annotate-as-pure";
+import { isExtractedKey, isMovedHeritage } from "./misc.ts";
 
 // Class bodies are always strict: the code moved out of a class that is in
 // sloppy code must be kept strict.
@@ -143,10 +144,14 @@ export function needsStrictFunction(
   const { superClass } = path.node;
   if (superClass && usesEnclosingFunction(superClass)) return false;
   let needed = false;
+  let hasExtractedKeys = false;
   for (const element of elements) {
     const { node } = element;
     if ("computed" in node && node.computed) {
       if (usesEnclosingFunction(node.key)) return false;
+      hasExtractedKeys ||= isExtractedKey(
+        element as NodePath<t.ClassProperty | t.ClassMethod>,
+      );
       needed ||= dependsOnStrictMode(element.get("key") as NodePath);
     }
     if (element.isClassPrivateMethod()) {
@@ -160,6 +165,10 @@ export function needsStrictFunction(
     ) {
       needed ||= dependsOnStrictMode(element.get("value") as NodePath);
     }
+  }
+  // The heritage moves out of the class with the keys
+  if (hasExtractedKeys && isMovedHeritage(path)) {
+    needed ||= dependsOnStrictMode(path.get("superClass") as NodePath);
   }
   return needed;
 }

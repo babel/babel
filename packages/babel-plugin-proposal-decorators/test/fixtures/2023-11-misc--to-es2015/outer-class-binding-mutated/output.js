@@ -1,6 +1,6 @@
 {
-  var _K;
-  let _computedKeyDecs, _computedKey, _init_computedKey, _init_extra_computedKey, _ref;
+  var _ref, _K;
+  let _computedKeyDecs, _computedKey, _init_computedKey, _init_extra_computedKey;
   "class binding in plain class, decorated field, and computed keys";
   const errs = [];
   const fns = [];
@@ -65,8 +65,7 @@
   _classDecs = [capture(() => _K2), assertUninitialized(() => _K2)];
   let _K2, _t_K;
   {
-    var _K3;
-    let _ref2;
+    var _ref2, _K3;
     let _K2;
     _ref2 = (_computedKeyDecs2 = capture(() => _K2), _computedKey2 = babelHelpers.toPropertyKey(capture(() => _K2)));
     class K {
@@ -113,8 +112,7 @@
   _classDecs2 = [capture(() => _K4), assertUninitialized(() => _K4)];
   let _K4, _t_K2;
   {
-    var _Class;
-    let _K5, _ref3;
+    var _K5, _Class, _ref3;
     let _K4;
     new (_K5 = (_K6 => {
       "use strict";
@@ -167,8 +165,7 @@
     _classDecs3 = [capture(await (() => _K7)), assertUninitialized(await (() => _K7))];
     let _K7, _t_K3;
     {
-      var _K8;
-      let _ref4;
+      var _ref4, _K8;
       let _K7;
       _ref4 = (_computedKeyDecs4 = capture(await (() => _K7)), _computedKey5 = babelHelpers.toPropertyKey(capture(await (() => _K7))));
       class K {

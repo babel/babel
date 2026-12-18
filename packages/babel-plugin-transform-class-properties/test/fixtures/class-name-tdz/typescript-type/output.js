@@ -1,4 +1,5 @@
-let _aDecs, _init_a, _init_extra_a, _ref;
+var _ref;
+let _aDecs, _init_a, _init_extra_a;
 let Foo = (_Foo => {
   "use strict";
 

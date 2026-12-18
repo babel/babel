@@ -5,7 +5,7 @@ var object = {
     key: "a"
   },
   method() {
-    let _super$key;
+    var _super$key;
     var _A_brand = /*#__PURE__*/new WeakSet();
     _super$key = super.key;
     class A {
