@@ -35,7 +35,7 @@ function normalizeParserOptions(
   if (
     !process.env.BABEL_8_BREAKING &&
     options.sourceType === "commonjs" &&
-    !semver.satisfies(version, REQUIRED_VERSION(">=7.28.0"))
+    !semver.satisfies(version, REQUIRED_VERSION("^7.28.0"))
   ) {
     options.sourceType = "script";
     options.ecmaFeatures = {
