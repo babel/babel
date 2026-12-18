@@ -25,6 +25,24 @@ This file contains the changelog from v7.28.6 onwards. Changes in this file are 
 
 <!-- DO NOT CHANGE THESE COMMENTS - See .github/actions/trigger-github-release/update-changelog.js -->
 <!-- insert-new-changelog-here -->
+## v7.29.21 (2026-12-18)
+
+#### :eyeglasses: Spec Compliance
+* `babel-parser`
+  * [#18963](https://github.com/babel/babel/pull/18963) fix(parser): reject trailing comma after rest in flow async arrows ([@babel-bot](https://github.com/babel-bot))
+
+#### :bug: Bug Fix
+* `babel-generator`, `babel-plugin-proposal-decorators`, `babel-plugin-proposal-do-expressions`, `babel-plugin-transform-typescript`, `babel-traverse`
+  * [#18980](https://github.com/babel/babel/pull/18980) fix(generator): parenthesize string statements in directive position ([@babel-bot](https://github.com/babel-bot))
+* `babel-plugin-proposal-import-defer`
+  * [#18973](https://github.com/babel/babel/pull/18973) fix: Ignore type imports when merging defer and eager imports ([@babel-bot](https://github.com/babel-bot))
+* `babel-parser`
+  * [#18969](https://github.com/babel/babel/pull/18969) fix(parser): allow TS interfaces and type aliases named `eval` or `arguments` ([@babel-bot](https://github.com/babel-bot))
+  * [#18968](https://github.com/babel/babel/pull/18968) fix(parser): make class bodies strict with the placeholders plugin ([@babel-bot](https://github.com/babel-bot))
+
+#### :running_woman: Performance
+* `babel-core`
+  * [#18970](https://github.com/babel/babel/pull/18970) perf(core): read each AST property once in cloneDeep ([@babel-bot](https://github.com/babel-bot))
 ## v7.29.20 (2026-12-15)
 
 #### :eyeglasses: Spec Compliance
