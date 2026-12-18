@@ -610,7 +610,12 @@ export class Emitter {
         );
 
         self.emitAssign(
-          path.node.left as t.AssignmentExpression["left"],
+          // The assignment target is evaluated again in every iteration, so
+          // it must be exploded here: it can contain a leap, such as
+          // `for (obj[yield] in keys)`.
+          self.explodeExpression(
+            path.get("left") as NodePath<t.Expression>,
+          ) as t.AssignmentExpression["left"],
           t.memberExpression(
             t.cloneNode(keyInfoTmpVar),
             t.identifier("value"),
@@ -1062,6 +1067,15 @@ export class Emitter {
     // certainly have to be exploded in order to maintain the order of their
     // side effects relative to the leaping child(ren).
     const hasLeapingChildren = meta.containsLeapInChildren(expr);
+
+    // Assignment targets such as `[a = yield b] = c` and
+    // `for ({ [yield]: a } in obj)` reach here as patterns.
+    if (t.isArrayPattern(expr) || t.isObjectPattern(expr)) {
+      throw path.buildCodeFrameError(
+        "Destructuring containing `yield` or `await` is not supported by the regenerator transform. " +
+          "Please add @babel/plugin-transform-destructuring to your Babel config.",
+      );
+    }
 
     // If ignoreResult is true, then we must take full responsibility for
     // emitting the expression with all its side effects, and we should not
