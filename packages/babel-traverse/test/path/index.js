@@ -1,6 +1,9 @@
-import { NodePath } from "../../lib/index.js";
+import _traverse, { NodePath } from "../../lib/index.js";
 import { itBabel7NoESM, itBabel8 } from "$repo-utils";
+
+import { parse } from "@babel/parser";
 import * as t from "@babel/types";
+const traverse = _traverse.default || _traverse;
 
 describe("NodePath", () => {
   describe("setData/getData", () => {
@@ -289,6 +292,20 @@ describe("NodePath", () => {
           "willIMaybeExecuteBefore",
         ]
       `);
+    });
+  });
+
+  describe("toString", () => {
+    it("keeps the parentheses of a string statement", () => {
+      let path;
+      traverse(parse(`("use strict");`), {
+        ExpressionStatement(_path) {
+          path = _path;
+          _path.stop();
+        },
+      });
+
+      expect(path.toString()).toBe(`("use strict");`);
     });
   });
 });
