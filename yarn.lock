@@ -1616,7 +1616,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/plugin-proposal-regexp-buffer-boundaries@workspace:packages/babel-plugin-proposal-regexp-buffer-boundaries":
+"@babel/plugin-proposal-regexp-buffer-boundaries@workspace:^, @babel/plugin-proposal-regexp-buffer-boundaries@workspace:packages/babel-plugin-proposal-regexp-buffer-boundaries":
   version: 0.0.0-use.local
   resolution: "@babel/plugin-proposal-regexp-buffer-boundaries@workspace:packages/babel-plugin-proposal-regexp-buffer-boundaries"
   dependencies:
@@ -3778,6 +3778,7 @@ __metadata:
     "@babel/plugin-proposal-import-defer": "workspace:^"
     "@babel/plugin-proposal-optional-chaining-assign": "workspace:^"
     "@babel/plugin-proposal-pipeline-operator": "workspace:^"
+    "@babel/plugin-proposal-regexp-buffer-boundaries": "workspace:^"
     "@babel/plugin-proposal-throw-expressions": "workspace:^"
     "@babel/plugin-syntax-decorators": "workspace:^"
     "@babel/plugin-syntax-destructuring-private": "workspace:^"
