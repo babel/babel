@@ -12,6 +12,9 @@
   ],
   "references": [
     {
+      "path": "../../packages/babel-helper-optional-chaining"
+    },
+    {
       "path": "../../packages/babel-helper-plugin-utils"
     },
     {
@@ -19,9 +22,6 @@
     },
     {
       "path": "../../packages/babel-plugin-syntax-optional-chaining-assign"
-    },
-    {
-      "path": "../../packages/babel-plugin-transform-optional-chaining"
     },
     {
       "path": "../../packages/babel-core"
