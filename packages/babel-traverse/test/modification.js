@@ -4,8 +4,10 @@ import { IS_BABEL_8 } from "$repo-utils";
 
 import _traverse from "../lib/index.js";
 import _generate from "@babel/generator";
+import _template from "@babel/template";
 const traverse = _traverse.default || _traverse;
 const generate = _generate.default || _generate;
+const template = _template.default || _template;
 
 function getPath(code, parserOpts) {
   const ast = parse(code, parserOpts);
@@ -75,6 +77,36 @@ describe("modification", function () {
     });
   });
   describe("unshiftContainer", function () {
+    it("inserts a string statement that prints as a directive", function () {
+      const ast = parse(`foo();`);
+      traverse(ast, {
+        Program(path) {
+          path.unshiftContainer("body", template.statement.ast`"use client"`);
+          path.stop();
+        },
+      });
+      const { code } = generate(ast);
+
+      expect(code).toBe(`"use client";\nfoo();`);
+      expect(parse(code).program.directives).toHaveLength(1);
+    });
+
+    it("keeps a parenthesized string from becoming a directive", function () {
+      const ast = parse(`("use strict"); foo();`);
+      traverse(ast, {
+        Program(path) {
+          path.unshiftContainer("body", template.statement.ast`"use client"`);
+          path.stop();
+        },
+      });
+      const { code } = generate(ast);
+
+      expect(code).toBe(`"use client";\n("use strict");\nfoo();`);
+      expect(parse(code).program.directives.map(d => d.value.value)).toEqual([
+        "use client",
+      ]);
+    });
+
     it("unshifts identifier into params", function () {
       const rootPath = getPath("function test(a) {}");
       rootPath.unshiftContainer("params", t.identifier("b"));

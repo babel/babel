@@ -8,7 +8,7 @@ const x = n => {
         break;
       case 1:
         {
-          "a";
+          ("a");
           {
             const c = 1;
             {
@@ -19,7 +19,7 @@ const x = n => {
       case 2:
       case 3:
         {
-          "b";
+          ("b");
           if (n === 2) {
             const c = 1;
           } else {
