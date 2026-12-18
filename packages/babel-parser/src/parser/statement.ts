@@ -3159,50 +3159,51 @@ export default abstract class StatementParser extends ExpressionParser {
     this.expect(tt.braceL);
 
     const attrs = [];
-    const attrNames = new Set();
+    const attrNames = new Set<string>();
 
     do {
       if (this.match(tt.braceR)) {
         break;
       }
 
-      const node = this.startNode<N.ImportAttribute>();
-
-      // parse AssertionKey : IdentifierName, StringLiteral
-      const keyName = this.state.value;
-      // check if we already have an entry for an attribute
-      // if a duplicate entry is found, throw an error
-      // for now this logic will come into play only when someone declares `type` twice
-      if (attrNames.has(keyName)) {
-        this.raise(
-          Errors.ModuleAttributesWithDuplicateKeys,
-          this.state.startLoc,
-          {
-            key: keyName,
-          },
-        );
-      }
-      attrNames.add(keyName);
-      if (this.match(tt.string)) {
-        node.key = this.parseStringLiteral(keyName);
-      } else {
-        node.key = this.parseIdentifier(true);
-      }
-      this.expect(tt.colon);
-
-      if (!this.match(tt.string)) {
-        throw this.raise(
-          Errors.ModuleAttributeInvalidValue,
-          this.state.startLoc,
-        );
-      }
-      node.value = this.parseStringLiteral(this.state.value);
-      attrs.push(this.finishNode(node, "ImportAttribute"));
+      attrs.push(this.parseImportAttribute(attrNames));
     } while (this.eat(tt.comma));
 
     this.expect(tt.braceR);
 
     return attrs;
+  }
+
+  parseImportAttribute(attrNames: Set<string>): N.ImportAttribute {
+    const node = this.startNode<N.ImportAttribute>();
+
+    // parse AssertionKey : IdentifierName, StringLiteral
+    const keyName = this.state.value;
+    // check if we already have an entry for an attribute
+    // if a duplicate entry is found, throw an error
+    // for now this logic will come into play only when someone declares `type` twice
+    if (attrNames.has(keyName)) {
+      this.raise(
+        Errors.ModuleAttributesWithDuplicateKeys,
+        this.state.startLoc,
+        {
+          key: keyName,
+        },
+      );
+    }
+    attrNames.add(keyName);
+    if (this.match(tt.string)) {
+      node.key = this.parseStringLiteral(keyName);
+    } else {
+      node.key = this.parseIdentifier(true);
+    }
+    this.expect(tt.colon);
+
+    if (!this.match(tt.string)) {
+      throw this.raise(Errors.ModuleAttributeInvalidValue, this.state.startLoc);
+    }
+    node.value = this.parseStringLiteral(this.state.value);
+    return this.finishNode(node, "ImportAttribute");
   }
 
   maybeParseImportAttributes(
