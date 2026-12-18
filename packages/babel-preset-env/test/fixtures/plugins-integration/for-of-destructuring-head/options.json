@@ -1,0 +1,4 @@
+{
+  "targets": "node 4",
+  "presets": ["env"]
+}

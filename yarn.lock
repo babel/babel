@@ -130,6 +130,30 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@babel-baseline/plugin-proposal-destructuring-private@npm:@babel/plugin-proposal-destructuring-private@8.1.5":
+  version: 8.1.5
+  resolution: "@babel/plugin-proposal-destructuring-private@npm:8.1.5"
+  dependencies:
+    "@babel/helper-plugin-utils": "npm:^8.1.5"
+    "@babel/plugin-transform-destructuring": "npm:^8.1.5"
+    "@babel/plugin-transform-parameters": "npm:^8.1.5"
+  peerDependencies:
+    "@babel/core": ^8.0.0
+  checksum: 10/c32eb547cc1b0e0101d58d710048367e834dde63b44e1c590e3a50bad2d39401dc9eea798c6b676f141f9b9c9f77b39c8867c7d42a169f748f891256452e3bee
+  languageName: node
+  linkType: hard
+
+"@babel-baseline/plugin-transform-destructuring@npm:@babel/plugin-transform-destructuring@8.1.5, @babel/plugin-transform-destructuring@npm:^8.1.5":
+  version: 8.1.5
+  resolution: "@babel/plugin-transform-destructuring@npm:8.1.5"
+  dependencies:
+    "@babel/helper-plugin-utils": "npm:^8.1.5"
+  peerDependencies:
+    "@babel/core": ^8.0.0
+  checksum: 10/edabff5bab603008ea35ac8b88f7c9b5aff84cb9514a5db93ed8f2934da48d0e4e07b88c1d5c39f2e3f3e3855660536a5349182467142c93881b7d059ee1bb55
+  languageName: node
+  linkType: hard
+
 "@babel-baseline/plugin-transform-modules-commonjs@npm:@babel/plugin-transform-modules-commonjs@8.1.5, @babel/plugin-transform-modules-commonjs@npm:^8.1.5":
   version: 8.1.5
   resolution: "@babel/plugin-transform-modules-commonjs@npm:8.1.5"
@@ -139,6 +163,20 @@ __metadata:
   peerDependencies:
     "@babel/core": ^8.0.0
   checksum: 10/8cb90be209946c3b7be830a1319d491ef2c18f8ae04e055b0f17f231b832a8cb166dd0826d1dab6a8f51f000144862509006acaed9e3ac9f435dcd623cf5c14c
+  languageName: node
+  linkType: hard
+
+"@babel-baseline/plugin-transform-object-rest-spread@npm:@babel/plugin-transform-object-rest-spread@8.1.5, @babel/plugin-transform-object-rest-spread@npm:^8.1.5":
+  version: 8.1.5
+  resolution: "@babel/plugin-transform-object-rest-spread@npm:8.1.5"
+  dependencies:
+    "@babel/helper-compilation-targets": "npm:^8.1.5"
+    "@babel/helper-plugin-utils": "npm:^8.1.5"
+    "@babel/plugin-transform-destructuring": "npm:^8.1.5"
+    "@babel/plugin-transform-parameters": "npm:^8.1.5"
+  peerDependencies:
+    "@babel/core": ^8.0.0
+  checksum: 10/24a8e22ec74f48a93b38f22fdbe88e44ebc403e86edfc53180580f0d493604a7f4bbe276fa73f23e6b5854d39f8a455e72476c0081908cf10ad385bf3a130102
   languageName: node
   linkType: hard
 
@@ -265,7 +303,10 @@ __metadata:
     "@babel-baseline/helper-compilation-targets": "npm:@babel/helper-compilation-targets@8.1.5"
     "@babel-baseline/helper-validator-identifier": "npm:@babel/helper-validator-identifier@8.1.5"
     "@babel-baseline/parser": "npm:@babel/parser@8.1.7"
+    "@babel-baseline/plugin-proposal-destructuring-private": "npm:@babel/plugin-proposal-destructuring-private@8.1.5"
+    "@babel-baseline/plugin-transform-destructuring": "npm:@babel/plugin-transform-destructuring@8.1.5"
     "@babel-baseline/plugin-transform-modules-commonjs": "npm:@babel/plugin-transform-modules-commonjs@8.1.5"
+    "@babel-baseline/plugin-transform-object-rest-spread": "npm:@babel/plugin-transform-object-rest-spread@8.1.5"
     "@babel-baseline/preset-env": "npm:@babel/preset-env@8.1.5"
     "@babel-baseline/preset-typescript": "npm:@babel/preset-typescript@8.1.5"
     "@babel-baseline/traverse": "npm:@babel/traverse@8.1.7"
@@ -276,7 +317,10 @@ __metadata:
     "@babel/helper-compilation-targets": "workspace:^"
     "@babel/helper-validator-identifier": "workspace:^"
     "@babel/parser": "workspace:^"
+    "@babel/plugin-proposal-destructuring-private": "workspace:^"
+    "@babel/plugin-transform-destructuring": "workspace:^"
     "@babel/plugin-transform-modules-commonjs": "workspace:^"
+    "@babel/plugin-transform-object-rest-spread": "workspace:^"
     "@babel/preset-env": "workspace:^"
     "@babel/preset-flow": "workspace:^"
     "@babel/preset-typescript": "workspace:^"
@@ -699,6 +743,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@babel/helper-create-destructuring-plugin@workspace:^, @babel/helper-create-destructuring-plugin@workspace:packages/babel-helper-create-destructuring-plugin":
+  version: 0.0.0-use.local
+  resolution: "@babel/helper-create-destructuring-plugin@workspace:packages/babel-helper-create-destructuring-plugin"
+  dependencies:
+    "@babel/core": "workspace:^"
+    "@babel/helper-named-evaluation": "workspace:^"
+    "@babel/helper-plugin-test-runner": "workspace:^"
+    "@babel/helper-replace-supers": "workspace:^"
+    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
+    "@babel/plugin-transform-class-properties": "workspace:^"
+    "@babel/plugin-transform-parameters": "workspace:^"
+    verkit: "catalog:"
+  peerDependencies:
+    "@babel/core": ^8.0.0
+  languageName: unknown
+  linkType: soft
+
 "@babel/helper-create-regexp-features-plugin@npm:^8.1.5":
   version: 8.1.5
   resolution: "@babel/helper-create-regexp-features-plugin@npm:8.1.5"
@@ -886,6 +947,17 @@ __metadata:
     "@babel/traverse": "workspace:^"
   peerDependencies:
     "@babel/core": ^8.0.0
+  languageName: unknown
+  linkType: soft
+
+"@babel/helper-named-evaluation@workspace:^, @babel/helper-named-evaluation@workspace:packages/babel-helper-named-evaluation":
+  version: 0.0.0-use.local
+  resolution: "@babel/helper-named-evaluation@workspace:packages/babel-helper-named-evaluation"
+  dependencies:
+    "@babel/generator": "workspace:^"
+    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"
+    "@babel/parser": "workspace:^"
+    "@babel/types": "workspace:^"
   languageName: unknown
   linkType: soft
 
@@ -1443,14 +1515,11 @@ __metadata:
   resolution: "@babel/plugin-proposal-destructuring-private@workspace:packages/babel-plugin-proposal-destructuring-private"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/helper-create-destructuring-plugin": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
     "@babel/plugin-transform-class-properties": "workspace:^"
     "@babel/plugin-transform-class-static-block": "workspace:^"
-    "@babel/plugin-transform-destructuring": "workspace:^"
-    "@babel/plugin-transform-parameters": "workspace:^"
-    "@babel/traverse": "workspace:^"
-    "@babel/types": "workspace:^"
   peerDependencies:
     "@babel/core": ^8.0.0
   languageName: unknown
@@ -2281,22 +2350,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@babel/plugin-transform-destructuring@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/plugin-transform-destructuring@npm:8.1.5"
-  dependencies:
-    "@babel/helper-plugin-utils": "npm:^8.1.5"
-  peerDependencies:
-    "@babel/core": ^8.0.0
-  checksum: 10/edabff5bab603008ea35ac8b88f7c9b5aff84cb9514a5db93ed8f2934da48d0e4e07b88c1d5c39f2e3f3e3855660536a5349182467142c93881b7d059ee1bb55
-  languageName: node
-  linkType: hard
-
 "@babel/plugin-transform-destructuring@workspace:^, @babel/plugin-transform-destructuring@workspace:packages/babel-plugin-transform-destructuring":
   version: 0.0.0-use.local
   resolution: "@babel/plugin-transform-destructuring@workspace:packages/babel-plugin-transform-destructuring"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/helper-create-destructuring-plugin": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
   peerDependencies:
@@ -2418,9 +2477,10 @@ __metadata:
   resolution: "@babel/plugin-transform-explicit-resource-management@workspace:packages/babel-plugin-transform-explicit-resource-management"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/helper-create-destructuring-plugin": "workspace:^"
+    "@babel/helper-named-evaluation": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
-    "@babel/plugin-transform-destructuring": "workspace:^"
   peerDependencies:
     "@babel/core": ^8.0.0
   languageName: unknown
@@ -2892,31 +2952,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@babel/plugin-transform-object-rest-spread@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/plugin-transform-object-rest-spread@npm:8.1.5"
-  dependencies:
-    "@babel/helper-compilation-targets": "npm:^8.1.5"
-    "@babel/helper-plugin-utils": "npm:^8.1.5"
-    "@babel/plugin-transform-destructuring": "npm:^8.1.5"
-    "@babel/plugin-transform-parameters": "npm:^8.1.5"
-  peerDependencies:
-    "@babel/core": ^8.0.0
-  checksum: 10/24a8e22ec74f48a93b38f22fdbe88e44ebc403e86edfc53180580f0d493604a7f4bbe276fa73f23e6b5854d39f8a455e72476c0081908cf10ad385bf3a130102
-  languageName: node
-  linkType: hard
-
 "@babel/plugin-transform-object-rest-spread@workspace:^, @babel/plugin-transform-object-rest-spread@workspace:packages/babel-plugin-transform-object-rest-spread":
   version: 0.0.0-use.local
   resolution: "@babel/plugin-transform-object-rest-spread@workspace:packages/babel-plugin-transform-object-rest-spread"
   dependencies:
     "@babel/core": "workspace:^"
     "@babel/helper-compilation-targets": "workspace:^"
+    "@babel/helper-create-destructuring-plugin": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
-    "@babel/parser": "workspace:^"
-    "@babel/plugin-transform-destructuring": "workspace:^"
-    "@babel/plugin-transform-parameters": "workspace:^"
   peerDependencies:
     "@babel/core": ^8.0.0
   languageName: unknown
@@ -3013,6 +3057,7 @@ __metadata:
   resolution: "@babel/plugin-transform-parameters@workspace:packages/babel-plugin-transform-parameters"
   dependencies:
     "@babel/core": "workspace:^"
+    "@babel/helper-named-evaluation": "workspace:^"
     "@babel/helper-plugin-test-runner": "workspace:^"
     "@babel/helper-plugin-utils": "workspace:^"
     "@babel/helper-skip-transparent-expression-wrappers": "workspace:^"

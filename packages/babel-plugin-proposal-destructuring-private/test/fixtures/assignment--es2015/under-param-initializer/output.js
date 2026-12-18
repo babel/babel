@@ -1,12 +1,11 @@
-var _m2;
 let a;
 let C = (_C => {
   "use strict";
 
   class C {
-    static m(r = (_m2 = C, {
+    static m(r = ({
       a
-    } = babelHelpers.assertClassBrand(C, _m2, _x)._, _m2)) {}
+    } = _x._, C)) {}
   }
   _C = C;
   var _x = {
@@ -16,11 +15,10 @@ let C = (_C => {
     }
   };
   (() => {
-    var _m;
     let b;
-    (function f(r = (_m = _C, {
+    (function f(r = ({
       b
-    } = babelHelpers.assertClassBrand(_C, _m, _x)._, _m)) {})();
+    } = _x._, _C)) {})();
   })();
   return C;
 })();
