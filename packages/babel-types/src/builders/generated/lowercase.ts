@@ -874,7 +874,13 @@ export function unaryExpression(
 }
 export function updateExpression(
   operator: "++" | "--",
-  argument: t.Identifier | t.MemberExpression,
+  argument:
+    | t.Identifier
+    | t.MemberExpression
+    | t.TSAsExpression
+    | t.TSSatisfiesExpression
+    | t.TSTypeAssertion
+    | t.TSNonNullExpression,
   prefix: boolean = false,
 ): t.UpdateExpression {
   const node: t.UpdateExpression = {

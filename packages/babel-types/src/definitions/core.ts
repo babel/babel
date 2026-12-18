@@ -1144,7 +1144,11 @@ defineType("UpdateExpression", {
       default: false,
     },
     argument: {
-      validate: assertNodeType("Identifier", "MemberExpression"),
+      validate: assertNodeType(
+        "Identifier",
+        "MemberExpression",
+        ...TSTransparentExpressionTypes,
+      ),
     },
     operator: {
       validate: assertOneOf(...UPDATE_OPERATORS),
