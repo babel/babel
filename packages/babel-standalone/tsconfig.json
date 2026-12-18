@@ -57,6 +57,9 @@
       "path": "../../packages/babel-plugin-proposal-pipeline-operator"
     },
     {
+      "path": "../../packages/babel-plugin-proposal-regexp-buffer-boundaries"
+    },
+    {
       "path": "../../packages/babel-plugin-proposal-throw-expressions"
     },
     {
