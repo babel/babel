@@ -49,6 +49,10 @@ echo "export default () => () => {}" > src/main/create-print-pre-check-function.
 # ambient module declarations, so babel-ts no longer throws on them
 perl -0pi -e 's#\n[ \t]*"babel-ts": \[[^\]]*\],##' tests/format/typescript/module-declaration/attributes/format.test.js
 
+# https://github.com/babel/babel/pull/18887 parses TS namespaces named like type
+# operators, so babel-ts no longer throws on them
+perl -0pi -e 's#\n[ \t]*"babel-ts": \[[^\]]*\],##' tests/format/typescript/qualified-name/format.test.js
+
 yarn test "tests/format/(jsx?|misc|typescript|flow)/" --update-snapshot
 
 cleanup
