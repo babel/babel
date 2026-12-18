@@ -656,24 +656,26 @@ export default declare((api, opts: Options) => {
         );
       },
 
-      TSTypeAssertion(path) {
-        path.replaceWith(path.node.expression);
-      },
-
-      "TSAsExpression|TSSatisfiesExpression"(
-        path: NodePath<t.TSAsExpression | t.TSSatisfiesExpression>,
+      "TSTypeAssertion|TSAsExpression|TSSatisfiesExpression|TSNonNullExpression|TSInstantiationExpression"(
+        path: NodePath<
+          | t.TSTypeAssertion
+          | t.TSAsExpression
+          | t.TSSatisfiesExpression
+          | t.TSNonNullExpression
+          | t.TSInstantiationExpression
+        >,
       ) {
         let { node }: { node: t.Expression } = path;
         do {
           node = node.expression;
-        } while (t.isTSAsExpression(node) || t.isTSSatisfiesExpression(node));
+        } while (
+          t.isTSTypeAssertion(node) ||
+          t.isTSAsExpression(node) ||
+          t.isTSSatisfiesExpression(node) ||
+          t.isTSNonNullExpression(node) ||
+          t.isTSInstantiationExpression(node)
+        );
         path.replaceWith(node);
-      },
-
-      "TSNonNullExpression|TSInstantiationExpression"(
-        path: NodePath<t.TSNonNullExpression | t.TSInstantiationExpression>,
-      ) {
-        path.replaceWith(path.node.expression);
       },
 
       CallExpression(path) {
