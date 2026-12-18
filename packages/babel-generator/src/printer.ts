@@ -773,6 +773,11 @@ class Printer {
       (parenthesized &&
         flags & PRINTER_FLAGS.RETAIN_FUNCTION_PARENS &&
         nodeId === __node("FunctionExpression")) ||
+      // `('use strict'); 010` is not a directive, but `'use strict'; 010` is.
+      // Keep the parentheses everywhere with the parent check.
+      (parenthesized &&
+        parentId === __node("ExpressionStatement") &&
+        nodeId === __node("StringLiteral")) ||
       (parent &&
         (parentNeedsParens(node, parent, parentId!) ||
           (needsParens != null &&
