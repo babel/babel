@@ -25,6 +25,24 @@ This file contains the changelog starting from v8.0.0-alpha.0.
 
 <!-- DO NOT CHANGE THESE COMMENTS -->
 <!-- insert-new-changelog-here -->
+## v8.1.9 (2026-12-18)
+
+#### :eyeglasses: Spec Compliance
+* `babel-parser`
+  * [#18959](https://github.com/babel/babel/pull/18959) fix(parser): reject trailing comma after rest in flow async arrows ([@JLHwung](https://github.com/JLHwung))
+
+#### :bug: Bug Fix
+* `babel-generator`, `babel-plugin-proposal-decorators`, `babel-plugin-proposal-do-expressions`, `babel-plugin-transform-typescript`, `babel-traverse`
+  * [#18528](https://github.com/babel/babel/pull/18528) fix(generator): parenthesize string statements in directive position ([@JLHwung](https://github.com/JLHwung))
+* `babel-plugin-proposal-import-defer`
+  * [#18971](https://github.com/babel/babel/pull/18971) fix: Ignore type imports when merging defer and eager imports ([@robhogan](https://github.com/robhogan))
+* `babel-parser`
+  * [#18960](https://github.com/babel/babel/pull/18960) fix(parser): allow TS interfaces and type aliases named `eval` or `arguments` ([@JLHwung](https://github.com/JLHwung))
+  * [#18958](https://github.com/babel/babel/pull/18958) fix(parser): make class bodies strict with the placeholders plugin ([@JLHwung](https://github.com/JLHwung))
+
+#### :running_woman: Performance
+* `babel-core`
+  * [#18946](https://github.com/babel/babel/pull/18946) perf(core): read each AST property once in cloneDeep ([@JLHwung](https://github.com/JLHwung))
 ## v8.1.8 (2026-12-15)
 
 #### :eyeglasses: Spec Compliance
