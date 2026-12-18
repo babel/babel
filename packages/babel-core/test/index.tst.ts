@@ -2,9 +2,15 @@ import { expect, it, describe } from "tstyche";
 import {
   createConfigItem,
   generate,
+  loadResolvedConfigAsync,
+  loadResolvedConfigSync,
   parseSync,
+  transformFromAstWithResolvedConfig,
+  transformFromAstWithResolvedConfigAsync,
+  transformFromAstWithResolvedConfigSync,
   transformSync,
   type ConfigItem,
+  type FileResult,
   type GeneratorOptions,
   type GeneratorResult,
   type PluginAPI,
@@ -95,6 +101,37 @@ describe("core", () => {
       expect(err).type.toBe<Error | undefined>();
       expect(val).type.toBe<ConfigItem<PluginAPI> | null>();
     });
+  });
+
+  it("transformFromAstWithResolvedConfig", async () => {
+    const ast = parseSync("", null)!;
+    const config = loadResolvedConfigSync({});
+    expect(await loadResolvedConfigAsync({})).type.toBe<typeof config>();
+
+    expect(
+      transformFromAstWithResolvedConfigSync(ast, "", config),
+    ).type.toBe<FileResult | null>();
+    expect(
+      await transformFromAstWithResolvedConfigAsync(ast, "", config),
+    ).type.toBe<FileResult | null>();
+
+    const callback = (_err: Error | null, _val: FileResult | null) => {};
+    expect(transformFromAstWithResolvedConfig).type.toBeCallableWith(
+      ast,
+      "",
+      config,
+      callback,
+    );
+    expect(transformFromAstWithResolvedConfig).type.not.toBeCallableWith(
+      ast,
+      "",
+      config,
+    );
+    expect(transformFromAstWithResolvedConfig).type.not.toBeCallableWith(
+      ast,
+      "",
+      callback,
+    );
   });
 });
 

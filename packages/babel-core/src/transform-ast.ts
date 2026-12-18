@@ -77,3 +77,46 @@ export function transformFromAstAsync(
 ) {
   return transformFromAstRunner.async(...args);
 }
+
+const transformFromAstWithResolvedConfigRunner = beginHiddenCallStackForGensync(
+  gensync(
+    withStackTraceRewriting(function* (
+      ast: AstRoot,
+      code: string,
+      config: ResolvedConfig | null,
+    ): Handler<FileResult | null> {
+      if (config === null) return null;
+
+      if (!ast) throw new Error("No AST given");
+
+      return yield* run(config, code, ast);
+    }),
+  ),
+);
+
+export function transformFromAstWithResolvedConfig(
+  ast: AstRoot,
+  code: string,
+  config: ResolvedConfig | null,
+  callback: FileResultCallback,
+): void {
+  if (typeof callback !== "function") {
+    throw new Error(
+      "The 'transformFromAstWithResolvedConfig' function expects a callback. If you need to call it synchronously, please use 'transformFromAstWithResolvedConfigSync'.",
+    );
+  }
+
+  transformFromAstWithResolvedConfigRunner.errback(ast, code, config, callback);
+}
+
+export function transformFromAstWithResolvedConfigSync(
+  ...args: Parameters<typeof transformFromAstWithResolvedConfigRunner.sync>
+) {
+  return transformFromAstWithResolvedConfigRunner.sync(...args);
+}
+
+export function transformFromAstWithResolvedConfigAsync(
+  ...args: Parameters<typeof transformFromAstWithResolvedConfigRunner.async>
+) {
+  return transformFromAstWithResolvedConfigRunner.async(...args);
+}
