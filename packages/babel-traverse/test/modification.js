@@ -1,12 +1,13 @@
 import { parse } from "@babel/parser";
 import * as t from "@babel/types";
 import { IS_BABEL_8 } from "$repo-utils";
-import template from "@babel/template";
 
 import _traverse from "../lib/index.js";
 import _generate from "@babel/generator";
+import _template from "@babel/template";
 const traverse = _traverse.default || _traverse;
 const generate = _generate.default || _generate;
+const template = _template.default || _template;
 
 function getPath(code, parserOpts) {
   const ast = parse(code, parserOpts);
