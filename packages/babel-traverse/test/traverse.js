@@ -87,6 +87,41 @@ describe("traverse", function () {
     expect(actual).toEqual(expected);
   });
 
+  it("reads denylist and shouldSkip again when options are reused", function () {
+    const ast = parse("a + b;");
+    let names;
+    const opts = {
+      denylist: ["BinaryExpression"],
+      Identifier(path) {
+        names.push(path.node.name);
+      },
+    };
+    const run = () => {
+      names = [];
+      traverse(ast, opts);
+      return names;
+    };
+    expect(run()).toEqual([]);
+    opts.denylist = [];
+    expect(run()).toEqual(["a", "b"]);
+    opts.shouldSkip = path => path.node.name === "a";
+    expect(run()).toEqual(["b"]);
+  });
+
+  it("calls shouldSkip with the options as this", function () {
+    const names = [];
+    const opts = {
+      shouldSkip(path) {
+        return this === opts && path.isIdentifier({ name: "a" });
+      },
+      Identifier(path) {
+        names.push(path.node.name);
+      },
+    };
+    traverse(parse("a; b;"), opts);
+    expect(names).toEqual(["b"]);
+  });
+
   it("hasType", function () {
     expect(traverse.hasType(ast, "ThisExpression")).toBeTruthy();
     expect(
@@ -177,6 +212,170 @@ describe("traverse", function () {
     scopes2.forEach(function (p, i) {
       expect(p).not.toBe(scopes[i]);
     });
+  });
+
+  it("crawls again a scope deleted from the cache", function () {
+    const ast = parse("function f(a) {}");
+    let fn;
+    traverse(ast, {
+      FunctionDeclaration(path) {
+        fn = path;
+      },
+    });
+    expect(traverse.cache.scope.get(fn.node)).toBe(fn.scope);
+    fn.get("params.0").replaceWith(t.identifier("b"));
+    traverse.cache.scope.delete(fn.node);
+
+    let bindings;
+    traverse(ast, {
+      FunctionDeclaration(path) {
+        bindings = Object.keys(path.scope.bindings);
+      },
+    });
+    expect(bindings).toEqual(["b"]);
+  });
+
+  describe("path cache", function () {
+    function getProgram(code) {
+      let programPath;
+      traverse(parse(code), {
+        Program(path) {
+          programPath = path;
+        },
+      });
+      return programPath;
+    }
+
+    it("reuses the paths of many children", function () {
+      const program = getProgram("a; b; c; d; e;");
+      const paths = program.get("body");
+      expect(program.get("body")).toEqual(paths);
+      paths.forEach((path, i) => {
+        expect(program.get(`body.${i}`)).toBe(path);
+      });
+    });
+
+    it("updates the keys of all the siblings", function () {
+      const program = getProgram("a; b; c; d; e;");
+      const paths = program.get("body");
+      paths[0].insertBefore(t.expressionStatement(t.identifier("z")));
+      expect(paths.map(path => path.key)).toEqual([1, 2, 3, 4, 5]);
+      paths[1].remove();
+      expect(paths.filter(p => !p.removed).map(path => path.key)).toEqual([
+        1, 2, 3, 4,
+      ]);
+      expect(program.get("body").slice(1)).toEqual(
+        paths.filter(p => !p.removed),
+      );
+    });
+
+    it("supports the deprecated cache maps", function () {
+      const program = getProgram("a; b; c;");
+      const [a, b] = program.get("body");
+      const paths = traverse.cache.getOrCreateCachedPaths(
+        program.node,
+        program,
+      );
+      expect(paths.get(a.node)).toBe(a);
+      expect(traverse.cache.getCachedPaths(a)).toBe(paths);
+
+      paths.delete(b.node);
+      const newB = program.get("body.1");
+      expect(newB).not.toBe(b);
+      expect(paths.get(newB.node)).toBe(newB);
+      expect(program.get("body.0")).toBe(a);
+
+      a.insertBefore(t.expressionStatement(t.identifier("z")));
+      expect(a.key).toBe(1);
+      expect(newB.key).toBe(2);
+    });
+
+    it("lists the cached paths in their creation order", function () {
+      const program = getProgram("a; b; c; d;");
+      const first = program.get("body.0");
+      const paths = traverse.cache.getCachedPaths(first);
+      expect(Array.from(paths.values(), p => p.key)).toEqual([0, 1, 2, 3]);
+      first.remove();
+      expect(traverse.cache.getCachedPaths(first)).toBe(paths);
+    });
+
+    it("keeps the path of a replaced child", function () {
+      const program = getProgram("a; b; c; d; e;");
+      const paths = program.get("body");
+      for (const path of paths) {
+        path.replaceWith(t.expressionStatement(t.identifier("z")));
+      }
+      expect(program.get("body")).toEqual(paths);
+    });
+  });
+
+  it("path.contexts is the live context stack", function () {
+    let stack, sameDuringVisit;
+    traverse(parse("x;"), {
+      Identifier(path) {
+        stack = path.contexts;
+        sameDuringVisit = stack === path.contexts;
+        expect(stack).toEqual([path.context]);
+      },
+    });
+    expect(sameDuringVisit).toBe(true);
+    expect(stack).toEqual([]);
+  });
+
+  it("path.state and path.opts follow the context once assigned", function () {
+    const ast = parse("x;");
+    const visitor = {
+      Identifier(path, state) {
+        seen.push([path.state === state, path.opts.Identifier !== undefined]);
+        if (state.assign) {
+          path.state = "assigned";
+          path.opts = "assigned";
+          seen.push([path.state, path.opts]);
+        }
+      },
+    };
+    const seen = [];
+    traverse(ast, visitor, undefined, { assign: true });
+    traverse(ast, visitor, undefined, {});
+    expect(seen).toEqual([
+      [true, true],
+      ["assigned", "assigned"],
+      [true, true],
+    ]);
+  });
+
+  it("path.type keeps the type of the node when the path was set up", function () {
+    const ast = parse("class A {}");
+    let type;
+    traverse(ast, {
+      ClassDeclaration(path) {
+        t.toExpression(path.node);
+        type = path.type;
+      },
+    });
+    expect(type).toBe("ClassDeclaration");
+  });
+
+  it("path.data and path.skipKeys are null until set", function () {
+    const ast = parse("x;");
+    const seen = [];
+    traverse(ast, {
+      ExpressionStatement(path) {
+        seen.push(path.data, path.skipKeys);
+        path.setData("a", 1);
+        path.skipKey("expression");
+        seen.push(path.getData("a"), path.skipKeys);
+      },
+      Identifier() {
+        seen.push("visited");
+      },
+    });
+    traverse(ast, {
+      ExpressionStatement(path) {
+        seen.push(path.getData("a"), path.skipKeys);
+      },
+    });
+    expect(seen).toEqual([null, null, 1, { expression: true }, 1, {}]);
   });
 
   describe("path.skip()", function () {

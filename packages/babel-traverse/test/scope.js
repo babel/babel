@@ -524,6 +524,45 @@ describe("scope", () => {
       expect(isAConstant("for (let a;;) {}")).toBe(true);
     });
 
+    test("labels, globals, data and bindings of each scope", function () {
+      const program = getPath("x; function f(a) { b: for (;;) { y; } }");
+      const fn = program.get("body.1");
+      const block = fn.get("body.body.0.body.body");
+
+      expect(Object.keys(program.scope.globals)).toEqual(["x", "y"]);
+      expect(Object.keys(fn.scope.globals)).toEqual([]);
+      expect(fn.scope.globals).toBe(fn.scope.globals);
+      expect(program.scope.hasGlobal("y")).toBe(true);
+      expect(fn.scope.hasGlobal("y")).toBe(true);
+
+      expect([...fn.scope.labels.keys()]).toEqual(["b"]);
+      expect(fn.scope.getLabel("b").node.type).toBe("LabeledStatement");
+      expect(program.scope.labels.size).toBe(0);
+      expect(program.scope.getLabel("b")).toBeUndefined();
+
+      expect(Object.keys(program.scope.bindings)).toEqual(["f"]);
+      expect(fn.scope.bindings.a.kind).toBe("param");
+      expect(Object.keys(block.scope.bindings)).toEqual([]);
+      expect(block.scope.bindings).toBe(block.scope.bindings);
+
+      expect(Object.keys(fn.scope.data)).toEqual([]);
+      fn.scope.setData("key", 1);
+      expect(fn.scope.data.key).toBe(1);
+      expect(block.scope.getData("key")).toBe(1);
+      expect(program.scope.getData("key")).toBeUndefined();
+      block.scope.removeData("key");
+      expect(fn.scope.data.key).toBeNull();
+
+      fn.scope.setData("key", 2);
+      const bindings = Object.create(null);
+      fn.scope.bindings = bindings;
+      fn.scope.crawl();
+      expect(fn.scope.getData("key")).toBeUndefined();
+      expect(fn.scope.bindings).not.toBe(bindings);
+      expect(fn.scope.bindings.a.kind).toBe("param");
+      expect([...fn.scope.labels.keys()]).toEqual(["b"]);
+    });
+
     test("label", function () {
       expect(getPath("foo: { }").scope.getBinding("foo")).toBeUndefined();
       expect(getPath("foo: { }").scope.getLabel("foo").type).toBe(
@@ -1413,6 +1452,20 @@ describe("scope", () => {
   });
 
   describe("rename", () => {
+    it("renames again after a node moved back to its path", () => {
+      const decl = getPath("const f = a => a;").get("body.0");
+      const original = decl.node;
+      decl.replaceWith(t.expressionStatement(original.declarations[0].init));
+      decl.get("expression").scope.rename("a", "b");
+      decl.replaceWith(original);
+
+      const arrow = decl.get("declarations.0.init");
+      expect(Object.keys(arrow.scope.bindings)).toEqual(["b"]);
+      arrow.scope.rename("b", "c");
+      expect(arrow.node.params[0].name).toBe("c");
+      expect(arrow.node.body.name).toBe("c");
+    });
+
     it(".parentPath after renaming variable in switch", () => {
       const program = getPath(`
         switch (x) {

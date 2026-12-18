@@ -252,8 +252,8 @@ function resetScope(scope: Scope) {
     scope.uidsSet = new Set();
   }
 
-  scope.bindings = Object.create(null);
-  scope.globals = Object.create(null);
+  scope._bindings = undefined;
+  scope._globals = undefined;
 }
 
 function isAnonymousFunctionExpression(
@@ -443,18 +443,25 @@ export { Scope as default };
  */
 let collectingBindings = 0;
 
+/**
+ * Non-zero during a crawl, whose visitors do not move any path: the parent of
+ * a scope is then cached, since `getBinding` and the like look it up for
+ * every reference. Each crawl has its own epoch, so that a parent cached
+ * during a crawl is not reused after the AST changed.
+ */
+let parentCacheEpoch = 0;
+let lastParentCacheEpoch = 0;
+let crawlDepth = 0;
+
 function collectBindings(path: NodePath, state: CollectVisitorState) {
-  scopeVisitor ||= traverse.visitors.merge([
-    {
-      Scope(path) {
-        resetScope(path.scope);
-      },
-    },
-    collectorVisitor,
-  ]);
+  // Each scope is reset before its visitors are called, by traverseForScope:
+  // checking whether every node is a scope through a `Scope` visitor is
+  // slower.
+  scopeVisitor ||= traverse.visitors.explode(collectorVisitor);
   // traverse does not visit the root node, here we explicitly collect
   // root node binding info when the root is not a Program.
   if (path.type !== "Program") {
+    resetScope(path.scope);
     const typeVisitors = scopeVisitor[path.type];
     if (typeVisitors) {
       for (const visit of typeVisitors.enter!) {
@@ -463,7 +470,77 @@ function collectBindings(path: NodePath, state: CollectVisitorState) {
     }
   }
 
-  traverseForScope(path, scopeVisitor as Visitor, state);
+  traverseForScope(path, scopeVisitor as Visitor, state, resetScope);
+}
+
+/**
+ * The identifier that `getOuterBindingIdentifiers` returns for `node` when it
+ * is the only one, as in `let a` or `function a() {}`, or `null` when there
+ * is none. `undefined` when `getOuterBindingIdentifiers` must be called.
+ */
+function getLoneBindingIdentifier(
+  node: t.Node | null,
+): t.Identifier | null | undefined {
+  // e.g. the `id` of `export default function () {}`
+  if (node == null) return null;
+  let id;
+  switch (node.type) {
+    case "Identifier":
+      return node;
+    case "VariableDeclarator":
+      id = node.id;
+      break;
+    case "FunctionDeclaration":
+    case "ClassDeclaration":
+      id = node.id;
+      if (id == null) return null;
+      break;
+    case "ImportSpecifier":
+    case "ImportDefaultSpecifier":
+    case "ImportNamespaceSpecifier":
+      id = node.local;
+      break;
+    default:
+      return undefined;
+  }
+  return id.type === "Identifier" ? id : undefined;
+}
+
+function registerBindingIdentifier(
+  scope: Scope,
+  kind: Binding["kind"],
+  name: string,
+  id: t.Identifier,
+  bindingPath: NodePath,
+) {
+  let local = scope.getOwnBinding(name);
+
+  if (
+    !local &&
+    (kind === "let" || kind === "const") &&
+    collectingBindings === 0 &&
+    (local = getMovedBinding(scope, name, id))
+  ) {
+    // A lexical declaration moved into a nested scope keeps its
+    // binding, with the references and constant violations recorded
+    local.scope.moveBindingTo(name, scope);
+  }
+
+  if (!local) {
+    scope.bindings[name] = new Binding({
+      identifier: id,
+      scope,
+      path: bindingPath,
+      kind: kind,
+    });
+  } else if (local.identifier !== id) {
+    scope.checkBlockScopedCollisions(local, kind, name, id);
+    // A redeclaration of an existing variable is a modification
+    local.reassign(bindingPath);
+  } else if (collectingBindings === 0 && local.path !== bindingPath) {
+    // The same identifier, registered again by a new declaration
+    redeclareBinding(local, kind, bindingPath);
+  }
 }
 
 /**
@@ -488,29 +565,59 @@ class Scope {
   block!: t.Pattern | t.Scopable;
 
   inited!: boolean;
+  /** The parent scope, cached during a crawl: see `parentCacheEpoch` */
+  _parent: Scope | undefined;
+  _parentEpoch!: number;
 
-  labels!: Map<string, NodePath<t.LabeledStatement>>;
-  bindings!: Record<string, Binding>;
   /** Only defined in the program scope */
   referencesSet?: Set<string>;
-  globals!: Record<string, t.Identifier | t.JSXIdentifier>;
   /** Only defined in the program scope */
   uidsSet?: Set<string>;
-  data!: Record<string | symbol, unknown>;
   crawling!: boolean;
+
+  // Created when first read, and reset by each crawl: many scopes have no
+  // binding, and few have labels, globals or data.
+  _bindings: Record<string, Binding> | undefined;
+  _labels: Map<string, NodePath<t.LabeledStatement>> | undefined;
+  _globals: Record<string, t.Identifier | t.JSXIdentifier> | undefined;
+  _data: Record<string | symbol, unknown> | undefined;
+
+  get bindings(): Record<string, Binding> {
+    return (this._bindings ??= Object.create(null));
+  }
+  set bindings(bindings: Record<string, Binding>) {
+    this._bindings = bindings;
+  }
+
+  get labels(): Map<string, NodePath<t.LabeledStatement>> {
+    return (this._labels ??= new Map());
+  }
+  set labels(labels: Map<string, NodePath<t.LabeledStatement>>) {
+    this._labels = labels;
+  }
+
+  get globals(): Record<string, t.Identifier | t.JSXIdentifier> {
+    return (this._globals ??= Object.create(null));
+  }
+  set globals(globals: Record<string, t.Identifier | t.JSXIdentifier>) {
+    this._globals = globals;
+  }
+
+  get data(): Record<string | symbol, unknown> {
+    return (this._data ??= Object.create(null));
+  }
+  set data(data: Record<string | symbol, unknown>) {
+    this._data = data;
+  }
 
   /**
    * This searches the current "scope" and collects all references/bindings
    * within.
    */
   constructor(path: NodePath<t.Pattern | t.Scopable>) {
+    const cached = Scope.getCached(path);
+    if (cached) return cached;
     const { node } = path;
-    const cached = scopeCache.get(node);
-    // Sometimes, a scopable path is placed higher in the AST tree.
-    // In these cases, have to create a new Scope.
-    if (cached?.path === path) {
-      return cached;
-    }
     scopeCache.set(node, this);
 
     this.uid = uid++;
@@ -518,8 +625,24 @@ class Scope {
     this.block = node;
     this.path = path;
 
-    this.labels = new Map();
+    this._bindings = undefined;
+    this._labels = undefined;
+    this._globals = undefined;
+    this._data = undefined;
     this.inited = false;
+    this._parent = undefined;
+    this._parentEpoch = 0;
+  }
+
+  /**
+   * The scope of `path` if it has one already: `new Scope(path)` returns it
+   * too, but allocates an object first.
+   */
+  static getCached(path: NodePath): Scope | undefined {
+    const cached = scopeCache.get(path.node);
+    // Sometimes, a scopable path is placed higher in the AST tree.
+    // In these cases, have to create a new Scope.
+    return cached?.path === path ? cached : undefined;
   }
 
   /**
@@ -534,7 +657,20 @@ class Scope {
 
   static contextVariables = ["arguments", "undefined", "Infinity", "NaN"];
 
-  get parent() {
+  get parent(): Scope | undefined {
+    // Paths do not move during a crawl: see `parentCacheEpoch`
+    if (parentCacheEpoch !== 0 && this._parentEpoch === parentCacheEpoch) {
+      return this._parent;
+    }
+    const parent = this._computeParent();
+    if (parentCacheEpoch !== 0) {
+      this._parentEpoch = parentCacheEpoch;
+      this._parent = parent;
+    }
+    return parent;
+  }
+
+  _computeParent(): Scope | undefined {
     let parent,
       path = this.path;
     do {
@@ -745,7 +881,7 @@ class Scope {
   }
 
   getLabel(name: string) {
-    return this.labels.get(name);
+    return this._labels?.get(name);
   }
 
   registerLabel(path: NodePath<t.LabeledStatement>) {
@@ -824,40 +960,21 @@ class Scope {
     }
 
     const parent = this.getProgramParent();
-    const ids = path.getOuterBindingIdentifiers(true);
+    const id = getLoneBindingIdentifier(path.node);
+    if (id !== undefined) {
+      if (id !== null) {
+        parent.referencesSet.add(id.name);
+        registerBindingIdentifier(this, kind, id.name, id, bindingPath);
+      }
+      return;
+    }
 
+    const ids = path.getOuterBindingIdentifiers(true);
     for (const name of Object.keys(ids)) {
       parent.referencesSet.add(name);
 
       for (const id of ids[name]) {
-        let local = this.getOwnBinding(name);
-
-        if (
-          !local &&
-          (kind === "let" || kind === "const") &&
-          collectingBindings === 0 &&
-          (local = getMovedBinding(this, name, id))
-        ) {
-          // A lexical declaration moved into a nested scope keeps its
-          // binding, with the references and constant violations recorded
-          local.scope.moveBindingTo(name, this);
-        }
-
-        if (!local) {
-          this.bindings[name] = new Binding({
-            identifier: id,
-            scope: this,
-            path: bindingPath,
-            kind: kind,
-          });
-        } else if (local.identifier !== id) {
-          this.checkBlockScopedCollisions(local, kind, name, id);
-          // A redeclaration of an existing variable is a modification
-          local.reassign(bindingPath);
-        } else if (collectingBindings === 0 && local.path !== bindingPath) {
-          // The same identifier, registered again by a new declaration
-          redeclareBinding(local, kind, bindingPath);
-        }
+        registerBindingIdentifier(this, kind, name, id, bindingPath);
       }
     }
   }
@@ -874,7 +991,7 @@ class Scope {
     let scope: Scope | undefined = this;
 
     do {
-      if (scope.globals[name]) return true;
+      if (scope._globals?.[name]) return true;
     } while ((scope = scope.parent));
 
     return false;
@@ -995,7 +1112,7 @@ class Scope {
   getData(key: string | symbol): any {
     let scope: Scope | undefined = this;
     do {
-      const data = scope.data[key];
+      const data = scope._data?.[key];
       if (data != null) return data;
     } while ((scope = scope.parent));
   }
@@ -1008,8 +1125,8 @@ class Scope {
   removeData(key: string) {
     let scope: Scope | undefined = this;
     do {
-      const data = scope.data[key];
-      if (data != null) scope.data[key] = null;
+      const data = scope._data?.[key];
+      if (data != null) scope._data![key] = null;
     } while ((scope = scope.parent));
   }
 
@@ -1021,10 +1138,8 @@ class Scope {
   }
 
   crawl() {
-    const path = this.path;
-
     resetScope(this);
-    this.data = Object.create(null);
+    this._data = undefined;
 
     let scope: Scope | undefined = this;
     do {
@@ -1034,7 +1149,18 @@ class Scope {
       }
     } while ((scope = scope.parent));
 
-    const programParent = scope!;
+    // Crawls can nest despite the check above: e.g. the body of a module
+    // expression is a Program, crawled during the crawl of the outer one.
+    if (crawlDepth++ === 0) parentCacheEpoch = ++lastParentCacheEpoch;
+    try {
+      this._crawl(scope!);
+    } finally {
+      if (--crawlDepth === 0) parentCacheEpoch = 0;
+    }
+  }
+
+  _crawl(programParent: Scope) {
+    const path = this.path;
 
     const state: CollectVisitorState = {
       references: [],
@@ -1305,7 +1431,7 @@ class Scope {
   }
 
   getOwnBinding(name: string): Binding | undefined {
-    return this.bindings[name];
+    return this._bindings?.[name];
   }
 
   getBindingIdentifier(name: string): t.Identifier | undefined {
@@ -1313,7 +1439,7 @@ class Scope {
   }
 
   getOwnBindingIdentifier(name: string): t.Identifier | undefined {
-    const binding = this.bindings[name];
+    const binding = this._bindings?.[name];
     return binding?.identifier;
   }
 

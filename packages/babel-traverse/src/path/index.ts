@@ -10,7 +10,7 @@ import type {
   ExplodedVisitor,
 } from "../types.ts";
 import Scope from "../scope/index.ts";
-import { validate } from "@babel/types";
+import { isScope, validate } from "@babel/types";
 import * as t from "@babel/types";
 import * as cache from "../cache.ts";
 import generator from "@babel/generator";
@@ -30,13 +30,15 @@ import * as NodePath_comments from "./comments.ts";
 import * as NodePath_virtual_types_validator from "./lib/virtual-types-validator.ts";
 import type { NodePathAssertions } from "./generated/asserts.d.ts";
 import type { NodePathValidators } from "./generated/validators.d.ts";
-import { setup } from "./context.ts";
 
 const debug = createDebug("babel");
 
 export const REMOVED = 1 << 0;
 export const SHOULD_STOP = 1 << 1;
 export const SHOULD_SKIP = 1 << 2;
+// `path.state` or `path.opts` was assigned: `setContext` removes the own
+// properties, as it overwrote the values before they were accessors
+export const OWN_STATE_OR_OPTS = 1 << 3;
 
 declare const bit: import("../../../../scripts/babel-plugin-bit-decorator/types.d.ts").BitDecorator<
   NodePath_Final<t.Node>
@@ -62,11 +64,19 @@ export type NodeOrNodeList<T extends t.Node> = T | NodeList<T>;
 
 export type NodeList<T extends t.Node> = T[] | [T, ...T[]];
 
+function defineOwn(path: object, key: string, value: unknown) {
+  Object.defineProperty(path, key, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
+}
+
 const NodePath_Final = class NodePath {
   constructor(hub: HubInterface | undefined, parent: t.Node) {
     this.parent = parent;
     this.hub = hub!;
-    this.data = null;
 
     // @ts-expect-error Set it in setContext
     this.context = null;
@@ -76,28 +86,68 @@ const NodePath_Final = class NodePath {
 
   declare parent: t.Node;
   declare hub: HubInterface;
-  declare data: Record<string | symbol, unknown> | null;
   // TraversalContext is configured by setContext
   declare context: TraversalContext;
   declare scope: Scope;
 
-  contexts: TraversalContext[] = [];
-  state: any = null;
-  declare opts: TraverseOptions & ExplodedVisitor;
+  // A path is usually visited in one context at a time, so `_contexts` holds
+  // the stack of contexts as `undefined` when it is empty, as the context
+  // itself when it has one, and as an array otherwise. `contexts` turns it
+  // into an array, kept from then on, so that it stays the live stack.
+  _contexts: TraversalContext | TraversalContext[] | undefined = undefined;
+  /**
+   * @deprecated The stack of traversal contexts of the path is internal to
+   * `@babel/traverse`.
+   */
+  get contexts(): TraversalContext[] {
+    const contexts = this._contexts;
+    if (Array.isArray(contexts)) return contexts;
+    return (this._contexts = contexts === undefined ? [] : [contexts]);
+  }
+  set contexts(contexts: TraversalContext[]) {
+    this._contexts = contexts;
+  }
+  // `state` and `opts` are those of the context: they are accessors rather
+  // than fields, to keep paths small. Assigning them shadows the accessor.
+  get state(): any {
+    const { context } = this;
+    return context ? context.state : null;
+  }
+  set state(state: any) {
+    this._traverseFlags |= OWN_STATE_OR_OPTS;
+    defineOwn(this, "state", state);
+  }
+  // `data` and `skipKeys` are rarely set: they are `null` on the prototype,
+  // and assigning them defines an own property.
+  declare data: Record<string | symbol, unknown> | null;
+  declare skipKeys: Record<string, boolean> | null;
+  static {
+    this.prototype.data = null;
+    this.prototype.skipKeys = null;
+  }
+  get opts(): TraverseOptions & ExplodedVisitor {
+    return this.context?.opts;
+  }
+  set opts(opts: TraverseOptions & ExplodedVisitor) {
+    this._traverseFlags |= OWN_STATE_OR_OPTS;
+    defineOwn(this, "opts", opts);
+  }
 
   @bit.storage _traverseFlags: number = 0;
   @bit(REMOVED) accessor removed = false;
   @bit(SHOULD_STOP) accessor shouldStop = false;
   @bit(SHOULD_SKIP) accessor shouldSkip = false;
 
-  skipKeys: Record<string, boolean> | null = null;
   parentPath: NodePath_Final | null = null;
   container: t.Node | t.Node[] | null = null;
   listKey: string | null | undefined = null;
   key: string | number | null = null;
   node: t.Node | null = null;
   type: t.Node["type"] | null = null;
-  _store: Map<t.Node, NodePath_Final> | null = null;
+  // The cached paths of the children: see getCachedPath in cache.ts
+  _childPath0: NodePath_Final | cache.InMap | undefined = undefined;
+  _childPath1: NodePath_Final | Map<t.Node, NodePath_Final> | undefined =
+    undefined;
 
   static get({
     hub,
@@ -114,6 +164,19 @@ const NodePath_Final = class NodePath {
     listKey?: string | null;
     key: string | number;
   }): NodePath_Final {
+    return NodePath._get(hub, parentPath, parent, container, listKey, key);
+  }
+
+  // Positional variant of `get`, used by the traversal itself to avoid
+  // allocating an options object for every visited node.
+  static _get(
+    hub: HubInterface | undefined,
+    parentPath: NodePath_Final | null | undefined,
+    parent: t.Node,
+    container: t.Node | t.Node[],
+    listKey: string | null | undefined,
+    key: string | number,
+  ): NodePath_Final {
     if (!hub && parentPath) {
       hub = parentPath.hub;
     }
@@ -126,21 +189,32 @@ const NodePath_Final = class NodePath {
       // @ts-expect-error key must present in container
       container[key];
 
-    const paths = cache.getOrCreateCachedPaths(parent, parentPath);
-
-    let path = paths.get(targetNode);
+    let path = targetNode
+      ? cache.getCachedPath(parent, parentPath, targetNode)
+      : undefined;
     if (!path) {
       path = new NodePath(hub, parent) as NodePath_Final;
-      if (targetNode) paths.set(targetNode, path);
+      if (targetNode) cache.addCachedPath(parent, parentPath, targetNode, path);
     }
 
-    setup.call(path, parentPath, container, listKey, key);
+    // Also done for the moved body in `ensureBlock` (conversion.ts): keep them
+    // in sync
+    path.listKey = listKey;
+    path.container = container;
+    if (parentPath) path.parentPath = parentPath;
+    path.key = key;
+    path.node = targetNode;
+    path.type = targetNode?.type ?? null;
 
     return path;
   }
 
   getScope(this: NodePath_Final, scope: Scope): Scope {
-    return this.isScope() ? new Scope(this) : scope;
+    if (!isScope(this.node, this.parent)) return scope;
+    return (
+      Scope.getCached(this) ??
+      new Scope(this as NodePath_Final<t.Scopable | t.Pattern>)
+    );
   }
 
   setData<T>(key: string | symbol, val: T): T {

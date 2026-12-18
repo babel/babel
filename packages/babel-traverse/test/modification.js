@@ -22,6 +22,16 @@ function generateCode(path) {
 }
 
 describe("modification", function () {
+  it("context.priorityQueue is an array during the traversal", function () {
+    const lengths = [];
+    traverse(parse("x + y;"), {
+      Identifier(path) {
+        lengths.push(path.context.priorityQueue.length);
+      },
+    });
+    expect(lengths).toEqual([0, 0]);
+  });
+
   describe("pushContainer", function () {
     it("pushes identifier into params", function () {
       const rootPath = getPath("function test(a) {}");
