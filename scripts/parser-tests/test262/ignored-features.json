@@ -134,6 +134,7 @@
   "promise-try",
   "promise-with-resolvers",
   "proxy-missing-checks",
+  "regexp-buffer-boundaries",
   "regexp-dotall",
   "regexp-duplicate-named-groups",
   "regexp-lookbehind",
