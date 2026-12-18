@@ -30,6 +30,13 @@ import {
   combine,
 } from "./utils.ts";
 
+const TSTransparentExpressionTypes = [
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSTypeAssertion",
+  "TSNonNullExpression",
+] as const;
+
 export const classMethodOrPropertyUnionShapeCommon = (
   allowPrivateName = false,
 ) => ({
@@ -135,10 +142,7 @@ defineType("AssignmentExpression", {
         "OptionalMemberExpression",
         "ArrayPattern",
         "ObjectPattern",
-        "TSAsExpression",
-        "TSSatisfiesExpression",
-        "TSTypeAssertion",
-        "TSNonNullExpression",
+        ...TSTransparentExpressionTypes,
       ),
     },
     right: {
@@ -391,10 +395,7 @@ defineType("ForInStatement", {
         "MemberExpression",
         "ArrayPattern",
         "ObjectPattern",
-        "TSAsExpression",
-        "TSSatisfiesExpression",
-        "TSTypeAssertion",
-        "TSNonNullExpression",
+        ...TSTransparentExpressionTypes,
       ),
     },
     right: {
@@ -978,10 +979,7 @@ defineType("ObjectProperty", {
       "Identifier",
       "Pattern",
       "MemberExpression",
-      "TSAsExpression",
-      "TSSatisfiesExpression",
-      "TSNonNullExpression",
-      "TSTypeAssertion",
+      ...TSTransparentExpressionTypes,
     );
     const expression = assertNodeType("Expression");
 
@@ -1005,10 +1003,7 @@ defineType("RestElement", {
         "ArrayPattern",
         "ObjectPattern",
         "MemberExpression",
-        "TSAsExpression",
-        "TSSatisfiesExpression",
-        "TSTypeAssertion",
-        "TSNonNullExpression",
+        ...TSTransparentExpressionTypes,
       ),
     },
   },
@@ -1149,7 +1144,11 @@ defineType("UpdateExpression", {
       default: false,
     },
     argument: {
-      validate: assertNodeType("Identifier", "MemberExpression"),
+      validate: assertNodeType(
+        "Identifier",
+        "MemberExpression",
+        ...TSTransparentExpressionTypes,
+      ),
     },
     operator: {
       validate: assertOneOf(...UPDATE_OPERATORS),
@@ -1281,10 +1280,7 @@ defineType("AssignmentPattern", {
         "ObjectPattern",
         "ArrayPattern",
         "MemberExpression",
-        "TSAsExpression",
-        "TSSatisfiesExpression",
-        "TSTypeAssertion",
-        "TSNonNullExpression",
+        ...TSTransparentExpressionTypes,
       ),
     },
     right: {
@@ -1666,10 +1662,7 @@ defineType("ForOfStatement", {
           "MemberExpression",
           "ArrayPattern",
           "ObjectPattern",
-          "TSAsExpression",
-          "TSSatisfiesExpression",
-          "TSTypeAssertion",
-          "TSNonNullExpression",
+          ...TSTransparentExpressionTypes,
         );
 
         return combine(
@@ -1687,10 +1680,7 @@ defineType("ForOfStatement", {
               "MemberExpression",
               "ArrayPattern",
               "ObjectPattern",
-              "TSAsExpression",
-              "TSSatisfiesExpression",
-              "TSTypeAssertion",
-              "TSNonNullExpression",
+              ...TSTransparentExpressionTypes,
             ],
           },
         );
