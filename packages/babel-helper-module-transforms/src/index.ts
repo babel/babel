@@ -8,6 +8,7 @@ import rewriteLiveReferences from "./rewrite-live-references.ts";
 import normalizeModuleAndLoadMetadata, {
   hasExports,
   isSideEffectImport,
+  resolveImportInterop,
   validateImportInteropOption,
 } from "./normalize-and-load-metadata.ts";
 import type {
@@ -17,9 +18,14 @@ import type {
   SourceModuleMetadata,
 } from "./normalize-and-load-metadata.ts";
 import * as Lazy from "./lazy-modules.ts";
+import { getStaticSpecifier } from "./dynamic-import.ts";
 import type { NodePath } from "@babel/core";
 
-export { buildDynamicImport } from "./dynamic-import.ts";
+export {
+  buildDynamicImport,
+  buildImportSync,
+  getStaticSpecifier,
+} from "./dynamic-import.ts";
 
 export { default as getModuleName } from "./get-module-name.ts";
 export type { PluginOptions } from "./get-module-name.ts";
@@ -179,6 +185,63 @@ export function wrapInterop(
   }
 
   return t.callExpression(programPath.hub.addHelper(helper), [expr]);
+}
+
+export interface DynamicImportInteropOptions {
+  importInterop: ImportInterop;
+  filename: string | undefined;
+  /** Whether `expr` loads the module of `import.sync()`, or of `import()`. */
+  sync: boolean;
+  /** Same as for static imports. Only used for `import.sync()`. */
+  esNamespaceOnly?: boolean;
+}
+
+/**
+ * Wrap `expr`, which loads the module of an `import()` or `import.sync()`
+ * call, with the interop helper required by the `importInterop` option.
+ */
+export function wrapDynamicImportInterop(
+  programPath: NodePath<t.Program>,
+  expr: t.Expression,
+  specifier: t.Expression,
+  {
+    importInterop,
+    filename,
+    sync,
+    esNamespaceOnly,
+  }: DynamicImportInteropOptions,
+): t.Expression {
+  let resolved;
+  if (typeof importInterop === "function") {
+    const source = getStaticSpecifier(specifier);
+    if (source === undefined) {
+      // When the specifier is only known at runtime, we cannot ask the
+      // `importInterop` function, so we conservatively use Babel's interop.
+      resolved = "babel";
+    } else if (sync) {
+      resolved = resolveImportInterop(importInterop, source, filename);
+    } else {
+      // The result is not validated, for compatibility with how import() has
+      // always handled it.
+      resolved = importInterop(source, filename);
+    }
+  } else {
+    resolved = importInterop;
+  }
+
+  let interop: InteropType;
+  if (resolved === "none") {
+    interop = "none";
+  } else if (!sync) {
+    // import() has always used Babel's interop.
+    interop = "namespace";
+  } else if (resolved === "node") {
+    // `import.sync()` returns the same namespace as `import * as ns`.
+    interop = "node-namespace";
+  } else {
+    interop = esNamespaceOnly ? "default" : "namespace";
+  }
+  return wrapInterop(programPath, expr, interop) ?? expr;
 }
 
 /**

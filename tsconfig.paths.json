@@ -152,6 +152,9 @@
       "@babel/plugin-proposal-import-defer": [
         "./packages/babel-plugin-proposal-import-defer/src"
       ],
+      "@babel/plugin-proposal-import-sync": [
+        "./packages/babel-plugin-proposal-import-sync/src"
+      ],
       "@babel/plugin-proposal-import-wasm-source": [
         "./packages/babel-plugin-proposal-import-wasm-source/src"
       ],

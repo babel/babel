@@ -205,6 +205,11 @@
       "import": "./helpers/esm/filterModuleNamespace.js",
       "default": "./helpers/filterModuleNamespace.js"
     },
+    "./helpers/filterModuleNamespaceSync": {
+      "node": "./helpers/filterModuleNamespaceSync.js",
+      "import": "./helpers/esm/filterModuleNamespaceSync.js",
+      "default": "./helpers/filterModuleNamespaceSync.js"
+    },
     "./helpers/get": {
       "node": "./helpers/get.js",
       "import": "./helpers/esm/get.js",

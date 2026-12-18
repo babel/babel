@@ -1,0 +1,7 @@
+{
+  "plugins": [
+    "proposal-import-sync",
+    "transform-dynamic-import",
+    "./plugin.cjs"
+  ]
+}

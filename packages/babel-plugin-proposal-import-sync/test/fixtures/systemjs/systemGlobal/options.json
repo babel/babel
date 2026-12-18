@@ -1,0 +1,6 @@
+{
+  "plugins": [
+    "proposal-import-sync",
+    ["transform-modules-systemjs", { "systemGlobal": "SystemJS" }]
+  ]
+}

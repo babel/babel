@@ -1,0 +1,4 @@
+{
+  "plugins": ["proposal-filtered-namespaces"],
+  "parserOpts": { "plugins": ["importSync"] }
+}
