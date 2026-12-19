@@ -188,13 +188,11 @@ export function NumericLiteral(this: Printer, node: t.NumericLiteral) {
     (opts.numbers === "decimal" || Number.isInteger(value))
   ) {
     this.number(jsesc(value, opts), value);
-  } else if (raw == null) {
-    this.number(value === Infinity ? "1e999" : value + "", value); // normalize
-  } else if (this.format.minified) {
-    const str = value === Infinity ? "1e999" : value + "";
-    this.number(raw.length < str.length ? raw : str, value);
-  } else {
+  } else if (raw != null && !this.format.minified) {
     this.number(raw, value);
+  } else {
+    const str = value === Infinity ? "1e999" : value + "";
+    this.number(raw != null && raw.length < str.length ? raw : str, value);
   }
 }
 

@@ -147,6 +147,15 @@ export function Decorator(this: Printer, node: t.Decorator) {
   this.newline();
 }
 
+function requiresComputedAccess(property: t.MemberExpression["property"]) {
+  if (property.type === "Identifier") return false;
+  if (property.type === "MemberExpression") {
+    throw new TypeError("Got a MemberExpression for MemberExpression property");
+  }
+  // @ts-expect-error Not every literal has a value property.
+  return isLiteral(property) && typeof property.value === "number";
+}
+
 export function OptionalMemberExpression(
   this: Printer,
   node: t.OptionalMemberExpression,
@@ -156,21 +165,7 @@ export function OptionalMemberExpression(
 
   this.print(node.object);
 
-  const propertyType = property.type;
-  if (propertyType === "MemberExpression") {
-    if (!computed) {
-      throw new TypeError(
-        "Got a MemberExpression for MemberExpression property",
-      );
-    }
-  } else if (
-    propertyType !== "Identifier" &&
-    isLiteral(property) &&
-    // @ts-expect-error todo(flow->ts) maybe instead of typeof check specific literal types?
-    typeof property.value === "number"
-  ) {
-    computed = true;
-  }
+  computed ||= requiresComputedAccess(property);
   if (optional) {
     this.token("?.");
   }
@@ -307,23 +302,7 @@ export function MemberExpression(this: Printer, node: t.MemberExpression) {
   this.print(node.object);
 
   const property = node.property;
-  const propertyType = property.type;
-  let computed = node.computed;
-
-  if (propertyType === "MemberExpression") {
-    if (!computed) {
-      throw new TypeError(
-        "Got a MemberExpression for MemberExpression property",
-      );
-    }
-  } else if (
-    propertyType !== "Identifier" &&
-    isLiteral(property) &&
-    // @ts-expect-error todo(flow->ts) maybe use specific literal types
-    typeof property.value === "number"
-  ) {
-    computed = true;
-  }
+  const computed = node.computed || requiresComputedAccess(property);
 
   if (computed) {
     const oldNoLineTerminatorAfterNode = this.enterDelimited();

@@ -122,9 +122,19 @@ export default class Buffer {
     this._append(str, maybeNewline, ignoreMapping);
   }
 
+  appendIndent(indent: number): void {
+    if (this._queuedChar !== 0 || indent <= 0) return;
+
+    this._last = LAST_CHAR_KINDS.NORMAL;
+    this._str +=
+      indent < 64 ? spaceIndents[indent / 2] : this._indentChar.repeat(indent);
+    this._map?.mark(this._position, null);
+    this._position.column += indent;
+  }
+
   appendChar(char: number): void {
     this._flush();
-    this._appendChar(char, 1, true);
+    this._appendChar(char);
   }
 
   /**
@@ -138,56 +148,41 @@ export default class Buffer {
   _flush(): void {
     const queuedChar = this._queuedChar;
     if (queuedChar !== 0) {
-      this._appendChar(queuedChar, 1, true);
+      this._appendChar(queuedChar);
       this._queuedChar = 0;
     }
   }
 
-  _appendChar(char: number, repeat: number, useSourcePos: boolean): void {
+  _appendChar(char: number): void {
     this._last = char;
+    this._str += String.fromCharCode(char);
 
-    if (char === -1) {
-      const indent =
-        repeat >= 64
-          ? this._indentChar.repeat(repeat)
-          : spaceIndents[repeat / 2];
-      this._str += indent;
-    } else {
-      this._str +=
-        repeat > 1
-          ? String.fromCharCode(char).repeat(repeat)
-          : String.fromCharCode(char);
-    }
-
-    const isSpace = char === charcodes.space;
     const position = this._position;
-    if (char !== charcodes.lineFeed) {
-      if (this._map) {
-        const sourcePos = this._sourcePosition;
-        if (useSourcePos && sourcePos) {
-          this._map.mark(
-            position,
-            null,
-            sourcePos.line,
-            sourcePos.column,
-            isSpace ? undefined : sourcePos.identifierName,
-            isSpace ? undefined : sourcePos.identifierNamePos,
-            sourcePos.filename,
-          );
-
-          if (!isSpace && this._canMarkIdName) {
-            sourcePos.identifierName = undefined;
-            sourcePos.identifierNamePos = undefined;
-          }
-        } else {
-          this._map.mark(position, null);
-        }
-      }
-
-      position.column += repeat;
-    } else {
+    if (char === charcodes.lineFeed) {
       position.line++;
       position.column = 0;
+      return;
+    }
+
+    if (this._map) this._markChar(char);
+    position.column++;
+  }
+
+  _markChar(char: number): void {
+    const sourcePos = this._sourcePosition;
+    const isSpace = char === charcodes.space;
+    this._map!.mark(
+      this._position,
+      null,
+      sourcePos.line,
+      sourcePos.column,
+      isSpace ? undefined : sourcePos.identifierName,
+      isSpace ? undefined : sourcePos.identifierNamePos,
+      sourcePos.filename,
+    );
+    if (!isSpace && this._canMarkIdName) {
+      sourcePos.identifierName = undefined;
+      sourcePos.identifierNamePos = undefined;
     }
   }
 
