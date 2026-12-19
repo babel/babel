@@ -2,9 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseSync } from "../lib/index.js";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
+import output from "./fixtures/parse/output.json" with { type: "json" };
 
 function fixture(...args) {
   return path.join(
@@ -18,7 +16,6 @@ function fixture(...args) {
 describe("parseSync", function () {
   it("should parse using configuration from .babelrc when a filename is provided", function () {
     const input = fs.readFileSync(fixture("input.js"), "utf8");
-    const output = require(fixture("output"));
 
     const result = parseSync(input, {
       filename: fixture("input.js"),
@@ -29,7 +26,6 @@ describe("parseSync", function () {
 
   it("should parse using passed in configuration", function () {
     const input = fs.readFileSync(fixture("input.js"), "utf8");
-    const output = require(fixture("output.json"));
 
     const result = parseSync(input, {
       parserOpts: {

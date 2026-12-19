@@ -250,4 +250,66 @@ describe("option-manager", () => {
       },
     );
   });
+
+  describe("validation", () => {
+    it.each([
+      [
+        { rootMode: "x" },
+        `.rootMode must be a "root", "upward", "upward-optional" or undefined`,
+      ],
+      [
+        { sourceMaps: "x" },
+        `.sourceMaps must be a boolean, "inline", "both", or undefined`,
+      ],
+      [{ compact: "x" }, `.compact must be a boolean, "auto", or undefined`],
+      [
+        { caller: { version: 1 } },
+        `.caller set but does not contain "name" property string`,
+      ],
+      [
+        { caller: { name: "x", foo: {} } },
+        `.caller["foo"] must be null, undefined, a boolean, a string, or a number.`,
+      ],
+      [
+        { inputSourceMap: "x" },
+        ".inputSourceMap must be a boolean, object, or undefined",
+      ],
+      [{ filenameRelative: 1 }, ".filenameRelative must be a string"],
+      [{ parserOpts: [] }, ".parserOpts must be an object"],
+      [{ plugins: {} }, ".plugins must be an array"],
+      [
+        { ignore: [1] },
+        ".ignore[0] must be an array of string/Function/RegExp values",
+      ],
+      [{ test: 1 }, ".test must be a string/Function/RegExp, or an array"],
+      [{ test: [1] }, ".test[0] must be a string/Function/RegExp."],
+      [
+        { babelrcRoots: 1 },
+        ".babelrcRoots must be a undefined, a boolean, a string/Function/RegExp or an array of those, got 1",
+      ],
+      [
+        { babelrcRoots: [1] },
+        ".babelrcRoots[0] must be a string/Function/RegExp.",
+      ],
+      [{ plugins: [[]] }, ".plugins[0] must include an object"],
+      [
+        { plugins: [["a", {}, "name", 1]] },
+        ".plugins[0] may only be a two-tuple or three-tuple",
+      ],
+      [{ plugins: [["a", {}, 1]] }, ".plugins[0][2] must be a string"],
+      [{ assumptions: 1 }, ".assumptions must be an object or undefined."],
+      [
+        { env: { production: { compact: "x" } } },
+        `.env["production"].compact must be a boolean`,
+      ],
+      [
+        { overrides: [{ compact: "x" }] },
+        ".overrides[0].compact must be a boolean",
+      ],
+    ])("%j throws", (opts, message) => {
+      expect(() =>
+        loadOptions({ configFile: false, babelrc: false, ...opts }),
+      ).toThrow(message);
+    });
+  });
 });

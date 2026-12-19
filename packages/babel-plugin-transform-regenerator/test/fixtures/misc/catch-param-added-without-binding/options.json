@@ -1,0 +1,4 @@
+{
+  "BABEL_9_BREAKING": false,
+  "plugins": ["./plugin.cjs", "transform-regenerator"]
+}

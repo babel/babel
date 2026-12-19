@@ -1,6 +1,6 @@
 {
   "name": "@babel/helper-create-class-features-plugin",
-  "version": "8.1.5",
+  "version": "8.1.8",
   "author": "The Babel Team (https://babel.dev/team)",
   "license": "MIT",
   "description": "Compile class public and private fields, private methods and decorators to ES6",
@@ -33,7 +33,7 @@
     "@babel/core": "workspace:^",
     "@babel/helper-plugin-test-runner": "workspace:^",
     "@babel/preset-env": "workspace:^",
-    "@types/charcodes": "^0.2.0",
+    "@types/charcodes": "catalog:dev",
     "charcodes": "catalog:dev"
   },
   "engines": {

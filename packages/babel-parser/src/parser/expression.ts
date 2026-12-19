@@ -492,20 +492,17 @@ export default abstract class ExpressionParser extends LValParser {
     leftStartLoc: Position,
     minPrec: number,
   ): N.Expression {
-    const op = this.state.type;
-    const isOperator = this.isBinaryOperator(op);
-
     if (this.isPrivateName(left)) {
       // https://tc39.es/ecma262/#prod-RelationalExpression
       // RelationalExpression [In, Yield, Await]
       //   [+In] PrivateIdentifier in ShiftExpression[?Yield, ?Await]
 
       const value = this.getPrivateNameSV(left);
-
+      const op = this.state.type;
       if (
         minPrec >= tokenOperatorPrecedence(tt._in) ||
         op !== tt._in ||
-        !isOperator
+        !this.isBinaryOperator(op)
       ) {
         this.raise(Errors.PrivateInExpectedIn, leftStartLoc, {
           identifierName: value,
@@ -515,7 +512,17 @@ export default abstract class ExpressionParser extends LValParser {
       this.classScope.usePrivateName(value, leftStartLoc);
     }
 
-    if (isOperator) {
+    for (;;) {
+      const suffixed = this.parseExprOpSuffix(left, leftStartLoc, minPrec);
+      if (suffixed) {
+        left = suffixed;
+        continue;
+      }
+
+      const op = this.state.type;
+      // PrivateName has been handled above.
+      if (!this.isBinaryOperator(op)) return left as N.Expression;
+
       let prec = tokenOperatorPrecedence(op);
       if (prec > minPrec) {
         if (op === tt.pipeline) {
@@ -549,7 +556,7 @@ export default abstract class ExpressionParser extends LValParser {
         this.next();
 
         node.right = this.parseExprOpRightExpr(op, prec);
-        const finishedNode = this.finishNode(
+        left = this.finishNode(
           node,
           logical || coalesce ? "LogicalExpression" : "BinaryExpression",
         );
@@ -568,12 +575,21 @@ export default abstract class ExpressionParser extends LValParser {
             this.state.startLoc,
           );
         }
-
-        return this.parseExprOp(finishedNode, leftStartLoc, minPrec);
+      } else {
+        return left as N.Expression;
       }
     }
-    // PrivateName is followed by `in` and handled by the previous if statement
-    return left as N.Expression;
+  }
+
+  // Plugin hook for `parseExprOp`. Parse a non-operator continuation of
+  // `left`, such as `as` in TypeScript, or return `null` if there is none.
+  parseExprOpSuffix(
+    this: Parser,
+    _left: N.Expression | N.PrivateName,
+    _leftStartLoc: Position,
+    _minPrec: number,
+  ): N.Expression | null {
+    return null;
   }
 
   // Helper function for `parseExprOp`. Parse the right-hand side of binary-
@@ -812,6 +828,26 @@ export default abstract class ExpressionParser extends LValParser {
     startLoc: Position,
     noCalls?: boolean | null,
   ) {
+    // Keep this list in sync with the tokens that can start a subscript in
+    // `parseSubscript` and its TypeScript and Flow overrides.
+    switch (this.state.type) {
+      case tt.parenL:
+      case tt.doubleColon:
+        if (noCalls) return base;
+        break;
+      case tt.dot:
+      case tt.questionDot:
+      case tt.bracketL:
+      case tt.templateTail:
+      case tt.templateNonTail:
+      case tt.bang: // TypeScript non-null assertions and TypeScript/Flow type arguments.
+      case tt.lt:
+      case tt.bitShiftL:
+        break;
+      default:
+        return base;
+    }
+
     const state = {
       optionalChainMember: false,
       maybeAsyncArrow: this.atPossibleAsyncArrow(base),
@@ -2620,10 +2656,9 @@ export default abstract class ExpressionParser extends LValParser {
       this.checkParams(node, false, allowExpression, false);
     } else {
       const oldStrict = this.state.strict;
-      // Start a new scope with regard to labels
-      // flag (restore them to their old value afterwards).
-      const oldLabels = this.state.labels;
-      this.state.labels = [];
+      // A function body only needs a fresh label stack when it hides outer labels.
+      const oldLabels = this.state.labels.length ? this.state.labels : null;
+      if (oldLabels) this.state.labels = [];
 
       // FunctionBody[Yield, Await]:
       //   StatementList[?Yield, ?Await, +Return] opt
@@ -2695,7 +2730,7 @@ export default abstract class ExpressionParser extends LValParser {
         node.body = this.parseBlock(false);
       }
       this.prodParam.exit();
-      this.state.labels = oldLabels;
+      if (oldLabels) this.state.labels = oldLabels;
     }
     this.expressionScope.exit();
   }
@@ -2721,22 +2756,37 @@ export default abstract class ExpressionParser extends LValParser {
     isArrowFunction?: boolean | null,
     strictModeChanged: boolean = true,
   ): void {
-    const checkClashes = !allowDuplicates && new Set<string>();
+    const { params } = node;
+    if (params.length === 0) return;
+    const checkClashes =
+      !allowDuplicates &&
+      (params.length > 1 || !this.isSimpleParameter(params[0]))
+        ? new Set<string>()
+        : undefined;
     // We create a fake node with the "ephemeral" type `FormalParameters`[1]
     // since we just store an array of parameters. Perhaps someday we can have
     // something like class FormalParameters extends Array { ... }, which would
     // also be helpful when traversing this node.
     //
     // 1. https://tc39.es/ecma262/#prod-FormalParameters
-    const formalParameters = { type: "FormalParameters" } as const;
-    for (const param of node.params) {
-      this.checkLVal(
-        param,
-        formalParameters,
-        BindingFlag.TYPE_VAR,
-        checkClashes,
-        strictModeChanged,
-      );
+    let formalParameters: { type: "FormalParameters" } | undefined;
+    for (const param of params) {
+      if (param.type === "Identifier") {
+        this.checkIdentifier(
+          param,
+          BindingFlag.TYPE_VAR,
+          strictModeChanged,
+          checkClashes,
+        );
+      } else {
+        this.checkLVal(
+          param,
+          (formalParameters ??= { type: "FormalParameters" }),
+          BindingFlag.TYPE_VAR,
+          checkClashes,
+          strictModeChanged,
+        );
+      }
     }
   }
 
@@ -3104,6 +3154,7 @@ export default abstract class ExpressionParser extends LValParser {
   ): N.ImportExpression {
     this.expect(tt.parenL);
     const args = this.parseCallExpressionArguments();
+    this.toReferencedList(args);
     if (args.length === 0 || args.length > 2) {
       this.raise(Errors.ImportCallArity, node, node);
     } else {

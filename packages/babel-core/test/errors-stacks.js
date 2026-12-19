@@ -1,10 +1,7 @@
 import * as babel from "../lib/index.js";
 
-import { commonJS } from "$repo-utils";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-
-const { __dirname } = commonJS(import.meta.url);
 
 const replaceAll = "".replaceAll
   ? Function.call.bind("".replaceAll)
@@ -20,6 +17,20 @@ function expectError(run) {
     // Remove absolute URLs
     stack = replaceAll(stack, process.cwd().replace(/\\/g, "/"), "<CWD>");
     stack = stack.replace(/file:\/\/\/?<CWD>/g, "<CWD>");
+    // The bottom synchronous frame depends on how Node.js drained the microtask
+    // queue that resumed the test runner: it is `processTicksAndRejections`
+    // only when a `process.nextTick` callback was pending at that moment (e.g.
+    // a child process spawned by a previous test file in the same worker has
+    // just exited), so it is not stable.
+    stack = stack.replace(
+      /\n\s*at (?:process\.)?processTicksAndRejections \((?:node:)?internal\/process\/task_queues[^\n]+/g,
+      "",
+    );
+    // Remove the version and hash that the pnpm linker adds to package paths
+    stack = stack.replace(
+      /node_modules\/\.store\/(.+?)-(?:npm|virtual)-[^/]+\/package\//g,
+      "node_modules/$1/",
+    );
     // Remove jest-related stack frames.
     // The `at async Promise.all` frame comes from inside jest-light-runner and is only
     // visible when using --run-in-band, comes from inside jest but doesn't have an
@@ -60,7 +71,7 @@ function expectError(run) {
   throw new Error("It should have thrown an error.");
 }
 
-const fixture = name => path.join(__dirname, "fixtures/errors", name);
+const fixture = name => path.join(import.meta.dirname, "fixtures/errors", name);
 
 describe("@babel/core errors", function () {
   it("error inside config function", function () {
@@ -529,7 +540,7 @@ describe("@babel/core errors", function () {
         console.log("%done%");
         `,
         ],
-        { cwd: __dirname },
+        { cwd: import.meta.dirname },
       ).output + "",
     ).toContain("%done%");
   });

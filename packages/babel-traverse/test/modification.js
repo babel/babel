@@ -1,5 +1,6 @@
 import { parse } from "@babel/parser";
 import * as t from "@babel/types";
+import template from "@babel/template";
 
 import traverse from "../lib/index.js";
 import generate from "@babel/generator";
@@ -72,6 +73,36 @@ describe("modification", function () {
     });
   });
   describe("unshiftContainer", function () {
+    it("inserts a string statement that prints as a directive", function () {
+      const ast = parse(`foo();`);
+      traverse(ast, {
+        Program(path) {
+          path.unshiftContainer("body", template.statement.ast`"use client"`);
+          path.stop();
+        },
+      });
+      const { code } = generate(ast);
+
+      expect(code).toBe(`"use client";\nfoo();`);
+      expect(parse(code).program.directives).toHaveLength(1);
+    });
+
+    it("keeps a parenthesized string from becoming a directive", function () {
+      const ast = parse(`("use strict"); foo();`);
+      traverse(ast, {
+        Program(path) {
+          path.unshiftContainer("body", template.statement.ast`"use client"`);
+          path.stop();
+        },
+      });
+      const { code } = generate(ast);
+
+      expect(code).toBe(`"use client";\n("use strict");\nfoo();`);
+      expect(parse(code).program.directives.map(d => d.value.value)).toEqual([
+        "use client",
+      ]);
+    });
+
     it("unshifts identifier into params", function () {
       const rootPath = getPath("function test(a) {}");
       rootPath.unshiftContainer("params", t.identifier("b"));
@@ -122,6 +153,68 @@ describe("modification", function () {
   });
 
   describe("insertBefore", function () {
+    it.each([
+      ["for ((<X />); false;);", { createParenthesizedExpressions: true }],
+      ["for (((<X /> as unknown)!); false;);", { plugins: ["typescript"] }],
+    ])(
+      "inserts before a wrapped JSX element in a for initializer (%p)",
+      (input, options) => {
+        const path = getPath(input, {
+          ...options,
+          plugins: ["jsx", ...(options.plugins ?? [])],
+        });
+        let element;
+        path.traverse({
+          JSXElement(p) {
+            element ??= p;
+          },
+        });
+        element.insertBefore(t.callExpression(t.identifier("mark"), []));
+
+        expect(generate(path.node).code).toMatch(/\(mark\(\), <X \/>\)/);
+      },
+    );
+
+    it.each([
+      ["f((<X />), 9);", { createParenthesizedExpressions: true }],
+      ["f(((<X /> as unknown)!), 9);", { plugins: ["typescript"] }],
+    ])(
+      "inserts before a wrapped JSX element in a list (%p)",
+      (input, options) => {
+        const path = getPath(input, {
+          ...options,
+          plugins: ["jsx", ...(options.plugins ?? [])],
+        });
+        let element;
+        path.traverse({
+          JSXElement(p) {
+            element ??= p;
+          },
+        });
+        const [inserted] = element.insertBefore(t.numericLiteral(8));
+
+        expect(inserted.listKey).toBe("arguments");
+        expect(inserted.key).toBe(0);
+        expect(path.node.expression.arguments.map(n => n.type)).toEqual([
+          "NumericLiteral",
+          expect.any(String),
+          "NumericLiteral",
+        ]);
+      },
+    );
+
+    it("inserts before an expression statement wrapped in parentheses", function () {
+      const fnPath = getPath("function f() { (42); return 1; }", {
+        createParenthesizedExpressions: true,
+      });
+      const literal = fnPath.get("body.body.0.expression.expression");
+      literal.insertBefore(t.returnStatement(t.numericLiteral(8)));
+
+      expect(generateCode(fnPath)).toBe(
+        "function f() {\n  return 8;\n  (42);\n  return 1;\n}",
+      );
+    });
+
     it("returns inserted path with BlockStatement", function () {
       const rootPath = getPath("if (x) { y; }");
       const path = rootPath.get("consequent.body.0");
@@ -232,6 +325,118 @@ describe("modification", function () {
   });
 
   describe("insertAfter", function () {
+    it("does not treat the type of an assertion in a for initializer as the initializer", function () {
+      const path = getPath("for (run() as number; false;);", {
+        plugins: ["typescript"],
+      });
+      const type = path.get("init.typeAnnotation");
+
+      expect(() => type.insertAfter(t.numericLiteral(8))).toThrow();
+      expect(generate(path.parentPath.node).code).toBe(
+        "for (run() as number; false;);",
+      );
+    });
+
+    it.each([
+      ["for ((<X />); false;);", { createParenthesizedExpressions: true }],
+      ["for (((<X /> as unknown)!); false;);", { plugins: ["typescript"] }],
+    ])(
+      "inserts after a wrapped JSX element in a for initializer (%p)",
+      (input, options) => {
+        const path = getPath(input, {
+          ...options,
+          plugins: ["jsx", ...(options.plugins ?? [])],
+        });
+        let element;
+        path.traverse({
+          JSXElement(p) {
+            element ??= p;
+          },
+        });
+        element.insertAfter(t.callExpression(t.identifier("mark"), []));
+
+        expect(generate(path.node).code).toMatch(
+          /\(_temp = <X \/>, mark\(\), _temp\)/,
+        );
+      },
+    );
+
+    it.each([
+      ["f((<X />), 9);", { createParenthesizedExpressions: true }],
+      ["f(((<X /> as unknown)!), 9);", { plugins: ["typescript"] }],
+    ])(
+      "inserts after a wrapped JSX element in a list (%p)",
+      (input, options) => {
+        const path = getPath(input, {
+          ...options,
+          plugins: ["jsx", ...(options.plugins ?? [])],
+        });
+        let element;
+        path.traverse({
+          JSXElement(p) {
+            element ??= p;
+          },
+        });
+        const [inserted] = element.insertAfter(t.numericLiteral(8));
+
+        expect(inserted.listKey).toBe("arguments");
+        expect(inserted.key).toBe(1);
+        expect(path.node.expression.arguments.map(n => n.type)).toEqual([
+          expect.any(String),
+          "NumericLiteral",
+          "NumericLiteral",
+        ]);
+      },
+    );
+
+    it.each([
+      ["no option", {}],
+      [
+        "createParenthesizedExpressions",
+        { createParenthesizedExpressions: true },
+      ],
+    ])(
+      "inserts a statement after a sequence expression statement (%s)",
+      (_, options) => {
+        const fnPath = getPath(
+          "function f() { ((1, 42)); return 1; }",
+          options,
+        );
+        let sequence;
+        fnPath.traverse({
+          SequenceExpression(path) {
+            sequence = path;
+          },
+        });
+        sequence.insertAfter(t.returnStatement(t.numericLiteral(8)));
+
+        expect(fnPath.get("body.body.1").isReturnStatement()).toBe(true);
+        expect(fnPath.node.body.body[1].argument.value).toBe(8);
+      },
+    );
+
+    it("inserts after an expression statement wrapped in parentheses", function () {
+      const fnPath = getPath("function f() { (42); return 1; }", {
+        createParenthesizedExpressions: true,
+      });
+      const literal = fnPath.get("body.body.0.expression.expression");
+      literal.insertAfter(t.returnStatement(t.numericLiteral(8)));
+
+      expect(generateCode(fnPath)).toBe(
+        "function f() {\n  (42);\n  return 8;\n  return 1;\n}",
+      );
+    });
+
+    it("inserts after an expression hidden in a sequence through parentheses", function () {
+      const path = getPath("((x++), 9);", {
+        createParenthesizedExpressions: true,
+      });
+      const update = path.get("expression.expression.expressions.0.expression");
+      update.insertAfter(t.numericLiteral(8));
+
+      expect(generateCode(path)).toBe("((x++, 8), 9);");
+    });
+
     it("returns inserted path with BlockStatement with ExpressionStatement", function () {
       const rootPath = getPath("if (x) { y; }");
       const path = rootPath.get("consequent.body.0");
@@ -304,6 +509,42 @@ describe("modification", function () {
       expect(generateCode(path)).toBe(
         "<div><span>foo</span><div></div></div>;",
       );
+    });
+
+    describe("after an assignment expression", function () {
+      function insertAfterAssignment(code) {
+        const ast = parse(code);
+        traverse(ast, {
+          AssignmentExpression(path) {
+            path.insertAfter(t.callExpression(t.identifier("h"), []));
+            path.stop();
+          },
+        });
+        return generate(ast).code;
+      }
+
+      it("reuses a var of the current block assigned once", function () {
+        expect(
+          insertAfterAssignment("function k() { { var x; foo(x = g()); } }"),
+        ).toMatchInlineSnapshot(`
+          "function k() {
+            {
+              var x;
+              foo((x = g(), h(), x));
+            }
+          }"
+        `);
+      });
+
+      it("stores the value of a function assigned in its own body", function () {
+        expect(insertAfterAssignment("function f() { foo(f = g()); }"))
+          .toMatchInlineSnapshot(`
+            "function f() {
+              var _temp;
+              foo((_temp = f = g(), h(), _temp));
+            }"
+          `);
+      });
     });
 
     describe("when the parent is an export declaration inserts the node after", function () {

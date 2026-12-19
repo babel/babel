@@ -448,6 +448,30 @@ describe("@babel/code-frame", function () {
     expect(highlighted.length).toBeGreaterThan(raw.length);
   });
 
+  test("highlight token types", function () {
+    const names = {
+      1: "bold",
+      32: "green",
+      33: "yellow",
+      35: "magenta",
+      36: "cyan",
+      37: "white",
+      41: "bgRed",
+      90: "gray",
+    };
+    const tags = str =>
+      // eslint-disable-next-line no-control-regex
+      str.replace(/\x1b\[(\d+)m/g, (_, code) =>
+        code in names ? `<${names[code]}>` : "</>",
+      );
+
+    expect(tags(highlight("`a${b}c${d}e`; /re/g; // c\nÜ; \\"))).toBe(
+      "<green>`a</><yellow>${</>b<yellow>}</><green>c</><yellow>${</>d" +
+        "<yellow>}</><green>e`</><yellow>;</> <magenta>/re/g</><yellow>;</> " +
+        "<gray>// c</>\n<yellow>Ü</><yellow>;</> <white><bgRed><bold>\\</></></>",
+    );
+  });
+
   test("opts.startLine", function () {
     const rawLines = "const a = 1;\nconst b = 1";
     expect(

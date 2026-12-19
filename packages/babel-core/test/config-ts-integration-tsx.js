@@ -1,9 +1,9 @@
+import { createRequire } from "node:module";
 import { loadPartialConfigSync } from "../lib/index.js";
 import path from "node:path";
 import { isLessThan } from "verkit";
-import { commonJS } from "$repo-utils";
 
-const { __dirname, require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
 // We skip older versions of node testing for two reasons.
 // 1. tsx and ts don't support the old version of node.
@@ -39,7 +39,7 @@ const shouldSkip = isLessThan(process.version, "18.0.0");
       // Provide a dummy tsconfig.json to avoid tsx resolving @babel/* from the `src` directory, where
       // undeclared globals such as the PACKAGE_JSON macro will break
       process.env.TSX_TSCONFIG_PATH = path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures/config-ts/simple-cts-with-tsx/tsconfig.json",
       );
       unregister = tsx.register();
@@ -52,14 +52,14 @@ const shouldSkip = isLessThan(process.version, "18.0.0");
     it("should work with tsx", () => {
       require(
         path.join(
-          __dirname,
+          import.meta.dirname,
           "fixtures/config-ts/simple-cts-with-tsx/babel.config.cts",
         ),
       );
 
       const config = loadPartialConfigSync({
         configFile: path.join(
-          __dirname,
+          import.meta.dirname,
           "fixtures/config-ts/simple-cts-with-tsx/babel.config.cts",
         ),
       });

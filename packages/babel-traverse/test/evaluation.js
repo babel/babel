@@ -571,6 +571,25 @@ describe("evaluation", function () {
     expect(evalResult.confident).toBe(false);
   });
 
+  it.each([
+    ["no option", {}],
+    [
+      "createParenthesizedExpressions",
+      { createParenthesizedExpressions: true },
+    ],
+  ])(
+    "should not evaluate a member expression called in parentheses (%s)",
+    (_, options) => {
+      let member;
+      traverse(parse(`("abc".length)();`, options), {
+        MemberExpression(path) {
+          member = path;
+        },
+      });
+      expect(member.evaluate().confident).toBe(false);
+    },
+  );
+
   it("should evaluate standard global objects when not shadowed", function () {
     const path = getPath("Math.min(1, 2);");
     const evalResult = path.get("body.0.expression").evaluate();
@@ -598,6 +617,55 @@ describe("evaluation", function () {
       const evalResult = path.get("body.1.expression").evaluate();
       expect(evalResult.confident).toBe(false);
     }
+  });
+
+  it("should evaluate a computed __proto__ key as an own property", function () {
+    const computed = getPath("({ ['__proto__']: { polluted: true } });")
+      .get("body.0.expression")
+      .evaluate();
+    expect(computed.confident).toBe(true);
+    expect(Object.getPrototypeOf(computed.value)).toBe(Object.prototype);
+    expect(Object.hasOwn(computed.value, "__proto__")).toBe(true);
+    expect(computed.value.polluted).toBeUndefined();
+  });
+
+  it("should evaluate a plain __proto__ key as a prototype", function () {
+    for (const code of [
+      "({ __proto__: { polluted: true } });",
+      "({ '__proto__': { polluted: true } });",
+    ]) {
+      const evalResult = getPath(code).get("body.0.expression").evaluate();
+      expect(evalResult.confident).toBe(true);
+      expect(Object.hasOwn(evalResult.value, "__proto__")).toBe(false);
+      expect(evalResult.value.polluted).toBe(true);
+    }
+
+    const nullProto = getPath("({ __proto__: null });")
+      .get("body.0.expression")
+      .evaluate();
+    expect(nullProto.confident).toBe(true);
+    expect(Object.getPrototypeOf(nullProto.value)).toBe(null);
+  });
+
+  it("should evaluate a shorthand __proto__ key as an own property", function () {
+    const shorthand = getPath(
+      "var __proto__ = { polluted: true }; ({ __proto__ });",
+    )
+      .get("body.1.expression")
+      .evaluate();
+    expect(shorthand.confident).toBe(true);
+    expect(Object.getPrototypeOf(shorthand.value)).toBe(Object.prototype);
+    expect(Object.hasOwn(shorthand.value, "__proto__")).toBe(true);
+    expect(shorthand.value.polluted).toBeUndefined();
+  });
+
+  it("should ignore a plain __proto__ key with a primitive value", function () {
+    const evalResult = getPath("({ __proto__: 5 });")
+      .get("body.0.expression")
+      .evaluate();
+    expect(evalResult.confident).toBe(true);
+    expect(Object.getPrototypeOf(evalResult.value)).toBe(Object.prototype);
+    expect(Object.hasOwn(evalResult.value, "__proto__")).toBe(false);
   });
 
   addDeoptTest("({a:{b}})", "ObjectExpression", "Identifier");

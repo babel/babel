@@ -62,10 +62,11 @@ function BabelPluginProcessHelpersFactory(
 export default async function generateHelpers() {
   let output = `/*
  * This file is auto-generated! Do not modify it directly.
- * To re-generate run 'yarn gulp generate-runtime-helpers'
+ * To re-generate run 'make gulp generate-runtime-helpers'
  */
 
 import template from "@babel/template";
+import { cloneNode } from "@babel/types";
 import type * as t from "@babel/types";
 
 interface Helper {
@@ -84,9 +85,15 @@ export interface HelperMetadata {
 }
 
 function helper(minVersion: string, source: string, metadata: HelperMetadata): Helper {
+  // Parse once: cloning is faster than parsing again.
+  let ast: t.Program | undefined;
   return Object.freeze({
     minVersion,
-    ast: () => template.program.ast(source, { preserveComments: true }),
+    ast: () =>
+      cloneNode(
+        (ast ??= template.program.ast(source, { preserveComments: true })),
+        true,
+      ),
     metadata,
   })
 }

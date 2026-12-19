@@ -1,0 +1,62 @@
+{
+  "type": "File",
+  "start":0,"end":34,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":34,"index":34}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":34,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":34,"index":34}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start":0,"end":34,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":34,"index":34}},
+        "id": {
+          "type": "Identifier",
+          "start":5,"end":10,"loc":{"start":{"line":1,"column":5,"index":5},"end":{"line":1,"column":10,"index":10},"identifierName":"Guard"},
+          "name": "Guard"
+        },
+        "typeAnnotation": {
+          "type": "TSFunctionType",
+          "start":13,"end":33,"loc":{"start":{"line":1,"column":13,"index":13},"end":{"line":1,"column":33,"index":33}},
+          "params": [],
+          "returnType": {
+            "type": "TSTypeAnnotation",
+            "start":16,"end":33,"loc":{"start":{"line":1,"column":16,"index":16},"end":{"line":1,"column":33,"index":33}},
+            "typeAnnotation": {
+              "type": "TSTypePredicate",
+              "start":19,"end":33,"loc":{"start":{"line":1,"column":19,"index":19},"end":{"line":1,"column":33,"index":33}},
+              "parameterName": {
+                "type": "Placeholder",
+                "start":19,"end":28,"loc":{"start":{"line":1,"column":19,"index":19},"end":{"line":1,"column":28,"index":28}},
+                "name": {
+                  "type": "Identifier",
+                  "start":21,"end":26,"loc":{"start":{"line":1,"column":21,"index":21},"end":{"line":1,"column":26,"index":26},"identifierName":"param"},
+                  "name": "param"
+                },
+                "expectedNode": "Identifier"
+              },
+              "typeAnnotation": {
+                "type": "TSTypeAnnotation",
+                "start":32,"end":33,"loc":{"start":{"line":1,"column":32,"index":32},"end":{"line":1,"column":33,"index":33}},
+                "typeAnnotation": {
+                  "type": "TSTypeReference",
+                  "start":32,"end":33,"loc":{"start":{"line":1,"column":32,"index":32},"end":{"line":1,"column":33,"index":33}},
+                  "typeName": {
+                    "type": "Identifier",
+                    "start":32,"end":33,"loc":{"start":{"line":1,"column":32,"index":32},"end":{"line":1,"column":33,"index":33},"identifierName":"T"},
+                    "name": "T"
+                  }
+                }
+              },
+              "asserts": false
+            }
+          }
+        }
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  }
+}

@@ -16,7 +16,7 @@ import babelCorePackageJson from "./packages/babel-core/package.json" with { typ
 import pluginToggleBooleanFlag from "./scripts/babel-plugin-toggle-boolean-flag/plugin.ts";
 import pluginBitDecorator from "./scripts/babel-plugin-bit-decorator/plugin.ts";
 import pluginTransformNodeProtocolImport from "./scripts/babel-plugin-transform-node-protocol-import/plugin.ts";
-import { commonJS } from "$repo-utils";
+import { parseRequiredVersionRange } from "./scripts/utils/required-version.ts";
 
 let jestSnapshot = false;
 if (typeof it === "function") {
@@ -27,8 +27,6 @@ if (typeof it === "function") {
   }
   jestSnapshot = true;
 }
-
-const { __dirname } = commonJS(import.meta.url);
 
 function normalize(src: string) {
   return src.replace(/\//, pathUtils.sep);
@@ -133,7 +131,6 @@ export default function (api: ConfigAPI) {
       targets = { node: "current" };
       break;
     case "development":
-      envOpts.debug = true;
       targets = { node: "current" };
       break;
   }
@@ -412,10 +409,16 @@ function pluginRequiredVersionMacro(
           );
         }
 
-        const arg = path.get("arguments.0").evaluate().value;
-        if (!arg) {
+        const argPath = path.get("arguments.0");
+        if (!argPath.isStringLiteral()) {
           throw path.buildCodeFrameError(
-            `"${fnName}" expects a literal argument.`
+            `"${fnName}" expects a string literal argument.`
+          );
+        }
+        const arg = argPath.node.value;
+        if (!parseRequiredVersionRange(arg)) {
+          throw path.buildCodeFrameError(
+            `"${fnName}" expects "^x.y.z" ranges joined by "||", got "${arg}".`
           );
         }
 
@@ -577,7 +580,10 @@ function pluginBabelParserTokenType({
 function pluginGeneratorOptimization({ types: t }: PluginAPI) {
   const generatorNames: string[] = [];
   fs.globSync(
-    pathUtils.join(__dirname, "./packages/babel-generator/src/generators/*.ts")
+    pathUtils.join(
+      import.meta.dirname,
+      "./packages/babel-generator/src/generators/*.ts"
+    )
   ).forEach(file => {
     if (file.endsWith("deprecated.ts")) return;
     const content = fs.readFileSync(file, "utf8");

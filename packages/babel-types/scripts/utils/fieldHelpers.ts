@@ -1,5 +1,4 @@
-// @ts-expect-error: Could not find type declarations for babel-types
-import { BUILDER_KEYS } from "../../lib/index.js";
+import { BUILDER_KEYS } from "@babel/types";
 import type * as t from "../../src/index.ts";
 
 /**

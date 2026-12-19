@@ -25,6 +25,7 @@ import {
 import type * as t from "@babel/types";
 const { isCompatTag } = react;
 import type { VirtualTypeAliases } from "./virtual-types.ts";
+import { walkUpTransparentExprWrappers } from "./transparent-expr-wrappers.ts";
 
 type Options<Obj> = Partial<{
   [Prop in Exclude<keyof Obj, "type">]: Obj[Prop] extends t.Node
@@ -92,7 +93,8 @@ export function isReferencedIdentifier(
 ): boolean {
   const { node, parent } = this;
   if (isIdentifier(node, opts)) {
-    return nodeIsReferenced(node, parent, this.parentPath.parent);
+    const outer = walkUpTransparentExprWrappers(this);
+    return nodeIsReferenced(outer.node, outer.parent, outer.parentPath.parent);
   } else if (isJSXIdentifier(node, opts)) {
     if (!isJSXMemberExpression(parent) && isCompatTag(node.name)) return false;
     return nodeIsReferenced(node, parent, this.parentPath.parent);
@@ -105,14 +107,15 @@ export function isReferencedIdentifier(
 export function isReferencedMemberExpression(
   this: NodePath<t.Node | null>,
 ): boolean {
-  const { node, parent } = this;
-  return isMemberExpression(node) && nodeIsReferenced(node, parent);
+  if (!isMemberExpression(this.node)) return false;
+  const outer = walkUpTransparentExprWrappers(this);
+  return nodeIsReferenced(outer.node, outer.parent);
 }
 
 export function isBindingIdentifier(this: NodePath<t.Node | null>): boolean {
-  const { node, parent } = this;
-  const grandparent = this.parentPath.parent;
-  return isIdentifier(node) && isBinding(node, parent, grandparent);
+  if (!isIdentifier(this.node)) return false;
+  const outer = walkUpTransparentExprWrappers(this);
+  return isBinding(outer.node, outer.parent, outer.parentPath.parent);
 }
 
 export function isStatement(this: NodePath<t.Node | null>): boolean {
@@ -142,7 +145,8 @@ export function isScope(this: NodePath<t.Node | null>): boolean {
 }
 
 export function isReferenced(this: NodePath<t.Node | null>): boolean {
-  return nodeIsReferenced(this.node, this.parent);
+  const outer = walkUpTransparentExprWrappers(this);
+  return nodeIsReferenced(outer.node, outer.parent);
 }
 
 export function isBlockScoped(this: NodePath<t.Node | null>): boolean {

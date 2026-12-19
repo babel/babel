@@ -1,5 +1,4 @@
-// @ts-expect-error: Could not find type declarations for babel-types
-import { DEPRECATED_ALIASES, FLIPPED_ALIAS_KEYS } from "../../lib/index.js";
+import { DEPRECATED_ALIASES, FLIPPED_ALIAS_KEYS } from "@babel/types";
 
 // The constants are explicitly annotated to keep the declaration file small:
 // TypeScript prints an inferred type as the union of every node type and alias,
@@ -23,8 +22,8 @@ import type { NodeTypesWithoutComment } from "../../definitions/utils.ts";
       output += `export const ${type.toUpperCase()}_TYPES: ${typeAnnotation} = FLIPPED_ALIAS_KEYS["${type}"];\n`;
     });
 
-  Object.keys(DEPRECATED_ALIASES).forEach(type => {
-    const newType = `${DEPRECATED_ALIASES[type].toUpperCase()}_TYPES`;
+  Object.entries(DEPRECATED_ALIASES).forEach(([type, alias]) => {
+    const newType = `${alias.toUpperCase()}_TYPES`;
     output += `/**
 * @deprecated migrate to ${newType}.
 */

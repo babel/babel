@@ -1,0 +1,48 @@
+name: Publish data update
+
+on:
+  workflow_call:
+    inputs:
+      branch:
+        required: true
+        type: string
+      title:
+        required: true
+        type: string
+      description:
+        required: true
+        type: string
+      labels:
+        required: true
+        type: string
+    secrets:
+      BOT_TOKEN:
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: data-update
+          path: ${{ runner.temp }}/data-update
+      # Import the commits as Git objects. No code from the update runs here.
+      - name: Push update branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          git fetch --no-tags "$RUNNER_TEMP/data-update/update.bundle" HEAD
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+          git push --force origin "FETCH_HEAD:refs/heads/$BRANCH"
+      - uses: babel/actions/create-pull-request@v2
+        with:
+          token: ${{ secrets.BOT_TOKEN }}
+          branch: ${{ inputs.branch }}
+          title: ${{ inputs.title }}
+          description: ${{ inputs.description }}
+          labels: ${{ inputs.labels }}

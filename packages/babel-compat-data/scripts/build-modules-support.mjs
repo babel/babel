@@ -48,8 +48,8 @@ function generateModuleSupport(source, toCompatTable) {
 
   Object.keys(stats).forEach(browser => {
     const browserName = browserNameMap[browser] || browser;
-    // todo: remove this when we support oculus
-    if (browserName === "oculus") return;
+    // todo: remove this when we support oculus and bun
+    if (browserName === "oculus" || browserName === "bun") return;
     let browserSupport = stats[browserSupportMap[browserName] || browser];
     if (Array.isArray(browserSupport)) {
       browserSupport = browserSupport[0]; // The first item is the most progressive support

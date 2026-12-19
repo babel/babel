@@ -209,24 +209,25 @@ export default abstract class Tokenizer extends CommentsParser {
   }
 
   /**
-   * Create a LookaheadState from current parser state
+   * Copy the tokenizer fields needed for lookahead into a new State.
    */
-  createLookaheadState(state: State): LookaheadState {
-    return {
-      pos: state.pos,
-      value: null,
-      type: state.type,
-      start: state.start,
-      end: state.end,
-      context: [this.curContext()],
-      inType: state.inType,
-      strict: state.strict,
-      startLoc: state.startLoc,
-      lastTokEndLoc: state.lastTokEndLoc,
-      curLine: state.curLine,
-      lineStart: state.lineStart,
-      curPosition: state.curPosition,
-    };
+  createLookaheadState(state: State): State {
+    const next = new State();
+    // Lookahead only uses the inType and strict flags from the current state.
+    next.flags = 0;
+    next.inType = state.inType;
+    next.strict = state.strict;
+    next.pos = state.pos;
+    next.type = state.type;
+    next.start = state.start;
+    next.end = state.end;
+    next.context[0] = this.curContext();
+    next.startLoc = state.startLoc;
+    next.lastTokEndLoc = state.lastTokEndLoc;
+    next.curLine = state.curLine;
+    next.lineStart = state.lineStart;
+    next.startIndex = state.startIndex;
+    return next;
   }
 
   /**
@@ -244,7 +245,6 @@ export default abstract class Tokenizer extends CommentsParser {
    */
   lookahead(): LookaheadState {
     const old = this.state;
-    // @ts-expect-error For performance we use a simplified tokenizer state structure
     this.state = this.createLookaheadState(old);
 
     this.isLookahead = true;
@@ -370,10 +370,11 @@ export default abstract class Tokenizer extends CommentsParser {
     }
 
     this.state.pos = end + commentEnd.length;
-    lineBreakG.lastIndex = start + 2;
-    while (lineBreakG.test(this.input) && lineBreakG.lastIndex <= end) {
+    const value = this.input.slice(start + 2, end);
+    lineBreakG.lastIndex = 0;
+    while (lineBreakG.test(value)) {
       ++this.state.curLine;
-      this.state.lineStart = lineBreakG.lastIndex;
+      this.state.lineStart = start + 2 + lineBreakG.lastIndex;
     }
 
     // If we are doing a lookahead right now we need to advance the position (above code)
@@ -383,7 +384,7 @@ export default abstract class Tokenizer extends CommentsParser {
 
     const comment: N.CommentBlock = {
       type: "CommentBlock",
-      value: this.input.slice(start + 2, end),
+      value,
       start: this.sourceToOffsetPos(start),
       end: this.sourceToOffsetPos(end + commentEnd.length),
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
@@ -1422,9 +1423,8 @@ export default abstract class Tokenizer extends CommentsParser {
   }
 
   recordStrictModeErrors(toParseError: DeferredStrictError, at: Position) {
-    // The reduced LookaheadState has no `strictErrors`, and errors found
-    // during lookahead are discarded anyway (see `raise`): the token will be
-    // read again, and the error recorded then.
+    // Errors found during lookahead are discarded anyway (see `raise`):
+    // the token will be read again, and the error recorded then.
     if (this.isLookahead) return;
 
     const index = at.index;

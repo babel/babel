@@ -1,0 +1,11 @@
+{
+  "name": "@babel-internal/runtime-integration-rollup-4",
+  "private": true,
+  "devDependencies": {
+    "@babel/runtime": "file:../../../packages/babel-runtime",
+    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "rollup": "^4.69.3"
+  },
+  "type": "commonjs"
+}

@@ -23,7 +23,7 @@ import {
   updateExpression,
 } from "@babel/types";
 import type * as t from "@babel/types";
-import { isTransparentExprWrapper } from "@babel/helper-skip-transparent-expression-wrappers";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 import { willPathCastToBoolean } from "./util.ts";
 
 class AssignmentMemoiser {
@@ -123,9 +123,11 @@ const handler = {
   },
 
   handle(this: HandlerState, member: Member, noDocumentAll: boolean) {
-    const { node, parent, parentPath, scope } = member;
+    const { scope } = member;
 
     if (member.isOptionalMemberExpression()) {
+      const { node, parent, parentPath } = member;
+
       // Transforming optional chaining requires we replace ancestors.
       if (isInDetachedTree(member)) return;
 
@@ -170,12 +172,13 @@ const handler = {
 
       const willEndPathCastToBoolean = willPathCastToBoolean(endPath);
 
-      const rootParentPath = endPath.parentPath;
-      if (rootParentPath.isUpdateExpression({ argument: node })) {
+      const endOuterPath = walkUpTransparentExprWrappers(endPath);
+      const rootParentPath = endOuterPath.parentPath as NodePath<t.Expression>;
+      if (rootParentPath.isUpdateExpression({ argument: endOuterPath.node })) {
         throw member.buildCodeFrameError(`can't handle update expression`);
       }
       const isAssignment = rootParentPath.isAssignmentExpression({
-        left: endPath.node,
+        left: endOuterPath.node,
       });
       const isDeleteOperation = rootParentPath.isUnaryExpression({
         operator: "delete",
@@ -233,13 +236,17 @@ const handler = {
       // See https://github.com/microsoft/TypeScript/issues/10421
       const isOptionalCall = (_: t.Node): _ is t.OptionalCallExpression =>
         parentIsOptionalCall;
-      // if parentIsCall is true, it implies that node.extra.parenthesized is always true
+      // Parentheses and type assertions don't change how the member is used:
+      // `(a?.#b)()` calls it. If parentIsCall is true, the member is wrapped.
+      const outerPath = walkUpTransparentExprWrappers(member);
       const parentIsCall =
-        parentPath.isCallExpression({ callee: node }) ||
-        parentPath.isTaggedTemplateExpression({ tag: node });
+        outerPath.parentPath.isCallExpression({ callee: outerPath.node }) ||
+        outerPath.parentPath.isTaggedTemplateExpression({
+          tag: outerPath.node,
+        });
       // Only `a?.#b = c` assigns to the member: `c = a?.#b` reads it
-      const parentIsAssignment = parentPath.isAssignmentExpression({
-        left: node,
+      const parentIsAssignment = outerPath.parentPath.isAssignmentExpression({
+        left: outerPath.node,
       });
       startingOptional.replaceWith(toNonOptional(startingOptional, baseRef));
       if (isOptionalCall(parent)) {
@@ -256,7 +263,11 @@ const handler = {
         parentPath.replaceWith(this.delete(member));
       } else if (parentIsAssignment) {
         // `a?.#b = c` to `(a == null ? void 0 : a.#b = c)`
-        handleAssignment(this, member, parentPath);
+        handleAssignment(
+          this,
+          member,
+          outerPath.parentPath as NodePath<t.AssignmentExpression>,
+        );
       } else {
         member.replaceWith(this.get(member));
       }
@@ -278,11 +289,11 @@ const handler = {
       }
 
       let context: t.Identifier | undefined;
-      const endParentPath = endPath.parentPath as NodePath<t.Expression>;
+      const endParentPath = rootParentPath;
       if (
         isMemberExpression(regular) &&
         endParentPath.isOptionalCallExpression({
-          callee: endPath.node,
+          callee: endOuterPath.node,
           optional: true,
         })
       ) {
@@ -368,6 +379,11 @@ const handler = {
       return;
     }
 
+    // Type assertions and parentheses don't change how a member is used:
+    // `(MEMBER as any) = VALUE`, `MEMBER!++` and `MEMBER!(ARGS)` assign to,
+    // update and call MEMBER too.
+    const { node, parent, parentPath } = walkUpTransparentExprWrappers(member);
+
     // MEMBER++   ->   _set(MEMBER, (ref = _get(MEMBER), ref2 = ref++, ref)), ref2
     // ++MEMBER   ->   _set(MEMBER, (ref = _get(MEMBER), ++ref))
     if (isUpdateExpression(parent, { argument: node })) {
@@ -383,7 +399,7 @@ const handler = {
       // assignment.
       this.memoise!(member, 2);
 
-      const ref = scope.generateUidIdentifierBasedOnNode(node);
+      const ref = scope.generateUidIdentifierBasedOnNode(member.node);
       scope.push({ id: ref });
 
       const seq: t.Expression[] = [
@@ -400,7 +416,7 @@ const handler = {
 
         return;
       } else {
-        const ref2 = scope.generateUidIdentifierBasedOnNode(node);
+        const ref2 = scope.generateUidIdentifierBasedOnNode(member.node);
         scope.push({ id: ref2 });
 
         seq.push(
@@ -430,39 +446,26 @@ const handler = {
       return;
     }
 
-    // Type assertions and parentheses don't change the `this` of a call, so
-    // `(MEMBER as any)(ARGS)` and `MEMBER!(ARGS)` are calls of MEMBER too.
-    let callee: NodePath = member;
-    while (isTransparentExprWrapper(callee.parent)) {
-      callee = callee.parentPath!;
-    }
-    const calleeParentPath = callee.parentPath;
-
     // MEMBER(ARGS) -> _call(MEMBER, ARGS)
-    if (calleeParentPath.isCallExpression({ callee: callee.node })) {
-      calleeParentPath.replaceWith(
-        this.call(member, calleeParentPath.node.arguments),
-      );
+    if (parentPath.isCallExpression({ callee: node })) {
+      parentPath.replaceWith(this.call(member, parentPath.node.arguments));
       return;
     }
 
     // MEMBER?.(ARGS) -> _optionalCall(MEMBER, ARGS)
-    if (calleeParentPath.isOptionalCallExpression({ callee: callee.node })) {
+    if (parentPath.isOptionalCallExpression({ callee: node })) {
       // Replace `function (a, x = a.b.#c?.()) {}` to `function (a, x = (() => a.b.#c?.())() ){}`
       // so the temporary variable can be injected in correct scope
       // This can be further optimized to avoid unnecessary IIFE
       if (scope.path.isPattern()) {
-        calleeParentPath.replaceWith(
+        parentPath.replaceWith(
           // The injected member will be queued and eventually transformed when visited
-          callExpression(
-            arrowFunctionExpression([], calleeParentPath.node),
-            [],
-          ),
+          callExpression(arrowFunctionExpression([], parentPath.node), []),
         );
         return;
       }
-      calleeParentPath.replaceWith(
-        this.optionalCall(member, calleeParentPath.node.arguments),
+      parentPath.replaceWith(
+        this.optionalCall(member, parentPath.node.arguments),
       );
       return;
     }
@@ -506,7 +509,7 @@ const handler = {
       return;
     }
 
-    if (parentPath.isTaggedTemplateExpression()) {
+    if (parentPath.isTaggedTemplateExpression({ tag: node })) {
       // MEMBER   ->   _get(MEMBER).bind(this)
       member.replaceWith(this.boundGet(member));
     } else {

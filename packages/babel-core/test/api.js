@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import * as babel from "../lib/index.js";
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
 import path from "node:path";
@@ -7,11 +8,10 @@ import presetEnv from "@babel/preset-env";
 import pluginSyntaxFlow from "@babel/plugin-syntax-flow";
 import pluginSyntaxJSX from "@babel/plugin-syntax-jsx";
 import pluginFlowStripTypes from "@babel/plugin-transform-flow-strip-types";
-import { commonJS } from "$repo-utils";
 import { itBabel9 } from "$repo-utils";
 
-const { __dirname, require } = commonJS(import.meta.url);
-const cwd = __dirname;
+const require = createRequire(import.meta.url);
+const cwd = import.meta.dirname;
 
 function assertIgnored(result) {
   expect(result).toBeNull();
@@ -380,6 +380,16 @@ describe("api", function () {
       "replaced",
       "original ast should have been mutated",
     );
+  });
+
+  it("should not mutate parserOpts.plugins", function () {
+    const opts = {
+      parserOpts: { plugins: ["decorators-legacy"] },
+      plugins: [pluginSyntaxJSX],
+    };
+    transformSync("<a />", opts);
+    transformSync("<a />", opts);
+    expect(opts.parserOpts.plugins).toEqual(["decorators-legacy"]);
   });
 
   it("options throw on falsy true", function () {
@@ -917,6 +927,56 @@ describe("api", function () {
         },
       });
       expect(result.options.comments).toBe(false);
+    });
+  });
+
+  describe("plugin API", function () {
+    function callApi(fn, opts) {
+      let result;
+      transformSync("", {
+        configFile: false,
+        babelrc: false,
+        ...opts,
+        plugins: [
+          api => {
+            result = fn(api);
+            return {};
+          },
+        ],
+      });
+      return result;
+    }
+
+    it("api.env", function () {
+      const opts = { envName: "production" };
+      expect(callApi(api => api.env(), opts)).toBe("production");
+      expect(callApi(api => api.env("production"), opts)).toBe(true);
+      expect(callApi(api => api.env(["test", "production"]), opts)).toBe(true);
+      expect(callApi(api => api.env(["test"]), opts)).toBe(false);
+      expect(callApi(api => api.env(env => env.length), opts)).toBe(10);
+      expect(() => callApi(api => api.env([1]), opts)).toThrow(
+        "Unexpected non-string value",
+      );
+    });
+
+    it("api.assertVersion", function () {
+      expect(callApi(api => api.assertVersion(8))).toBeUndefined();
+      expect(callApi(api => api.assertVersion("*"))).toBeUndefined();
+      expect(() => callApi(api => api.assertVersion(7.5))).toThrow(
+        "Expected string or integer value.",
+      );
+      expect(() => callApi(api => api.assertVersion(null))).toThrow(
+        "Expected string or integer value.",
+      );
+      expect(() => callApi(api => api.assertVersion(7))).toThrow(
+        expect.objectContaining({
+          code: "BABEL_VERSION_UNSUPPORTED",
+          range: "^7.0.0-0",
+          message: expect.stringContaining(
+            `Requires Babel "^7.0.0-0", but was loaded with "${babel.version}".`,
+          ),
+        }),
+      );
     });
   });
 

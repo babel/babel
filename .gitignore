@@ -65,6 +65,6 @@ packages/babel-standalone/babel.min.js.map
 /dts
 
 /test/runtime-integration/*/output.js
-/test/runtime-integration/*/absolute-output.js
+/test/runtime-integration/*/output-absolute.js
 
 *.tsbuildinfo

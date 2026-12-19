@@ -1,0 +1,1 @@
+class Processor extends AudioWorkletProcessor {}

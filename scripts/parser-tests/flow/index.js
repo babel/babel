@@ -1,9 +1,8 @@
 // @ts-check
 
-import fs from "node:fs/promises";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import merge from "mergeiterator";
 import TestRunner from "../utils/parser-test-runner.js";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -55,41 +54,24 @@ function convertFlowParserTestOptionsToBabelParserOptions(testOptions = {}) {
   return options;
 }
 
-async function* readdirRecursive(root, dir = ".") {
-  const names = await fs.readdir(path.join(root, dir));
-
-  const dirs = [];
-
-  for (const name of names) {
-    const file = path.join(dir, name);
-    const stats = await fs.stat(path.join(root, file));
-    if (!stats.isDirectory()) {
-      if (!file) continue;
-      yield file;
-    } else {
-      dirs.push(readdirRecursive(root, file));
-    }
+function readFileOrDefault(file, defaultContents) {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    return defaultContents;
   }
-
-  yield* merge(dirs);
 }
 
-async function* loadTests(root) {
-  for await (const file of readdirRecursive(root)) {
+function* loadTests(root) {
+  for (const file of fs.readdirSync(root, { recursive: true })) {
     if (file.slice(-3) === ".js") {
       const noExt = path.join(root, file).slice(0, -3);
 
-      const [contents, tree, options] = await Promise.all([
-        fs.readFile(noExt + ".js", "utf8"),
-        fs.readFile(noExt + ".tree.json", "utf8").catch(() => "{}"),
-        fs.readFile(noExt + ".options.json", "utf8").catch(() => "{}"),
-      ]);
-
       yield {
         file,
-        contents,
-        tree: JSON.parse(tree),
-        options: JSON.parse(options),
+        contents: fs.readFileSync(noExt + ".js", "utf8"),
+        tree: JSON.parse(readFileOrDefault(noExt + ".tree.json", "{}")),
+        options: JSON.parse(readFileOrDefault(noExt + ".options.json", "{}")),
       };
     }
   }
@@ -100,8 +82,8 @@ const runner = new TestRunner({
   allowlist: path.join(dirname, "allowlist.md"),
   shouldUpdate: process.argv.includes("--update-allowlist"),
 
-  async *getTests() {
-    for await (const test of loadTests(this.testDir)) {
+  *getTests() {
+    for (const test of loadTests(this.testDir)) {
       const shouldSuccess =
         test.tree && (!test.tree.errors || !test.tree.errors.length);
 

@@ -4,8 +4,6 @@
 // @ts-check
 
 const path = require("path");
-const { fileURLToPath } = require("url");
-const { createRequire } = require("module");
 const { isGreaterThanOrEqual, isLessThan, satisfies } = require("verkit");
 
 // env vars from the cli are always strings, so !!ENV_VAR returns true for "false"
@@ -108,17 +106,3 @@ if (typeof jest !== "undefined") {
     });
   };
 }
-
-exports.commonJS = function (metaUrl) {
-  if (!metaUrl) {
-    throw new Error("commonJS() requires import.meta.url");
-  }
-  const filename = fileURLToPath(metaUrl);
-  const dirname = path.dirname(filename);
-  return {
-    __filename: filename,
-    __dirname: dirname,
-    // Only available in Node.js 12+
-    require: createRequire ? createRequire(filename) : null,
-  };
-};

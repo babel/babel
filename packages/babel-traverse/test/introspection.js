@@ -314,5 +314,60 @@ describe("path/introspection", function () {
       expect(a._guessExecutionStatusRelativeTo(b)).toBe("before");
       expect(c._guessExecutionStatusRelativeTo(b)).toBe("unknown");
     });
+
+    it.each([
+      ["no option", {}],
+      [
+        "createParenthesizedExpressions",
+        { createParenthesizedExpressions: true },
+      ],
+    ])("works with parenthesized calls of functions (%s)", (_, options) => {
+      const program = getPath(
+        `
+        let x;
+        (f)();
+        function f() { x; }
+      `,
+        options,
+      );
+      const binding = program.scope.getBinding("x");
+      const ref = program.get("body.2.body.body.0.expression");
+
+      expect(binding.path._guessExecutionStatusRelativeTo(ref)).toBe("before");
+    });
+  });
+
+  describe("resolve", function () {
+    it.each([
+      ["const a = 1; a", "1"],
+      ["let a = 1; a = 2; a", "a"],
+      ["import a from 'a'; a", "a"],
+      ["const a = a; a", "a"],
+      ["a", "a"],
+      ["const a = (1: any); a", "1"],
+      ["const o = { foo: 1 }; o.foo", "o.foo"],
+    ])("%s resolves to %s", (code, expected) => {
+      const path = getPath(code, { sourceType: "module", plugins: ["flow"] })
+        .get("body")
+        .at(-1)
+        .get("expression");
+      expect(path.resolve().toString()).toBe(expected);
+    });
+
+    it.each([
+      ["const o = { foo: 1 }; o.foo", "1"],
+      ["const o = { ...p, 'foo': 1 }; o['foo']", "1"],
+      ["const o = { [foo]: 1 }; o.foo", "o.foo"],
+      ["const o = { foo: 1 }; o.bar", "o.bar"],
+      ["const o = { foo: 1 }; o[k]", "o[k]"],
+      ["const a = [1, 2]; a[1]", "2"],
+      ["const o = { 1: 1 }; o[1]", "1"],
+      ["const o = { [`b`]: 1 }; o[`a`]", "o[`a`]"],
+      ["const o = { [null]: 1 }; o[/x/]", "o[/x/]"],
+      ["const a = [1, 2]; a[5]", "a[5]"],
+    ])("%s resolves dangerously to %s", (code, expected) => {
+      const path = getPath(code).get("body.1.expression");
+      expect(path.resolve(true).toString()).toBe(expected);
+    });
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@babel/cli",
-  "version": "8.1.5",
+  "version": "8.1.8",
   "description": "Babel command line.",
   "author": "The Babel Team (https://babel.dev/team)",
   "homepage": "https://babel.dev/docs/babel-cli",
@@ -25,10 +25,10 @@
   ],
   "dependencies": {
     "@jridgewell/trace-mapping": "catalog:",
-    "chokidar": "^5.0.0",
+    "chokidar": "catalog:",
     "commander": "catalog:",
     "convert-source-map": "catalog:",
-    "glob": "^14.0.0",
+    "glob": "^15.0.3",
     "slash": "^5.1.0"
   },
   "peerDependencies": {
@@ -36,7 +36,8 @@
   },
   "devDependencies": {
     "@babel/core": "workspace:^",
-    "@babel/helper-transform-fixture-test-runner": "workspace:^"
+    "@babel/helper-transform-fixture-test-runner": "workspace:^",
+    "@types/convert-source-map": "catalog:"
   },
   "bin": {
     "babel": "./bin/babel.js"

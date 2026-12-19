@@ -291,13 +291,18 @@ export default declare(api => {
           containsAwaitOrYield(path.get("source")) ||
           containsAwaitOrYield(path.get("options") as NodePath<t.Expression>)
         ) {
-          const sourceId = scope.generateDeclaredUidIdentifier("specifier");
+          // Static specifiers are kept in place, so that the modules
+          // transforms can still see them.
+          if (
+            !t.isStringLiteral(source) &&
+            !(t.isTemplateLiteral(source) && source.expressions.length === 0)
+          ) {
+            const sourceId = scope.generateDeclaredUidIdentifier("specifier");
+            assignments.push(t.assignmentExpression("=", sourceId, source));
+            source = t.cloneNode(sourceId);
+          }
           const optionsId = scope.generateDeclaredUidIdentifier("options");
-          assignments.push(
-            t.assignmentExpression("=", sourceId, source),
-            t.assignmentExpression("=", optionsId, options),
-          );
-          source = t.cloneNode(sourceId);
+          assignments.push(t.assignmentExpression("=", optionsId, options));
           options = t.cloneNode(optionsId);
         }
 

@@ -11,7 +11,6 @@ on:
   pull_request_target:
     types: [closed, labeled]
     branches: [main]
-    forks: ["*"]
 if: >-
   github.event.pull_request.merged == true && (
     (github.event.action == 'labeled' && github.event.label.name == '7.x: needs backport') ||
@@ -149,7 +148,7 @@ jobs:
           : > "$out/picked.txt"
           : > "$out/remaining.txt"
           : > "$out/conflicts.txt"
-          for sha in $(cat "$out/commits.txt"); do
+          while IFS= read -r sha; do
             if [ "$status" = conflict ]; then
               echo "$sha" >> "$out/remaining.txt"
               continue
@@ -172,7 +171,7 @@ jobs:
               git cherry-pick --abort
               echo "$sha" >> "$out/remaining.txt"
             fi
-          done
+          done < "$out/commits.txt"
 
           if [ "$status" = clean ] && [ ! -s "$out/picked.txt" ]; then
             echo "All the commits are already on 7.x."

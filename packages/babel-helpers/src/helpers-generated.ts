@@ -1,9 +1,10 @@
 /*
  * This file is auto-generated! Do not modify it directly.
- * To re-generate run 'yarn gulp generate-runtime-helpers'
+ * To re-generate run 'make gulp generate-runtime-helpers'
  */
 
 import template from "@babel/template";
+import { cloneNode } from "@babel/types";
 import type * as t from "@babel/types";
 
 interface Helper {
@@ -26,9 +27,15 @@ function helper(
   source: string,
   metadata: HelperMetadata,
 ): Helper {
+  // Parse once: cloning is faster than parsing again.
+  let ast: t.Program | undefined;
   return Object.freeze({
     minVersion,
-    ast: () => template.program.ast(source, { preserveComments: true }),
+    ast: () =>
+      cloneNode(
+        (ast ??= template.program.ast(source, { preserveComments: true })),
+        true,
+      ),
     metadata,
   });
 }
@@ -289,10 +296,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 108, gzip size: 111
+  // size: 128, gzip size: 125
   classCallCheck: helper(
     "7.0.0-beta.0",
-    'function _classCallCheck(a,n){if(!(a instanceof n))throw new TypeError("Cannot call a class as a function")}',
+    'function _classCallCheck(a,o){if(!{}.isPrototypeOf.call(o.prototype,a))throw new TypeError("Cannot call a class as a function")}',
     {
       globals: ["TypeError"],
       locals: { _classCallCheck: ["body.0.id"] },
@@ -503,12 +510,12 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 701, gzip size: 421
+  // size: 786, gzip size: 459
   createForOfIteratorHelper: helper(
     "7.9.0",
-    'function _createForOfIteratorHelper(e,t){var n="undefined"!=typeof Symbol&&e[Symbol.iterator]||e["@@iterator"];if(!n){if(Array.isArray(e)||(n=r(e))||t&&e&&"number"==typeof e.length){n&&(e=n);var o=0,F=function(){};return{s:F,n:function(){return o>=e.length?{done:!0}:{done:!1,value:e[o++]}},e:function(r){throw r},f:F}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var a,u,i=!0;return{s:function(){n=n.call(e)},n:function(){i=!0;var r=n.next();return r.done?{done:!0}:{value:r.value,done:i=!1}},e:function(r){a=!0,u=r},f:function(){try{i||null==n.return||n.return()}finally{if(a)throw u}}}}',
+    'function _createForOfIteratorHelper(e,t){var n="undefined"!=typeof Symbol&&e[Symbol.iterator]||e["@@iterator"];if(!n){if(Array.isArray(e)||(n=r(e))||t&&e&&"number"==typeof e.length){n&&(e=n);var o=0,F=function(){};return{s:F,n:function(){return o>=e.length?{done:!0}:{done:!1,value:e[o++]}},e:function(r){throw r},f:F}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var a,i,u=!0;return{s:function(){n=n.call(e)},n:function(){u=!0;var r=n.next();return r.done?{done:!0}:{value:r.value,done:u=!1}},e:function(r){a=!0,i=r},f:function(){try{if(!u){var r=n.return;if(null!=r&&(r=r.call(n),Object(r)!==r))throw TypeError("iterator result is not an object")}}finally{if(a)throw i}}}}',
     {
-      globals: ["Symbol", "Array", "TypeError"],
+      globals: ["Symbol", "Array", "TypeError", "Object"],
       locals: { _createForOfIteratorHelper: ["body.0.id"] },
       exportBindingAssignments: [],
       exportName: "_createForOfIteratorHelper",
@@ -882,10 +889,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 533, gzip size: 330
+  // size: 536, gzip size: 332
   iterableToArrayLimit: helper(
     "7.0.0-beta.0",
-    'function _iterableToArrayLimit(r,t){var e=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==e||e===("undefined"!=typeof Symbol&&[][Symbol.iterator])||e===[]["@@iterator"]))return r;if(null!=e){var l,n,i,a,u=[],o=!0,f=!1;try{if(i=(e=e.call(r)).next,0===t){if(Object(e)!==e)return;o=!1}else for(;!(o=(l=i.call(e)).done)&&(u.push(l.value),u.length!==t);o=!0);}catch(r){f=!0,n=r}finally{try{if(!o&&null!=e.return&&(a=e.return(),Object(a)!==a))return}finally{if(f)throw n}}return u}}',
+    'function _iterableToArrayLimit(r,l){var t=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==t||t===("undefined"!=typeof Symbol&&[][Symbol.iterator])||t===[]["@@iterator"]))return r;if(null!=t){var e,n,i,a,o=[],u=!0,f=!1;try{if(i=(t=t.call(r)).next,0===l){if(Object(t)!==t)return;u=!1}else for(;!(u=(e=i.call(t)).done)&&(o.push(e.value),o.length!==l);u=!0);}catch(r){f=!0,n=r}finally{try{if(!u&&null!=(a=t.return)&&(a=a.call(t),Object(a)!==a))return}finally{if(f)throw n}}return o}}',
     {
       globals: ["Symbol", "Array", "Object"],
       locals: { _iterableToArrayLimit: ["body.0.id"] },
@@ -1479,13 +1486,18 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 300, gzip size: 217
+  // size: 467, gzip size: 284
   toPrimitive: helper(
     "7.1.5",
-    'function toPrimitive(t,e){if("object"!=typeof t||!t)return t;var r;if("undefined"!=typeof Symbol&&void 0!==(r=t[Symbol.toPrimitive])){var i=r.call(t,e||"default");if("object"!=typeof i)return i;throw new TypeError("@@toPrimitive must return a primitive value.")}return("string"===e?String:Number)(t)}',
+    'function toPrimitive(t,e){if("object"!=typeof t&&"function"!=typeof t||!t)return t;for(var i,o,r=toPrimitive.call,n="undefined"!=typeof Symbol&&null!=(i=t[Symbol.toPrimitive]),f=n?1:2;f--;)if((n||"function"==typeof(i="string"===e==!f?t.valueOf:t.toString))&&("object"!=typeof(o=n?r.call(i,t,e||"default"):r.call(i,t))&&"function"!=typeof o||!o))return o;throw new TypeError(n?"@@toPrimitive must return a primitive value.":"Cannot convert object to primitive value")}',
     {
-      globals: ["Symbol", "TypeError", "String", "Number"],
-      locals: { toPrimitive: ["body.0.id"] },
+      globals: ["Symbol", "TypeError"],
+      locals: {
+        toPrimitive: [
+          "body.0.id",
+          "body.0.body.body.1.init.declarations.2.init.object",
+        ],
+      },
       exportBindingAssignments: [],
       exportName: "toPrimitive",
       dependencies: {},

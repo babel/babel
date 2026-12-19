@@ -1,6 +1,6 @@
 FLOW_COMMIT = ce660230358806c4d210ad24c170b02f5395bfce
-TEST262_COMMIT = 4db99ac4dc8924279ae07ed3246385924e878519
-TYPESCRIPT_COMMIT = 2dfdbbabae955186f821925c629a37d8df76bab2
+TEST262_COMMIT = b990dfe909277708b896ad9cada0636db1c377f5
+TYPESCRIPT_COMMIT = 23091b541b898c22c9695f72b417bdb631261c37
 
 SOURCES = packages codemods eslint
 
@@ -11,13 +11,22 @@ COMMA_SEPARATED_SOURCES = $(subst $(SPACE),$(COMMA),$(SOURCES))
 
 YARN := yarn
 NODE := $(YARN) node
-MAKEJS := node Makefile.js
+MAKEJS := node Makefile.ts
 
+# `make gulp <task>...` runs the build tasks defined in Gulpfile.ts: the goals
+# after `gulp` are task names, not the targets below.
+ifeq ($(firstword $(MAKECMDGOALS)),gulp)
+GULP_TASKS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+
+.PHONY: gulp $(GULP_TASKS)
+gulp:
+	node Gulpfile.ts $(GULP_TASKS)
+
+$(GULP_TASKS):
+	@:
+else
 
 .PHONY: build build-dist watch lint fix clean test-clean test-only test test-ci publish bootstrap
-
-Makefile.js: Makefile.source.ts yarn.lock .yarn/install-state.gz
-	$(NODE) ./scripts/pack-script.ts
 
 build:
 	$(MAKEJS) build
@@ -44,7 +53,7 @@ build-standalone:
 	$(MAKEJS) build-standalone
 
 build-standalone-ci: bootstrap-only
-	$(YARN) gulp build-dev-standalone
+	node Gulpfile.ts build-dev-standalone
 	$(MAKE) build-flow-typings
 
 prepublish-build-standalone:
@@ -132,7 +141,7 @@ clean-all:
 
 
 build-no-bundle-ci: bootstrap-only
-	$(YARN) gulp build-dev
+	node Gulpfile.ts build-dev
 	$(MAKE) build-flow-typings
 
 # Does not work on Windows; use "$(YARN) jest" instead
@@ -192,6 +201,10 @@ test-test262-update-allowlist:
 new-version-checklist:
 	$(MAKEJS) new-version-checklist
 
+check-required-versions:
+	$(MAKEJS) check-required-versions
+
 new-version:
 	$(MAKEJS) new-version
 
+endif

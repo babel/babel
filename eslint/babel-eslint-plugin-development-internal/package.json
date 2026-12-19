@@ -1,6 +1,6 @@
 {
   "name": "@babel/eslint-plugin-development-internal",
-  "version": "8.1.5",
+  "version": "8.1.8",
   "description": "The Babel Team's ESLint custom rules plugin. Since it's internal, it might not respect semver.",
   "main": "./lib/index.js",
   "keywords": [
@@ -20,6 +20,7 @@
     "eslint-plugin-import": "^2.31.0"
   },
   "devDependencies": {
+    "@types/estree": "catalog:dev",
     "eslint": "catalog:babel-eslint",
     "eslint-plugin-import": "catalog:babel-eslint"
   },

@@ -64,6 +64,54 @@ describe("plugin options", function () {
       expect(getParser(SYNTAX_2, [OPT_1, OPT_2])).toThrow();
     });
   });
+  describe("validation", () => {
+    it.each([
+      [["flow", "typescript"], "Cannot combine flow and typescript plugins."],
+      [
+        ["placeholders", "v8intrinsic"],
+        "Cannot combine placeholders and v8intrinsic plugins.",
+      ],
+      [
+        [["pipelineOperator", { proposal: "hack" }]],
+        `"pipelineOperator" in "proposal": "hack" mode also requires a "topicToken" option whose value must be one of: "^^", "@@", "^", "%", "#".`,
+      ],
+      [
+        ["asyncDoExpressions"],
+        "'asyncDoExpressions' requires 'doExpressions', please add 'doExpressions' to parser plugins.",
+      ],
+      [
+        ["optionalChainingAssign"],
+        "The 'optionalChainingAssign' plugin requires a 'version' option",
+      ],
+      [["decimal"], "The 'decimal' plugin has been removed in Babel 8."],
+      [
+        ["importReflection"],
+        "The 'importReflection' plugin has been removed in Babel 8.",
+      ],
+    ])("%j throws", (plugins, message) => {
+      expect(getParser("", plugins)).toThrow(message);
+    });
+
+    it.each([
+      [
+        ["deprecatedImportAssert"],
+        "`deprecatedImportAssert` has been removed in Babel 8, please use import attributes instead.",
+      ],
+      [
+        [["importAttributes", { deprecatedAssertSyntax: true }]],
+        "The 'importAttributes' plugin has been removed in Babel 8. Please migrate any usage of `assert`-style attributes to `with`.",
+      ],
+    ])("%j warns", (plugins, message) => {
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        getParser("", plugins)();
+        expect(warn).toHaveBeenCalledWith(message);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+  });
+
   describe("'moduleAttributes' plugin", () => {
     it("removed in Babel 8", () => {
       expect(

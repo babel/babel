@@ -1,6 +1,5 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 
 describe("parserOverride", () => {
   const expectedAST = {
@@ -17,8 +16,7 @@ describe("parserOverride", () => {
   };
 
   it("works when parsing in a worker", async () => {
-    const require = createRequire(import.meta.url);
-    const babelESLintWorker = require("@babel/eslint-parser");
+    const babelESLintWorker = await import("@babel/eslint-parser");
 
     const { ast } = babelESLintWorker.parseForESLint(`27`, {
       filename: "input.js",

@@ -4,12 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import fixtures from "@babel/helper-fixtures";
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
-import { commonJS } from "$repo-utils";
 import { encode } from "@jridgewell/sourcemap-codec";
 
 import generate from "../lib/index.js";
-
-const { __dirname } = commonJS(import.meta.url);
 
 describe("generation", function () {
   it("multiple sources", function () {
@@ -1237,6 +1234,120 @@ describe("programmatic generation", function () {
     `);
   });
 
+  describe("parenthesized string expression statements", function () {
+    it("does not throw when the statement is the root node", function () {
+      const statement = t.expressionStatement(t.stringLiteral("x"));
+
+      expect(generate(statement).code).toBe(`"x";`);
+    });
+
+    it("keeps the parentheses when a parsed statement is the root node", function () {
+      const { body } = parse(`("use strict"); 010;`).program;
+      const code = body.map(statement => generate(statement).code).join("\n");
+
+      expect(code).toBe(`("use strict");\n010;`);
+      expect(parse(code).program.directives).toHaveLength(0);
+    });
+
+    it("keeps the parentheses when a function body is the root node", function () {
+      const fn = parse(`function f() { ("use strict"); 010; }`).program.body[0];
+      const code = `function g() ${generate(fn.body).code}`;
+
+      expect(code).toBe(`function g() {\n  ("use strict");\n  010;\n}`);
+      expect(parse(code).program.body[0].body.directives).toHaveLength(0);
+    });
+
+    it("does not throw when the expression is the root node", function () {
+      const expression = parseExpression(`("x")`);
+
+      expect(generate(expression).code).toBe(`"x"`);
+    });
+
+    it("keeps the parentheses outside the directive prologue", function () {
+      expect(generate(parse(`foo; ("x");`)).code).toBe(`foo;\n("x");`);
+    });
+
+    it("keeps the parentheses after a synthetic string statement", function () {
+      const ast = parse(`("use strict"); foo;`);
+      ast.program.body.unshift(
+        t.expressionStatement(t.stringLiteral("use client")),
+      );
+      const { code } = generate(ast);
+
+      expect(code).toBe(`"use client";\n("use strict");\nfoo;`);
+      expect(parse(code).program.directives.map(d => d.value.value)).toEqual([
+        "use client",
+      ]);
+    });
+
+    describe("does not parenthesize a reused string node", function () {
+      function reuse(createStatement) {
+        const ast = parse(`("a"); foo;`, { sourceType: "module" });
+        ast.program.body[1] = createStatement(ast.program.body[0].expression);
+        return generate(ast).code;
+      }
+
+      it("as an import source", function () {
+        const code = reuse(string =>
+          t.importDeclaration(
+            [t.importDefaultSpecifier(t.identifier("y"))],
+            string,
+          ),
+        );
+
+        expect(code).toBe(`("a");\nimport y from "a";`);
+      });
+
+      it("as an object key", function () {
+        const code = reuse(string =>
+          t.expressionStatement(
+            t.objectExpression([t.objectProperty(string, t.numericLiteral(1))]),
+          ),
+        );
+
+        expect(code).toBe(`("a");\n({\n  "a": 1\n});`);
+      });
+
+      it("as a call argument", function () {
+        const code = reuse(string =>
+          t.expressionStatement(t.callExpression(t.identifier("f"), [string])),
+        );
+
+        expect(code).toBe(`("a");\nf("a");`);
+      });
+    });
+
+    it("keeps synthetic string statements bare, so they are directives", function () {
+      const code = generate(
+        t.program([
+          t.expressionStatement(t.stringLiteral("use client")),
+          t.expressionStatement(t.identifier("foo")),
+        ]),
+      ).code;
+
+      expect(code).toBe(`"use client";\nfoo;`);
+      expect(parse(code).program.directives).toHaveLength(1);
+    });
+
+    it("keeps the parentheses when a statement becomes the first one", function () {
+      const ast = parse(`foo; ("use strict");`);
+      ast.program.body.shift();
+      const { code } = generate(ast);
+
+      expect(code).toBe(`("use strict");`);
+      expect(parse(code).program.directives).toHaveLength(0);
+    });
+
+    it("keeps the parentheses in minified output", function () {
+      const { code } = generate(parse(`("use strict"); foo;`), {
+        minified: true,
+      });
+
+      expect(code).toBe(`("use strict");foo;`);
+      expect(parse(code).program.directives).toHaveLength(0);
+    });
+  });
+
   describe("directives", function () {
     it("preserves escapes", function () {
       const directive = t.directive(
@@ -1807,7 +1918,7 @@ suites.forEach(function (testSuite) {
             };
             const actualAst = parse(actualCode, parserOpts);
             const options = {
-              sourceFileName: path.relative(__dirname, actual.loc),
+              sourceFileName: path.relative(import.meta.dirname, actual.loc),
               ...task.options,
               sourceMaps: task.sourceMap ? true : task.options.sourceMaps,
             };

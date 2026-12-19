@@ -3,6 +3,7 @@ import ReplaceSupers from "@babel/helper-replace-supers";
 import { template, types as t } from "@babel/core";
 import { visitors } from "@babel/traverse";
 import annotateAsPure from "@babel/helper-annotate-as-pure";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 
 type ClassAssumptions = {
   setClassMethods: boolean;
@@ -60,6 +61,31 @@ type PropertyInfo = {
   instance: t.ObjectExpression[] | null;
   static: t.ObjectExpression[] | null;
 };
+
+/**
+ * Whether the key is a variable assigned once, before the key is evaluated
+ * and in the same function as the class, so that its value cannot change
+ * while the class is defined.
+ */
+function isAssignedOnceBefore(keyPath: NodePath, path: NodePath<t.Class>) {
+  if (!keyPath.isIdentifier()) return false;
+  const binding = path.scope.getBinding(keyPath.node.name);
+  if (
+    (binding?.kind !== "var" && binding?.kind !== "let") ||
+    !binding.path.isVariableDeclarator() ||
+    binding.path.node.init ||
+    binding.constantViolations.length !== 1
+  ) {
+    return false;
+  }
+  const [assignment] = binding.constantViolations;
+  const functionParent = path.scope.getFunctionParent();
+  return (
+    binding.scope.getFunctionParent() === functionParent &&
+    assignment.scope.getFunctionParent() === functionParent &&
+    assignment._guessExecutionStatusRelativeTo(keyPath) === "before"
+  );
+}
 
 export default function transformClass(
   path: NodePath<t.Class>,
@@ -344,10 +370,11 @@ export default function transformClass(
       call = t.callExpression(file.addHelper("callSuper"), args);
     }
 
+    const statementPath = walkUpTransparentExprWrappers(bareSuper).parentPath;
     if (
-      bareSuper.parentPath.isExpressionStatement() &&
-      bareSuper.parentPath.container === body.node.body &&
-      body.node.body.length - 1 === bareSuper.parentPath.key
+      statementPath.isExpressionStatement() &&
+      statementPath.container === body.node.body &&
+      body.node.body.length - 1 === statementPath.key
     ) {
       // this super call is the last statement in the body so we can just straight up
       // turn it into a return
@@ -356,7 +383,7 @@ export default function transformClass(
         call = t.assignmentExpression("=", thisRef(), call);
       }
 
-      bareSuper.parentPath.replaceWith(t.returnStatement(call));
+      statementPath.replaceWith(t.returnStatement(call));
     } else {
       bareSuper.replaceWith(t.assignmentExpression("=", thisRef(), call));
     }
@@ -707,12 +734,13 @@ export default function transformClass(
   }
 
   function extractDynamicKeys() {
-    const node = path.node;
     const { dynamicKeys } = classState;
 
-    for (const elem of node.body.body) {
-      if (!t.isClassMethod(elem) || !elem.computed) continue;
+    for (const elemPath of path.get("body.body")) {
+      if (!elemPath.isClassMethod({ computed: true })) continue;
+      const elem = elemPath.node;
       if (scope.isPure(elem.key, /* constants only*/ true)) continue;
+      if (isAssignedOnceBefore(elemPath.get("key"), path)) continue;
 
       const id = scope.generateUidIdentifierBasedOnNode(elem.key);
       dynamicKeys.set(id.name, elem.key);

@@ -1,7 +1,7 @@
 /*
 This file includes the code of TS Diagnostics error that should also be thrown from babel-parser.
 The TypeScript parser is highly tolerant on errors so these error would not produce parseDiagnostics which can be checked
-in the parser test runner. We check these error codes against the stderr log in the build/typescript/tests/baselines/reference
+in the parser test runner. We check these error codes against the stderr log in the build/typescript/tsc/testdata/baselines/reference/compiler
 
 Note that babel-parser should not throw for the TypeChecking Diagnostics
 
@@ -23,16 +23,20 @@ export default [
   "TS1030", // '{0}' modifier already seen.
   "TS1031", // '{0}' modifier cannot appear on a class element.
   "TS1034", // 'super' must be followed by an argument list or member access.
+  "TS1038", // A 'declare' modifier cannot be used in an already ambient context.
   "TS1039", // Initializers are not allowed in ambient contexts.
   "TS1042", // '{0}' modifier cannot be used here.
   "TS1044", // '{0}' modifier cannot appear on a module or namespace element.
   "TS1048", // A rest parameter cannot have an initializer.
+  "TS1049", // A 'set' accessor must have exactly one parameter.
   "TS1053", // A 'set' accessor cannot have rest parameter.
   "TS1054", // A 'get' accessor cannot have parameters.
   "TS1071", // '{0}' modifier cannot appear on an index signature.
+  "TS1079", // A '{0}' modifier cannot be used with an import declaration.
   "TS1089", // '{0}' modifier cannot appear on a constructor declaration.
   "TS1090", // '{0}' modifier cannot appear on a parameter.
   "TS1096", // An index signature must have exactly one parameter.
+  "TS1097", // '{0}' list cannot be empty.
   "TS1098", // Type parameter list cannot be empty.
   "TS1099", // Type argument list cannot be empty.
   "TS1100", // Invalid use of 'arguments' in strict mode.
@@ -49,6 +53,7 @@ export default [
   "TS1115", // A 'continue' statement can only jump to a label of an enclosing iteration statement.
   "TS1116", // A 'break' statement can only jump to a label of an enclosing statement.
   "TS1120", // An export assignment cannot have modifiers.
+  "TS1121", // Octal literals are not allowed. Use the syntax '{0}'.
   "TS1123", // Variable declaration list cannot be empty.
   "TS1126", // Unexpected end of text.
   "TS1127", // Invalid character.
@@ -66,6 +71,7 @@ export default [
   "TS1161", // Unterminated regular expression literal.
   "TS1162", // An object member cannot be declared optional.
   "TS1163", // A 'yield' expression is only allowed in a generator body.
+  "TS1164", // Computed property names are not allowed in enums.
   "TS1172", // 'extends' clause already seen."
   "TS1173", // 'extends' clause must precede 'implements' clause.
   "TS1174", // Classes can only extend a single class.
@@ -75,6 +81,7 @@ export default [
   "TS1183", // An implementation cannot be declared in ambient contexts.
   "TS1184", // Modifiers cannot appear here.
   "TS1185", // Merge conflict marker encountered.
+  "TS1187", // A parameter property may not be declared using a binding pattern.
   "TS1191", // An import declaration cannot have modifiers.
   "TS1194", // Export declarations are not permitted in a namespace.
   "TS1196", // Catch clause variable type annotation must be 'any' or 'unknown' if specified.
@@ -88,16 +95,22 @@ export default [
   "TS1213", // Identifier expected. '{0}' is a reserved word in strict mode. Class definitions are automatically in strict mode.
   "TS1214", // Identifier expected. '{0}' is a reserved word in strict mode. Modules are automatically in strict mode.
   "TS1215", // Invalid use of 'arguments'. Modules are automatically in strict mode.
+  "TS1232", // An import declaration can only be used at the top level of a namespace or module.
+  "TS1233", // An export declaration can only be used at the top level of a namespace or module.
+  // "TS1235", // A namespace declaration is only allowed at the top level of a namespace or module.
   "TS1244", // Abstract methods can only appear within an abstract class.
   "TS1246", // An interface property cannot have an initializer.
   "TS1247", // A type literal property cannot have an initializer.
   "TS1248", // A class member cannot have the 'const' keyword.
   "TS1253", // Abstract properties can only appear within an abstract class.
+  "TS1254", // A 'const' initializer in an ambient context must be a string or numeric literal or literal enum reference.
   "TS1255", // A definite assignment assertion '!' is not permitted in this context.
   "TS1257", // A required element cannot follow an optional element.
   "TS1260", // Keywords cannot contain escape characters.
+  "TS1262", // Identifier expected. '{0}' is a reserved word at the top-level of a module.
   "TS1263", // Declarations with initializers cannot also have definite assignment assertions.
   "TS1264", // Declarations with definite assignment assertions must also have type annotations.
+  "TS1274", // '{0}' modifier can only appear on a type parameter of a class, interface or type alias
   "TS1275", // 'accessor' modifier can only appear on a property declaration.
   "TS1276", // An 'accessor' property cannot be declared optional.
   "TS1277", // '{0}' modifier can only appear on a type parameter of a function, method or class
@@ -112,6 +125,7 @@ export default [
   "TS1385", // Function type notation must be parenthesized when used in a union type.
   "TS1386", // Constructor type notation must be parenthesized when used in a union type.
   "TS1434", // Unexpected keyword or identifier.
+  "TS1435", // Unknown keyword or identifier. Did you mean '{0}'?
   "TS1437", // Namespace must be given a name.
   "TS1438", // Interface must be given a name.
   "TS1473", // An import declaration can only be used at the top level of a module.
@@ -135,6 +149,7 @@ export default [
   // "TS2440", // Import declaration conflicts with local declaration of '{0}'.
   "TS2451", // Cannot redeclare block-scoped variable '{0}'.
   "TS2452", // An enum member cannot have a numeric name.
+  "TS2463", // A binding pattern parameter cannot be optional in an implementation signature.
   "TS2480", // 'let' is not allowed to be used as a name in 'let' or 'const' declarations.
   "TS2492", // Cannot redeclare identifier '{0}' in catch clause.
   "TS2499", // An interface can only extend an identifier/qualified-name with optional type arguments.
@@ -154,6 +169,7 @@ export default [
   "TS2754", // 'super' may not use type arguments.
   "TS2809", // Declaration or statement expected. This '=' follows a block of statements, so if you intended to write a destructuring assignment, you might need to wrap the the whole assignment in parentheses.
   "TS2815", // 'arguments' cannot be referenced in property initializers.
+  "TS2858", // Import attribute values must be string literal expressions.
   "TS2880", // Import assertions have been replaced by import attributes. Use 'with' instead of 'assert'.
 
   "TS8002", // 'import ... =' can only be used in TypeScript files.
@@ -164,6 +180,7 @@ export default [
   "TS8008", // Type aliases can only be used in TypeScript files.
   "TS8009", // The '{0}' modifier can only be used in TypeScript files.
   "TS8010", // Type annotations can only be used in TypeScript files.
+  "TS8011", // Type arguments can only be used in TypeScript files.
   "TS8012", // Parameter modifiers can only be used in TypeScript files.
   "TS8013", // Non-null assertions can only be used in TypeScript files.
   "TS8016", // Type assertion expressions can only be used in TypeScript files.

@@ -1,5 +1,4 @@
-// @ts-expect-error: Could not find type declarations for babel-types
-import * as t from "../../lib/index.js";
+import * as t from "@babel/types";
 import formatBuilderName from "../utils/formatBuilderName.ts";
 import stringifyValidator from "../utils/stringifyValidator.ts";
 import type { FieldOptions } from "../../src/definitions/utils.ts";

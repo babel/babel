@@ -725,7 +725,7 @@ export function TSNonNullExpression(
   this: Printer,
   node: t.TSNonNullExpression,
 ) {
-  this.print(node.expression);
+  this.print(node.expression, true);
   this.token("!");
   this.setLastChar(charCodes.exclamationMark);
 }

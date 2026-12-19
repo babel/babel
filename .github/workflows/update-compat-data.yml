@@ -7,33 +7,43 @@ on:
   schedule:
     - cron: "0 0 * * 5"
 
+permissions:
+  contents: read
+
+concurrency: ${{ github.workflow }}
+
 jobs:
-  createPullRequest:
+  generate:
     name: Update compat-table
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # for Git to git push
+    cache-mode: none
+    outputs:
+      updated: ${{ steps.updated.outputs.updated }}
+      commit: ${{ steps.compat-table.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
         with:
-          repository: kangax/compat-table
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        id: compat-table
+        with:
+          persist-credentials: false
+          repository: compat-table/compat-table
           path: packages/babel-compat-data/build/compat-table
       - name: Use Node.js latest
         uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Get latest kangax/compat-table commit
-        id: lastCommit
-        run: echo "sha1=$(./scripts/update-compat-table/get-last-commit.sh)" >> $GITHUB_OUTPUT
       - name: Update compat-table commit
-        run: echo ${{ steps.lastCommit.outputs.sha1 }} | ./scripts/update-compat-table/bump-compat-table-commit.sh
+        env:
+          COMMIT: ${{ steps.compat-table.outputs.commit }}
+        run: echo "$COMMIT" | ./scripts/update-compat-table/bump-compat-table-commit.sh
       - name: Check if it has been updated
-        run: |
-          [[ -z $(git status -s) ]] &&
-            echo "updated=false" >> $GITHUB_OUTPUT ||
-            echo "updated=true" >> $GITHUB_OUTPUT
         id: updated
+        run: |
+          if ! git diff --quiet; then
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Bootstrap
         if: steps.updated.outputs.updated == 'true'
         run: make bootstrap
@@ -42,11 +52,12 @@ jobs:
         run: make build-compat-data
       - name: Commit compat-data changes
         if: steps.updated.outputs.updated == 'true'
+        env:
+          COMMIT: ${{ steps.compat-table.outputs.commit }}
         run: |
           git config user.name "Babel Bot"
           git config user.email "babel-bot@users.noreply.github.com"
-          git checkout -b update-compat-data
-          git commit -am "chore: update compat data to ${{ steps.lastCommit.outputs.sha1 }}"
+          git commit -am "chore: update compat data to $COMMIT"
       - name: Update tests and commit test fixtures
         if: steps.updated.outputs.updated == 'true'
         continue-on-error: true
@@ -64,18 +75,29 @@ jobs:
         env:
           OVERWRITE: true
           BABEL_8_BREAKING: true
-      - name: Push changes
+      - name: Bundle update commits
         if: steps.updated.outputs.updated == 'true'
-        run: |
-          git push --force origin update-compat-data
-      - name: Create Pull Request
+        run: git bundle create "$RUNNER_TEMP/update.bundle" HEAD "^$GITHUB_SHA"
+      - uses: actions/upload-artifact@v7
         if: steps.updated.outputs.updated == 'true'
-        uses: babel/actions/create-pull-request@v2
         with:
-          token: ${{ secrets.BOT_TOKEN }}
-          branch: update-compat-data
-          title: Update compat data
-          description: Update compat data to [${{ steps.lastCommit.outputs.sha1 }}](https://github.com/kangax/compat-table/commit/${{ steps.lastCommit.outputs.sha1 }}).
-          labels: |
-            area: compat-table
-            repo automation :robot:
+          name: data-update
+          path: ${{ runner.temp }}/update.bundle
+          if-no-files-found: error
+          retention-days: 1
+
+  createPullRequest:
+    needs: generate
+    if: needs.generate.outputs.updated == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-data-update.yml
+    with:
+      branch: update-compat-data
+      title: Update compat data
+      description: Update compat data to [${{ needs.generate.outputs.commit }}](https://github.com/compat-table/compat-table/commit/${{ needs.generate.outputs.commit }}).
+      labels: |
+        area: compat-table
+        repo automation :robot:
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

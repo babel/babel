@@ -42,7 +42,8 @@ export default async function (
 
   const circleciId = await getCircleciJobId(
     isFork ? "pull/" + pull_number : headBranch,
-    headSha
+    headSha,
+    run.created_at
   );
 
   await createOrUpdateComment(github, {
@@ -54,10 +55,15 @@ export default async function (
   });
 }
 
-type Pipeline = {
+// The CircleCI project ID of gh/babel/babel.
+const CIRCLECI_PROJECT_ID = "7991cb64-4dbf-4c40-af52-297a7cfca5ac";
+
+type Run = {
   id: string;
-  created_at: string;
-  vcs: { revision: string };
+  attributes: { created_at: string };
+  references: {
+    event?: { attributes: { vcs?: { branch: string; revision: string } } };
+  };
 };
 
 type Workflow = {
@@ -81,79 +87,110 @@ type Job = {
   };
 };
 
-export async function getCircleciJobId(branch: string, headSha: string) {
-  // Stop starting new requests after ten minutes.
+export async function getCircleciJobId(
+  branch: string,
+  headSha: string,
+  createdAt: string
+) {
+  // CircleCI creates its run for the same push as the GitHub CI run created at
+  // `createdAt`; allow an hour of delay.
+  const since = Date.parse(createdAt) - 60 * 60 * 1000;
   const deadline = Date.now() + 10 * 60 * 1000;
-  while (true) {
-    let pipeline: Pipeline | undefined;
-    const pipelinesUrl = new URL(
-      "https://circleci.com/api/v2/project/github/babel/babel/pipeline?" +
-        new URLSearchParams({ branch }).toString()
-    );
-    while (true) {
-      const body = await request(pipelinesUrl, deadline);
-      const pipelines: Pipeline[] = body.items;
-      pipeline = latest(
-        pipelines.filter(item => item.vcs.revision === headSha),
-        item => item.created_at
-      );
-      // Pipelines are returned newest-first; later pages cannot have a newer match.
-      if (pipeline || !body.next_page_token) break;
-      pipelinesUrl.searchParams.set("page-token", body.next_page_token);
-    }
-
-    if (pipeline) {
-      // The v2 pipeline ID is a v3 run ID, not a v3 pipeline definition ID.
-      const workflows: Workflow[] = [];
-      const workflowsUrl = new URL(
-        "https://circleci.com/api/v3/workflows?" +
-          new URLSearchParams({
-            "filter[run_id]": pipeline.id,
-            order_by: "created desc",
-            "page[limit]": "20",
-          }).toString()
-      );
-      while (true) {
-        const body = await request(workflowsUrl, deadline);
-        workflows.push(...body.data);
-        if (!body.page?.next) break;
-        workflowsUrl.searchParams.set("page[cursor]", body.page.next);
-      }
-      const workflow = latest(
-        workflows.filter(item => item.attributes.name === "build-standalone"),
-        item => item.attributes.created_at
-      );
-
-      if (workflow) {
-        checkCompletion(workflow.attributes, `workflow ${workflow.id}`);
-        const body = await request(
-          new URL(
-            "https://circleci.com/api/v3/jobs?" +
-              new URLSearchParams({
-                "filter[workflow_id]": workflow.id,
-              }).toString()
-          ),
-          deadline
-        );
-        const jobs: Job[] = body.data;
-        const matches = jobs.filter(
-          item =>
-            item.attributes.name === "build-standalone" &&
-            item.attributes.type === "build"
-        );
-        if (matches.length > 1) {
-          throw new Error(
-            `Ambiguous CircleCI build-standalone jobs in workflow ${workflow.id}`
-          );
-        }
-        const job = matches[0];
-        if (job && checkCompletion(job.attributes, `job ${job.id}`)) {
-          return job.attributes.number;
-        }
-      }
+  let lastError: CircleCIRequestError | undefined;
+  while (Date.now() < deadline) {
+    try {
+      const run = await findRun(branch, headSha, since);
+      const jobNumber = run && (await findBuildStandaloneJob(run));
+      if (jobNumber !== undefined) return jobNumber;
+    } catch (error) {
+      // CircleCI errors are often transient, e.g. "Run not found." for new runs
+      // during an incident: retry them.
+      if (!(error instanceof CircleCIRequestError)) throw error;
+      console.warn(`${error.message}; retrying.`);
+      lastError = error;
     }
     // Re-select both the run and the workflow so a rerun supersedes an old job.
     await wait(10000);
+  }
+  throw new Error(
+    "Timed out waiting for CircleCI build-standalone" +
+      (lastError ? `; last error: ${lastError.message}` : "")
+  );
+}
+
+async function findRun(branch: string, headSha: string, since: number) {
+  const url = new URL(
+    "https://circleci.com/api/v3/runs?" +
+      new URLSearchParams({
+        "filter[project_id]": CIRCLECI_PROJECT_ID,
+        "page[limit]": "20",
+      }).toString()
+  );
+  // Runs are returned newest-first and cannot be filtered by branch.
+  while (true) {
+    const body = await request(url);
+    for (const run of body.data as Run[]) {
+      if (Date.parse(run.attributes.created_at) < since) return;
+      const vcs = run.references.event?.attributes.vcs;
+      // The revision is truncated to 12 characters.
+      if (
+        vcs?.branch === branch &&
+        vcs.revision &&
+        headSha.startsWith(vcs.revision)
+      ) {
+        return run;
+      }
+    }
+    if (!body.page?.next) return;
+    url.searchParams.set("page[cursor]", body.page.next);
+  }
+}
+
+async function findBuildStandaloneJob(run: Run) {
+  const workflows: Workflow[] = [];
+  const workflowsUrl = new URL(
+    "https://circleci.com/api/v3/workflows?" +
+      new URLSearchParams({
+        "filter[run_id]": run.id,
+        order_by: "created desc",
+        "page[limit]": "20",
+      }).toString()
+  );
+  while (true) {
+    const body = await request(workflowsUrl);
+    workflows.push(...body.data);
+    if (!body.page?.next) break;
+    workflowsUrl.searchParams.set("page[cursor]", body.page.next);
+  }
+  const workflow = latest(
+    workflows.filter(item => item.attributes.name === "build-standalone"),
+    item => item.attributes.created_at
+  );
+  if (!workflow) return;
+
+  checkCompletion(workflow.attributes, `workflow ${workflow.id}`);
+  const body = await request(
+    new URL(
+      "https://circleci.com/api/v3/jobs?" +
+        new URLSearchParams({
+          "filter[workflow_id]": workflow.id,
+        }).toString()
+    )
+  );
+  const jobs: Job[] = body.data;
+  const matches = jobs.filter(
+    item =>
+      item.attributes.name === "build-standalone" &&
+      item.attributes.type === "build"
+  );
+  if (matches.length > 1) {
+    throw new Error(
+      `Ambiguous CircleCI build-standalone jobs in workflow ${workflow.id}`
+    );
+  }
+  const job = matches[0];
+  if (job && checkCompletion(job.attributes, `job ${job.id}`)) {
+    return job.attributes.number;
   }
 }
 
@@ -177,14 +214,30 @@ function wait(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function request(url: URL, deadline: number): Promise<any> {
-  if (Date.now() >= deadline) {
-    throw new Error("Timed out waiting for CircleCI build-standalone");
+class CircleCIRequestError extends Error {}
+
+async function request(url: URL): Promise<any> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (error) {
+    throw new CircleCIRequestError(`GET ${url} failed: ${error}`);
   }
-  const response = await fetch(url, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(10000),
-  });
-  return response.json();
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new CircleCIRequestError(
+      `GET ${url} returned ${response.status}: ${text.slice(0, 200)}`
+    );
+  }
+  try {
+    return await response.json();
+  } catch (error) {
+    throw new CircleCIRequestError(
+      `GET ${url} returned invalid JSON: ${error}`
+    );
+  }
 }

@@ -52,4 +52,25 @@ describe("misc", () => {
       expect(ast.program.extra.topLevelAwait).toBe(false);
     });
   });
+
+  describe("lookahead error positions", () => {
+    it.each([
+      "type T = -\\u0030;",
+      "class C { readonly \\u0030: T }",
+      "interface I { [\\u0030: string]: T }",
+      "type T = { readonly [\\u0030 in K]: T }",
+    ])("preserves the error index during lookahead in %s", code => {
+      const startIndex = 100;
+      const index = startIndex + code.indexOf("\\");
+      expect(() =>
+        parse(code, { plugins: ["typescript"], startIndex }),
+      ).toThrow(
+        expect.objectContaining({
+          reasonCode: "EscapedCharNotAnIdentifier",
+          pos: index,
+          loc: expect.objectContaining({ index }),
+        }),
+      );
+    });
+  });
 });

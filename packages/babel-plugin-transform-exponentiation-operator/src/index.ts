@@ -84,7 +84,7 @@ export default declare(api => {
             t.assignmentExpression(
               "=",
               left as t.Identifier,
-              build(t.cloneNode(left) as t.Identifier, node.right),
+              build(t.cloneNode(left), node.right),
             ),
           );
         }

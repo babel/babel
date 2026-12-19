@@ -1,8 +1,8 @@
+import { createRequire } from "node:module";
 import { loadPartialConfigSync } from "../lib/index.js";
 import path from "node:path";
-import { commonJS } from "$repo-utils";
 
-const { __dirname, require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
 // Changes from https://github.com/TypeStrong/ts-node/blob/ddb05ef23be92a90c3ecac5a0220435c65ebbd2a/src/test/helpers/reset-node-environment.ts
 // - Removed type annotations
@@ -149,14 +149,14 @@ describe("@babel/core config ts-node integration", () => {
   it("should work with ts-node", async () => {
     require(
       path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures/config-ts/simple-cts-with-ts-node/babel.config.cts",
       ),
     );
 
     const config = loadPartialConfigSync({
       configFile: path.join(
-        __dirname,
+        import.meta.dirname,
         "fixtures/config-ts/simple-cts-with-ts-node/babel.config.cts",
       ),
     });

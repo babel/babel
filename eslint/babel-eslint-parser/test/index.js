@@ -1,8 +1,8 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import * as escope from "eslint-scope";
 import unpad from "dedent";
 import { parseForESLint as parseForESLintOriginal } from "../lib/index.js";
-import { commonJS } from "$repo-utils";
 
 function parseForESLint(code, options) {
   return parseForESLintOriginal(code, {
@@ -15,11 +15,11 @@ function parseForESLint(code, options) {
   });
 }
 
-const { __dirname: dirname, require } = commonJS(import.meta.url);
+const require = createRequire(import.meta.url);
 
 const BABEL_OPTIONS = {
   configFile: path.resolve(
-    dirname,
+    import.meta.dirname,
     "../../babel-eslint-shared-fixtures/config/babel.config.js",
   ),
 };

@@ -1,0 +1,7 @@
+{
+  "plugins": [
+    ["syntax-typescript", { "isTSX": true }],
+    "syntax-jsx",
+    "transform-react-constant-elements"
+  ]
+}

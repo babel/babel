@@ -16,7 +16,13 @@ import createDecoratorTransform, {
 } from "./decorators.ts";
 import type { DecoratorVersionKind } from "./decorators.ts";
 
-import { injectInitialization, extractComputedKeys } from "./misc.ts";
+import {
+  injectInitialization,
+  extractComputedKeys,
+  getLoopBodyScope,
+  registerInsertedNodes,
+} from "./misc.ts";
+import { needsStrictFunction, wrapInStrictFunction } from "./strict-mode.ts";
 import {
   enableFeature,
   FEATURES,
@@ -135,7 +141,7 @@ export function createClassFeaturePlugin({
 
         let constructor: NodePath<t.ClassMethod>;
         const props: PropPath[] = [];
-        const elements = [];
+        const elements: NodePath<t.ClassBody["body"][number]>[] = [];
         const computedPaths: NodePath<t.ClassProperty | t.ClassMethod>[] = [];
         const privateNames = new Set<string>();
         const body = path.get("body");
@@ -217,6 +223,9 @@ export function createClassFeaturePlugin({
 
         if (!props.length) return;
 
+        // Class bodies are always strict
+        const strictFunction = needsStrictFunction(path, elements);
+
         const innerBinding = path.node.id;
         let ref: t.Identifier | null;
         if (!innerBinding || !pathIsClassDeclaration) {
@@ -231,11 +240,15 @@ export function createClassFeaturePlugin({
           privateFieldsAsSymbolsOrProperties ?? loose,
           props,
         );
+        const loopBody = getLoopBodyScope(path);
+        const loopScope = loopBody?.scope;
         const privateNamesNodes = buildPrivateNamesNodes(
           privateNamesMap,
           privateFieldsAsProperties ?? loose,
           privateFieldsAsSymbols ?? false,
           file,
+          loopScope,
+          loopBody?.reevaluated,
         );
 
         transformPrivateNamesUsage(
@@ -272,6 +285,7 @@ export function createClassFeaturePlugin({
           noUninitializedPrivateFieldAccess,
           constantSuper ?? loose,
           innerBinding,
+          loopScope,
         );
 
         if (instanceNodes.length > 0) {
@@ -289,20 +303,58 @@ export function createClassFeaturePlugin({
           );
         }
 
+        // The strict function is pure if defining the class has no effects
+        const { superClass } = path.node;
+        const classPath = strictFunction
+          ? wrapInStrictFunction(
+              path,
+              staticNodes.length === 0 &&
+                keysNodes.length === 0 &&
+                (!superClass || path.scope.isPure(superClass)),
+            )
+          : path;
+
         // rename to make ts happy
-        const wrappedPath = wrapClass(path);
-        wrappedPath.insertBefore([...privateNamesNodes, ...keysNodes]);
+        const wrappedPath = wrapClass(classPath);
+        // The statement before which the moved code is inserted, when the
+        // class expression is returned from the strict function
+        const returnPath =
+          strictFunction && !pathIsClassDeclaration
+            ? classPath.parentPath
+            : null;
+        // The paths of the inserted statements
+        const insertedPaths: NodePath[] = [];
+        const record = (paths: NodePath | NodePath[]) => {
+          for (const path of [paths].flat()) {
+            if (path.isStatement()) insertedPaths.push(path);
+          }
+        };
+        record(
+          (returnPath ?? wrappedPath).insertBefore([
+            ...privateNamesNodes,
+            ...keysNodes,
+          ]),
+        );
         if (staticNodes.length > 0) {
-          wrappedPath.insertAfter(staticNodes);
+          record(wrappedPath.insertAfter(staticNodes));
         }
         if (pureStaticNodes.length > 0) {
-          wrappedPath
-            .find(parent => parent.isStatement() || parent.isDeclaration())!
-            .insertAfter(pureStaticNodes);
+          record(
+            returnPath
+              ? returnPath.insertBefore(pureStaticNodes)
+              : wrappedPath
+                  .find(
+                    parent => parent.isStatement() || parent.isDeclaration(),
+                  )!
+                  .insertAfter(pureStaticNodes),
+          );
         }
         if (classBindingNode != null && pathIsClassDeclaration) {
-          wrappedPath.insertAfter(classBindingNode);
+          record(wrappedPath.insertAfter(classBindingNode));
         }
+        // The expression that replaced the class expression
+        if (!pathIsClassDeclaration) insertedPaths.push(wrappedPath);
+        registerInsertedNodes(insertedPaths);
       },
     },
   };

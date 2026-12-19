@@ -1,5 +1,4 @@
-// @ts-expect-error: Could not find type declarations for babel-types
-import * as _t from "../../lib/index.js";
+import * as _t from "@babel/types";
 import formatBuilderName from "../utils/formatBuilderName.ts";
 import stringifyValidator from "../utils/stringifyValidator.ts";
 import {
@@ -16,7 +15,7 @@ const {
   NODE_FIELDS,
   NODE_UNION_SHAPES__PRIVATE,
   toBindingIdentifierName,
-} = _t as typeof import("@babel/types");
+} = _t;
 
 /**
  * Generate the builder arguments for a given node type.

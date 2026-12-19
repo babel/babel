@@ -1,0 +1,4 @@
+{
+  "errorRecovery": false,
+  "throws": "Unexpected keyword 'const'. (1:7)"
+}

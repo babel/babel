@@ -7,7 +7,7 @@ export function getFirstIdentifier(node: t.TSEntityName): t.Identifier {
   if (t.isIdentifier(node)) {
     return node;
   }
-  // In Babel 8 TSEntityName also includes ThisExpression, however, a namespace
+  // TSEntityName also includes ThisExpression, however, a namespace
   // id must not be a ThisExpression or a TSQualifiedName { left: ThisExpression }.
   return getFirstIdentifier((node as t.TSQualifiedName).left);
 }
@@ -152,12 +152,12 @@ function handleNested(
 
   const name = path.scope.generateUid(realName.name);
 
-  const body = node.body;
+  const body = node.body?.body ?? [];
   let id = node.id;
   let namespaceTopLevel: t.Statement[];
 
   if (t.isTSQualifiedName(id)) {
-    namespaceTopLevel = body.body;
+    namespaceTopLevel = body;
     while (t.isTSQualifiedName(id)) {
       namespaceTopLevel = [
         t.exportNamedDeclaration(
@@ -171,7 +171,7 @@ function handleNested(
       id = id.left;
     }
   } else {
-    namespaceTopLevel = body.body;
+    namespaceTopLevel = body;
   }
 
   let isEmpty = true;

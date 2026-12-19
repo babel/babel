@@ -3,14 +3,11 @@ import path from "node:path";
 import fixtures from "@babel/helper-fixtures";
 import * as babel from "@babel/core";
 import pluginTransformTypeScript from "@babel/plugin-transform-typescript";
-import { commonJS } from "$repo-utils";
 import { cloneNode } from "@babel/types";
 
 import generate from "../lib/index.js";
 
-const { __dirname } = commonJS(import.meta.url);
-
-const suites = fixtures(path.join(__dirname, "fixtures"));
+const suites = fixtures(path.join(import.meta.dirname, "fixtures"));
 
 const FAILURES = [
   // Todo: support trailing comments spanned across trailing comma
@@ -93,7 +90,7 @@ describe("experimental_preserveFormat", () => {
             tokens: true,
           };
           const generatorOpts = {
-            sourceFileName: path.relative(__dirname, task.actual.loc),
+            sourceFileName: path.relative(import.meta.dirname, task.actual.loc),
             ...task.options,
             retainLines: true,
             experimental_preserveFormat: true,

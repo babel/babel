@@ -1,0 +1,75 @@
+{
+  "type": "File",
+  "start":0,"end":62,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":4,"column":1,"index":62}},
+  "program": {
+    "type": "Program",
+    "start":0,"end":62,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":4,"column":1,"index":62}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "TSModuleDeclaration",
+        "start":0,"end":62,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":4,"column":1,"index":62}},
+        "kind": "module",
+        "id": {
+          "type": "StringLiteral",
+          "start":15,"end":18,"loc":{"start":{"line":1,"column":15,"index":15},"end":{"line":1,"column":18,"index":18}},
+          "extra": {
+            "rawValue": "m",
+            "raw": "\"m\""
+          },
+          "value": "m"
+        },
+        "body": {
+          "type": "TSModuleBlock",
+          "start":19,"end":62,"loc":{"start":{"line":1,"column":19,"index":19},"end":{"line":4,"column":1,"index":62}},
+          "body": [
+            {
+              "type": "ExportNamedDeclaration",
+              "start":23,"end":41,"loc":{"start":{"line":2,"column":2,"index":23},"end":{"line":2,"column":20,"index":41}},
+              "exportKind": "type",
+              "specifiers": [
+                {
+                  "type": "ExportSpecifier",
+                  "start":37,"end":38,"loc":{"start":{"line":2,"column":16,"index":37},"end":{"line":2,"column":17,"index":38}},
+                  "local": {
+                    "type": "Identifier",
+                    "start":37,"end":38,"loc":{"start":{"line":2,"column":16,"index":37},"end":{"line":2,"column":17,"index":38},"identifierName":"T"},
+                    "name": "T"
+                  },
+                  "exportKind": "value",
+                  "exported": {
+                    "type": "Identifier",
+                    "start":37,"end":38,"loc":{"start":{"line":2,"column":16,"index":37},"end":{"line":2,"column":17,"index":38},"identifierName":"T"},
+                    "name": "T"
+                  }
+                }
+              ],
+              "source": null,
+              "attributes": [],
+              "declaration": null
+            },
+            {
+              "type": "TSTypeAliasDeclaration",
+              "start":44,"end":60,"loc":{"start":{"line":3,"column":2,"index":44},"end":{"line":3,"column":18,"index":60}},
+              "id": {
+                "type": "Identifier",
+                "start":49,"end":50,"loc":{"start":{"line":3,"column":7,"index":49},"end":{"line":3,"column":8,"index":50},"identifierName":"T"},
+                "name": "T"
+              },
+              "typeAnnotation": {
+                "type": "TSNumberKeyword",
+                "start":53,"end":59,"loc":{"start":{"line":3,"column":11,"index":53},"end":{"line":3,"column":17,"index":59}}
+              }
+            }
+          ]
+        },
+        "declare": true
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  }
+}

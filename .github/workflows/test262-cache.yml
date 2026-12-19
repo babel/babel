@@ -8,7 +8,7 @@ name: Test262 cache
 # that run in the default branch scope.
 #
 # `workflow_run` only gets read access to the default branch caches unless the
-# job declares `cache-mode: write`. The artifacts saved here come from push runs
+# job requests write access. The artifacts saved here come from push runs
 # of 7.x, i.e. from code that has been merged into babel/babel, so they are as
 # trusted as the caches saved by push runs of main.
 on:
@@ -30,7 +30,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == '7.x' &&
       github.event.workflow_run.conclusion == 'success'
-    cache-mode: write
+    cache-mode: write-only
     permissions:
       actions: read # to download artifacts from the CI run
     strategy:

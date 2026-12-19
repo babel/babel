@@ -1,5 +1,6 @@
 import { template, types as t } from "@babel/core";
 import type { NodePath, Visitor } from "@babel/core";
+import { walkUpTransparentExprWrappers } from "@babel/helper-skip-transparent-expression-wrappers";
 
 import {
   getIIFEVisitor,
@@ -90,9 +91,12 @@ const memberExpressionOptimisationVisitor: Visitor<State> = {
     path.skip();
   },
 
-  Function(path, state) {
-    // Detect whether any reference to rest is contained in nested functions to
-    // determine if deopt is necessary.
+  "Function|StaticBlock|ClassProperty|ClassPrivateProperty|ClassAccessorProperty"(
+    path,
+    state,
+  ) {
+    // Detect whether any reference to rest is contained in nested functions,
+    // static blocks or class fields to determine if deopt is necessary.
     const oldNoOptimise = state.noOptimise;
     state.noOptimise = true;
     path.traverse(memberExpressionOptimisationVisitor, state);
@@ -120,9 +124,10 @@ const memberExpressionOptimisationVisitor: Visitor<State> = {
       const { parentPath } = path;
 
       // Is this identifier the right hand side of a default parameter?
+      const paramPath = walkUpTransparentExprWrappers(path).parentPath;
       if (
-        parentPath.listKey === "params" &&
-        (parentPath.key as number) < state.offset
+        paramPath.listKey === "params" &&
+        (paramPath.key as number) < state.offset
       ) {
         return;
       }
@@ -130,25 +135,31 @@ const memberExpressionOptimisationVisitor: Visitor<State> = {
       // ex: `args[0]`
       // ex: `args.whatever`
       if (parentPath.isMemberExpression({ object: node })) {
-        const grandparentPath = parentPath.parentPath;
+        // `(args[0])()` calls `args[0]` with `args` as `this` too.
+        const { node: memberNode, parentPath: grandparentPath } =
+          walkUpTransparentExprWrappers(parentPath);
 
         const argsOptEligible =
           !state.deopted &&
           !(
             // ex: `args[0] = "whatever"`
             (grandparentPath.isAssignmentExpression() &&
-              parentPath.node === grandparentPath.node.left) || // ex: `[args[0]] = ["whatever"]`
+              memberNode === grandparentPath.node.left) || // ex: `[args[0]] = ["whatever"]`
             grandparentPath.isLVal() || // ex: `for (rest[0] in this)`
             // ex: `for (rest[0] of this)`
             grandparentPath.isForXStatement() || // ex: `++args[0]`
             // ex: `args[0]--`
             grandparentPath.isUpdateExpression() || // ex: `delete args[0]`
             grandparentPath.isUnaryExpression({ operator: "delete" }) || // ex: `args[0]()`
+            // ex: `args[0]?.()`
             // ex: `new args[0]()`
             // ex: `new args[0]`
             ((grandparentPath.isCallExpression() ||
+              grandparentPath.isOptionalCallExpression() ||
               grandparentPath.isNewExpression()) &&
-              parentPath.node === grandparentPath.node.callee)
+              memberNode === grandparentPath.node.callee) ||
+            // ex: a tagged template with `args[0]` as its tag
+            grandparentPath.isTaggedTemplateExpression({ tag: memberNode })
           );
         if (argsOptEligible) {
           if (parentPath.node.computed) {

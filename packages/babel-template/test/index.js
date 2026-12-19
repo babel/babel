@@ -180,6 +180,38 @@ describe("@babel/template", function () {
       }).toThrow('Unknown substitution "ANOTHER_ID" given');
     });
 
+    it("should throw if the replacements are not an array or object", () => {
+      expect(() => template("ID;")(1)).toThrow(
+        "Template replacements must be an array, object, null, or undefined",
+      );
+    });
+
+    it.each([
+      [1, "Unknown template options."],
+      [
+        { placeholderAllowlist: ["ID"] },
+        "'.placeholderAllowlist' must be a Set, null, or undefined",
+      ],
+      [
+        { placeholderPattern: "ID" },
+        "'.placeholderPattern' must be a RegExp, false, null, or undefined",
+      ],
+      [
+        { preserveComments: 1 },
+        "'.preserveComments' must be a boolean, null, or undefined",
+      ],
+      [
+        { syntacticPlaceholders: 1 },
+        "'.syntacticPlaceholders' must be a boolean, null, or undefined",
+      ],
+      [
+        { syntacticPlaceholders: true, placeholderPattern: false },
+        "'.placeholderAllowlist' and '.placeholderPattern' aren't compatible with '.syntacticPlaceholders: true'",
+      ],
+    ])("should throw for the invalid options %j", (opts, message) => {
+      expect(() => template("ID;", opts)).toThrow(message);
+    });
+
     it("should throw if VariableDeclaration without init", () => {
       expect(() => {
         template(`

@@ -1,0 +1,4 @@
+{
+  "errorRecovery": false,
+  "throws": "Invalid Unicode escape. (1:10)"
+}

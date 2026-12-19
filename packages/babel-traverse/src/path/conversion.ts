@@ -45,7 +45,9 @@ import { environmentVisitor, explode } from "../visitors.ts";
 import type NodePath from "./index.ts";
 import type { Visitor } from "../types.ts";
 import { setup } from "./context.ts";
+import { getOrCreateCachedPaths } from "../cache.ts";
 import type Scope from "../scope/index.ts";
+import { walkUpTransparentExprWrappers } from "./lib/transparent-expr-wrappers.ts";
 
 export function ensureBlock(
   this: NodePath<
@@ -71,38 +73,35 @@ export function ensureBlock(
     return bodyNode;
   }
 
-  const statements: t.Statement[] = [];
-
-  let stringPath = "body";
-  let key;
-  let listKey;
+  // The path of the block is created while the block is empty: the body is
+  // then moved into it with its path, and the paths of its descendants, so
+  // that crawling the scope of the block does not register their scope
+  // information again through new paths.
+  const block = blockStatement([]);
+  this.node.body = block;
+  let parentPath = this.get("body") as NodePath;
+  const { scope } = parentPath;
+  let container: t.Node | t.Node[] = block.body;
+  let listKey: string | null = "body";
+  let key: string | number = 0;
   if (body.isStatement()) {
-    listKey = "body";
-    key = 0;
-    statements.push(body.node);
+    block.body.push(body.node);
   } else {
-    stringPath += ".body.0";
-    if (this.isFunction()) {
-      key = "argument";
-      statements.push(returnStatement(body.node));
-    } else {
-      key = "expression";
-      statements.push(expressionStatement(body.node));
-    }
+    const isFunction = this.isFunction();
+    container = isFunction
+      ? returnStatement(body.node)
+      : expressionStatement(body.node);
+    block.body.push(container);
+    parentPath = parentPath.get("body.0") as NodePath;
+    listKey = null;
+    key = isFunction ? "argument" : "expression";
   }
-
-  this.node.body = blockStatement(statements);
-  const parentPath = this.get(stringPath) as NodePath;
-  setup.call(
-    body,
-    parentPath,
-    listKey
-      ? // @ts-expect-error listKey must present in parent path
-        parentPath.node[listKey]
-      : parentPath.node,
-    listKey,
-    key,
-  );
+  getOrCreateCachedPaths(parentPath.node, parentPath).set(bodyNode, body);
+  (body as NodePath).parent = parentPath.node;
+  setup.call(body, parentPath, container, listKey, key);
+  // The block of a function body has no scope of its own: the body keeps the
+  // scope of the function
+  if (scope?.block === block) scope.crawl();
 
   // @ts-expect-error TS throws because ensureBlock returns the body node path
   // however, we don't use the return value and treat it as a transform and
@@ -457,16 +456,17 @@ function hoistFunctionEnvironment(
         : // @ts-expect-error super property must not contain private name
           superProp.get("property").node.name;
 
-      const superParentPath = superProp.parentPath;
+      const { node: outerNode, parentPath: superParentPath } =
+        walkUpTransparentExprWrappers(superProp);
 
       const isAssignment = superParentPath.isAssignmentExpression({
-        left: superProp.node,
+        left: outerNode,
       });
       const isCall = superParentPath.isCallExpression({
-        callee: superProp.node,
+        callee: outerNode,
       });
       const isTaggedTemplate = superParentPath.isTaggedTemplateExpression({
-        tag: superProp.node,
+        tag: outerNode,
       });
       const superBinding = getSuperPropBinding(thisEnvFn, isAssignment, key);
 
@@ -552,11 +552,13 @@ function standardizeSuperProperty(
 ):
   | [NodePath<t.MemberExpression>]
   | [NodePath<t.MemberExpression>, NodePath<t.MemberExpression>] {
+  const { node: outerNode, parentPath: outerParentPath } =
+    walkUpTransparentExprWrappers(superProp);
   if (
-    superProp.parentPath.isAssignmentExpression() &&
-    superProp.parentPath.node.operator !== "="
+    outerParentPath.isAssignmentExpression({ left: outerNode }) &&
+    outerParentPath.node.operator !== "="
   ) {
-    const assignmentPath = superProp.parentPath;
+    const assignmentPath = outerParentPath;
 
     const op = assignmentPath.node.operator.slice(0, -1) as
       LogicalOp | BinaryOp;
@@ -635,8 +637,8 @@ function standardizeSuperProperty(
       assignmentPath.get("left") as NodePath<t.MemberExpression>,
       assignmentPath.get("right").get("left") as NodePath<t.MemberExpression>,
     ];
-  } else if (superProp.parentPath.isUpdateExpression()) {
-    const updateExpr = superProp.parentPath;
+  } else if (outerParentPath.isUpdateExpression()) {
+    const updateExpr = outerParentPath;
 
     const tmp = superProp.scope.generateDeclaredUidIdentifier("tmp");
     const computedKey = superProp.node.computed
@@ -668,14 +670,14 @@ function standardizeSuperProperty(
         ),
         binaryExpression(
           // map `++` to `+`, and `--` to `-`
-          superProp.parentPath.node.operator[0] as "+" | "-",
+          updateExpr.node.operator[0] as "+" | "-",
           identifier(tmp.name),
           numericLiteral(1),
         ),
       ),
     ];
 
-    if (!superProp.parentPath.node.prefix) {
+    if (!updateExpr.node.prefix) {
       parts.push(identifier(tmp.name));
     }
 
@@ -807,10 +809,10 @@ function getBinding(
       const wrapper = thisEnvFn as NodePath<t.FunctionExpression>;
       const [paramPath] = wrapper.pushContainer("params", id);
       wrapper.scope.registerBinding("param", paramPath);
-      (wrapper.parentPath as NodePath<t.CallExpression>).pushContainer(
-        "arguments",
-        init(data)!,
-      );
+      (
+        walkUpTransparentExprWrappers(wrapper)
+          .parentPath as NodePath<t.CallExpression>
+      ).pushContainer("arguments", init(data)!);
     } else {
       thisEnvFn.scope.push({
         id: id,
@@ -923,19 +925,13 @@ export function splitExportDeclaration(
 
     // @ts-expect-error id is not defined in expressions other than function/class
     let id = declaration.node.id;
-    let needBindingRegistration = false;
-
     if (!id) {
-      needBindingRegistration = true;
-
       id = scope.generateUidIdentifier("default");
 
       if (standaloneDeclaration || exportExpr) {
         declaration.node.id = cloneNode(id);
       }
     } else if (exportExpr && scope.hasBinding(id.name)) {
-      needBindingRegistration = true;
-
       id = scope.generateUidIdentifier(id.name);
     }
 
@@ -956,9 +952,7 @@ export function splitExportDeclaration(
     this.insertAfter(updatedExportDeclaration);
     this.replaceWith(updatedDeclaration);
 
-    if (needBindingRegistration) {
-      scope.registerDeclaration(this);
-    }
+    scope.registerDeclaration(this);
 
     return this;
   } else if (this.get("specifiers").length > 0) {
@@ -1011,7 +1005,9 @@ export function ensureFunctionName<
 >(this: NodePath<N>, supportUnicodeId: boolean): null | NodePath<N> {
   if (this.node.id) return this;
 
-  const res = getFunctionName(this.node, this.parent);
+  // `var f = (function () {})` names the function `f` too.
+  const outer = walkUpTransparentExprWrappers(this);
+  const res = getFunctionName(outer.node as N, outer.parent);
   if (res == null) return this;
   let { name } = res;
 

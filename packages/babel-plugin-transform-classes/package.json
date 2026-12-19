@@ -1,6 +1,6 @@
 {
   "name": "@babel/plugin-transform-classes",
-  "version": "8.1.5",
+  "version": "8.1.8",
   "description": "Compile ES2015 classes to ES5",
   "repository": {
     "type": "git",
@@ -19,6 +19,7 @@
     "@babel/helper-globals": "workspace:^",
     "@babel/helper-plugin-utils": "workspace:^",
     "@babel/helper-replace-supers": "workspace:^",
+    "@babel/helper-skip-transparent-expression-wrappers": "workspace:^",
     "@babel/traverse": "workspace:^"
   },
   "keywords": [

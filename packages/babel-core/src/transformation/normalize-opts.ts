@@ -34,8 +34,8 @@ export default function normalizeOptions(
       // @ts-expect-error We should have passed `sourceFilename` here
       // pending https://github.com/babel/babel/issues/15917#issuecomment-2789278964
       sourceFileName: filename,
-      plugins: [],
       ...opts.parserOpts,
+      plugins: [...(opts.parserOpts?.plugins ?? [])],
     },
 
     generatorOpts: {

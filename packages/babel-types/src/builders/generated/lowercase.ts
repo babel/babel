@@ -3565,7 +3565,7 @@ export function tsEnumMember(
 }
 export function tsModuleDeclaration(
   id: t.TSEntityName | t.StringLiteral,
-  body: t.TSModuleBlock,
+  body: t.TSModuleBlock | null = null,
 ): t.TSModuleDeclaration {
   const node: t.TSModuleDeclaration = {
     type: "TSModuleDeclaration",
