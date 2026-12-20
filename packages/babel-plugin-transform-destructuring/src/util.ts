@@ -200,7 +200,7 @@ export class DestructuringTransformer {
     }
   }
 
-  toArray(node: t.Expression, count?: false | number) {
+  toArray(node: t.Expression, count?: false | number, holes: number[] = []) {
     if (
       this.iterableIsArray ||
       (t.isIdentifier(node) && this.arrayRefSet.has(node.name))
@@ -227,7 +227,7 @@ export class DestructuringTransformer {
       }
 
       let helperName;
-      const args = [node];
+      const args: t.Expression[] = [node];
       if (typeof count === "number") {
         args.push(t.numericLiteral(count));
 
@@ -237,6 +237,13 @@ export class DestructuringTransformer {
       } else {
         // Used in array-rest to create an array
         helperName = "toArray";
+      }
+
+      if (holes.length > 0) {
+        if (typeof count !== "number") {
+          args.push(t.buildUndefinedNode());
+        }
+        args.push(t.arrayExpression(holes.map(i => t.numericLiteral(i))));
       }
 
       if (arrayLikeIsIterable) {
@@ -498,7 +505,12 @@ export class DestructuringTransformer {
     // return a locally bound identifier if it's been inferred to be an array,
     // otherwise it'll be a call to a helper that will ensure it's one
 
-    const toArray = this.toArray(arrayRef, count);
+    const holes: number[] = [];
+    pattern.elements.forEach((elem, i) => {
+      if (elem === null) holes.push(i);
+    });
+
+    const toArray = this.toArray(arrayRef, count, holes);
 
     if (t.isIdentifier(toArray)) {
       // we've been given an identifier so it must have been inferred to be an

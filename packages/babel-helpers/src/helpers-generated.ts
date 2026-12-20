@@ -883,10 +883,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 301, gzip size: 206
+  // size: 338, gzip size: 236
   iterableToArray: helper(
     "7.0.0-beta.0",
-    'function _iterableToArray(r){var e="undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==e||e===("undefined"!=typeof Symbol&&[][Symbol.iterator])||e===[]["@@iterator"]))return r;if(null!=e){for(var t,o=[],a=e.call(r);!(t=a.next()).done;)o.push(t.value);return o}}',
+    'function _iterableToArray(r,e){var t="undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==t||t===("undefined"!=typeof Symbol&&[][Symbol.iterator])||t===[]["@@iterator"]))return r;if(null!=t){for(var o,l=[],n=t.call(r);!(o=n.next()).done;)l.push(e&&-1!==e.indexOf(l.length)?void 0:o.value);return l}}',
     {
       globals: ["Symbol", "Array"],
       locals: { _iterableToArray: ["body.0.id"] },
@@ -896,10 +896,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 536, gzip size: 332
+  // size: 573, gzip size: 358
   iterableToArrayLimit: helper(
     "7.0.0-beta.0",
-    'function _iterableToArrayLimit(r,l){var t=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==t||t===("undefined"!=typeof Symbol&&[][Symbol.iterator])||t===[]["@@iterator"]))return r;if(null!=t){var e,n,i,a,o=[],u=!0,f=!1;try{if(i=(t=t.call(r)).next,0===l){if(Object(t)!==t)return;u=!1}else for(;!(u=(e=i.call(t)).done)&&(o.push(e.value),o.length!==l);u=!0);}catch(r){f=!0,n=r}finally{try{if(!u&&null!=(a=t.return)&&(a=a.call(t),Object(a)!==a))return}finally{if(f)throw n}}return o}}',
+    'function _iterableToArrayLimit(r,l,e){var t=null==r?null:"undefined"!=typeof Symbol&&r[Symbol.iterator]||r["@@iterator"];if(Array.isArray(r)&&(null==t||t===("undefined"!=typeof Symbol&&[][Symbol.iterator])||t===[]["@@iterator"]))return r;if(null!=t){var n,i,a,o,f=[],u=!0,y=!1;try{if(a=(t=t.call(r)).next,0===l){if(Object(t)!==t)return;u=!1}else for(;!(u=(n=a.call(t)).done)&&(f.push(e&&-1!==e.indexOf(f.length)?void 0:n.value),f.length!==l);u=!0);}catch(r){y=!0,i=r}finally{try{if(!u&&null!=(o=t.return)&&(o=o.call(t),Object(o)!==o))return}finally{if(y)throw i}}return f}}',
     {
       globals: ["Symbol", "Array", "Object"],
       locals: { _iterableToArrayLimit: ["body.0.id"] },
@@ -930,10 +930,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 160, gzip size: 144
+  // size: 164, gzip size: 145
   maybeArrayLike: helper(
     "7.9.0",
-    'function _maybeArrayLike(r,a,e){if(a&&!Array.isArray(a)&&"number"==typeof a.length){var y=a.length;return arrayLikeToArray(a,void 0!==e&&e<y?e:y)}return r(a,e)}',
+    'function _maybeArrayLike(r,a,e,y){if(a&&!Array.isArray(a)&&"number"==typeof a.length){var i=a.length;return arrayLikeToArray(a,void 0!==e&&e<i?e:i)}return r(a,e,y)}',
     {
       globals: ["Array"],
       locals: { _maybeArrayLike: ["body.0.id"] },
@@ -1307,10 +1307,10 @@ const helpers: Record<string, Helper> = {
       internal: false,
     },
   ),
-  // size: 114, gzip size: 103
+  // size: 118, gzip size: 106
   slicedToArray: helper(
     "7.0.0-beta.0",
-    "function _slicedToArray(r,e){return iterableToArrayLimit(r,e)||unsupportedIterableToArray(r,e)||nonIterableRest()}",
+    "function _slicedToArray(r,e,t){return iterableToArrayLimit(r,e,t)||unsupportedIterableToArray(r,e)||nonIterableRest()}",
     {
       globals: [],
       locals: { _slicedToArray: ["body.0.id"] },
@@ -1439,10 +1439,10 @@ const helpers: Record<string, Helper> = {
     dependencies: {},
     internal: false,
   }),
-  // size: 97, gzip size: 87
+  // size: 103, gzip size: 96
   toArray: helper(
     "7.0.0-beta.0",
-    "function _toArray(r){return iterableToArray(r)||unsupportedIterableToArray(r)||nonIterableRest()}",
+    "function _toArray(r,e,t){return iterableToArray(r,t)||unsupportedIterableToArray(r)||nonIterableRest()}",
     {
       globals: [],
       locals: { _toArray: ["body.0.id"] },
