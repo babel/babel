@@ -22,6 +22,20 @@ interface RewriteBindingInitVisitorState {
   metadata: ModuleMetadata;
   requeueInParent: (path: NodePath) => void;
   scope: Scope;
+  seen: WeakSet<object>;
+  hoistedVars: Set<string>;
+}
+
+function isExportedProgramBinding(
+  programScope: Scope,
+  scope: Scope,
+  exported: Map<any, any>,
+  name: string,
+) {
+  return (
+    exported.has(name) &&
+    programScope.getBinding(name) === scope.getBinding(name)
+  );
 }
 
 function isInType(path: NodePath) {
@@ -82,12 +96,16 @@ export default function rewriteLiveReferences(
     exportMeta.push(...data.names);
   }
 
+  const seen = new WeakSet<object>();
+
   // Rewrite initialization of bindings to update exports.
   const rewriteBindingInitVisitorState: RewriteBindingInitVisitorState = {
     metadata,
     requeueInParent,
     scope: programPath.scope,
     exported, // local name => exported name list
+    seen,
+    hoistedVars: new Set(),
   };
   programPath.traverse(
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
@@ -97,7 +115,7 @@ export default function rewriteLiveReferences(
 
   // Rewrite reads/writes from imports and exports to have the correct behavior.
   const rewriteReferencesVisitorState: RewriteReferencesVisitorState = {
-    seen: new WeakSet(),
+    seen,
     metadata,
     requeueInParent,
     scope: programPath.scope,
@@ -141,10 +159,12 @@ export default function rewriteLiveReferences(
  * A visitor to inject export update statements during binding initialization.
  */
 const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
-  Scope(path) {
+  FunctionParent(path) {
     path.skip();
   },
   ClassDeclaration(path) {
+    if (!path.parentPath.isProgram()) return;
+
     const { requeueInParent, exported, metadata } = this;
 
     const { id } = path.node;
@@ -169,20 +189,175 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
     }
   },
   VariableDeclaration(path) {
-    const { requeueInParent, exported, metadata } = this;
+    const {
+      requeueInParent,
+      exported,
+      metadata,
+      scope: programScope,
+      seen,
+      hoistedVars,
+    } = this;
+
+    if (seen.has(path.node)) return;
+    seen.add(path.node);
 
     const isVar = path.node.kind === "var";
+    if (!isVar && path.scope !== programScope) return;
+    if (path.parentPath.isForXStatement({ left: path.node })) return;
 
+    const isExportedLocal = (localName: string) =>
+      isExportedProgramBinding(programScope, path.scope, exported, localName);
+
+    const canRewriteInline = (decl: t.VariableDeclarator) => {
+      const { id, init } = decl;
+      return (
+        t.isIdentifier(id) &&
+        isExportedLocal(id.name) &&
+        !t.isArrowFunctionExpression(init) &&
+        (!t.isFunctionExpression(init) || !!init.id) &&
+        (!t.isClassExpression(init) || !!init.id)
+      );
+    };
+
+    if (
+      path.parentPath.isForStatement({ init: path.node }) &&
+      path
+        .get("declarations")
+        .some(
+          decl =>
+            !canRewriteInline(decl.node) &&
+            Object.keys(decl.getOuterBindingIdentifiers()).some(
+              isExportedLocal,
+            ),
+        )
+    ) {
+      const isAttachedToProgram = (p: NodePath) => {
+        let cur: NodePath | null = p;
+        while (cur && cur !== programScope.path) {
+          if (cur.removed || !cur.node || !cur.parentPath) return false;
+          if (cur.parentPath.node !== cur.node) {
+            if (cur.parent !== cur.parentPath.node) return false;
+            const container =
+              cur.listKey != null
+                ? (cur.parentPath.node as unknown as Record<string, unknown>)[
+                    cur.listKey
+                  ]
+                : cur.container;
+            if (
+              Array.isArray(container)
+                ? !container.includes(cur.node)
+                : (container as Record<PropertyKey, unknown> | null)?.[
+                    cur.key!
+                  ] !== cur.node
+            ) {
+              return false;
+            }
+          }
+          cur = cur.parentPath;
+        }
+        return cur === programScope.path;
+      };
+
+      const hasOtherDeclaration = (name: string) => {
+        const binding = programScope.getOwnBinding(name);
+        if (!binding) return false;
+        if (
+          binding.kind === "hoisted" &&
+          binding.path.isFunctionDeclaration() &&
+          isAttachedToProgram(binding.path)
+        ) {
+          return true;
+        }
+        const isKeptVarDecl = (declPath: NodePath) => {
+          const varDecl = declPath.parentPath;
+          if (
+            !varDecl?.isVariableDeclaration({ kind: "var" }) ||
+            varDecl.node.declare
+          ) {
+            return false;
+          }
+          if (varDecl.node === path.node) return false;
+          if (!isAttachedToProgram(declPath)) return false;
+          return (
+            !varDecl.parentPath?.isForStatement({ init: varDecl.node }) ||
+            seen.has(varDecl.node)
+          );
+        };
+        return (
+          (binding.kind === "var" && isKeptVarDecl(binding.path)) ||
+          binding.constantViolations.some(isKeptVarDecl)
+        );
+      };
+
+      for (const name of Object.keys(path.getOuterBindingIdentifiers())) {
+        if (!hoistedVars.has(name) && !hasOtherDeclaration(name)) {
+          programScope.push({ id: t.identifier(name) });
+          hoistedVars.add(name);
+        }
+      }
+
+      const expressions: t.Expression[] = [];
+      for (const decl of path.node.declarations) {
+        if (!decl.init) continue;
+        if ("typeAnnotation" in decl.id) {
+          decl.id.typeAnnotation = null;
+        }
+        if (canRewriteInline(decl)) {
+          const assign = t.assignmentExpression(
+            "=",
+            decl.id as t.Identifier,
+            // eslint-disable-next-line @typescript-eslint/no-use-before-define
+            buildBindingExportAssignmentExpression(
+              metadata,
+              exported.get((decl.id as t.Identifier).name),
+              decl.init,
+              path.scope,
+              seen,
+            ),
+          );
+          seen.add(assign);
+          expressions.push(assign);
+        } else {
+          const assign = t.assignmentExpression(
+            "=",
+            decl.id as t.LVal,
+            decl.init,
+          );
+          seen.add(assign);
+          expressions.push(assign);
+          for (const localName of Object.keys(
+            t.getOuterBindingIdentifiers(decl.id),
+          )) {
+            if (isExportedLocal(localName)) {
+              expressions.push(
+                // eslint-disable-next-line @typescript-eslint/no-use-before-define
+                buildBindingExportAssignmentExpression(
+                  metadata,
+                  exported.get(localName),
+                  t.identifier(localName),
+                  path.scope,
+                  seen,
+                ),
+              );
+            }
+          }
+        }
+      }
+
+      path.replaceWith(
+        expressions.length === 1
+          ? expressions[0]
+          : t.sequenceExpression(expressions),
+      );
+      requeueInParent(path);
+      return;
+    }
+
+    const statements: t.Statement[] = [];
     for (const decl of path.get("declarations")) {
       const { id } = decl.node;
       let { init } = decl.node;
-      if (
-        t.isIdentifier(id) &&
-        exported.has(id.name) &&
-        !t.isArrowFunctionExpression(init) &&
-        (!t.isFunctionExpression(init) || init.id) &&
-        (!t.isClassExpression(init) || init.id)
-      ) {
+      if (canRewriteInline(decl.node)) {
         if (!init) {
           if (isVar) {
             // This variable might have already been assigned to, and the
@@ -196,7 +371,7 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
         decl.node.init = buildBindingExportAssignmentExpression(
           metadata,
-          exported.get(id.name),
+          exported.get((id as t.Identifier).name),
           init,
           path.scope,
         );
@@ -205,7 +380,7 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
         for (const localName of Object.keys(
           decl.getOuterBindingIdentifiers(),
         )) {
-          if (exported.has(localName)) {
+          if (isExportedLocal(localName)) {
             const statement = t.expressionStatement(
               // eslint-disable-next-line @typescript-eslint/no-use-before-define
               buildBindingExportAssignmentExpression(
@@ -218,8 +393,23 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
             // @ts-expect-error todo(flow->ts): avoid mutations
             statement._blockHoist = path.node._blockHoist;
 
-            requeueInParent(path.insertAfter(statement)[0]);
+            statements.unshift(statement);
           }
+        }
+      }
+    }
+
+    if (statements.length > 0) {
+      let targetPath: NodePath = path;
+      while (targetPath.parentPath?.isLabeledStatement()) {
+        targetPath = targetPath.parentPath;
+      }
+      const inserted = path.insertAfter(statements);
+      if (targetPath.isBlockStatement()) {
+        requeueInParent(targetPath);
+      } else {
+        for (const stmt of inserted) {
+          requeueInParent(stmt);
         }
       }
     }
@@ -231,6 +421,7 @@ const buildBindingExportAssignmentExpression = (
   exportNames: string[],
   localExpr: t.Expression,
   scope: Scope,
+  seen?: WeakSet<object>,
 ) => {
   const exportsObjectName = metadata.exportName;
   for (
@@ -248,7 +439,7 @@ const buildBindingExportAssignmentExpression = (
     // class Foo {} exports.Foo = exports.Bar = Foo;
     const { stringSpecifiers } = metadata;
     const computed = stringSpecifiers.has(exportName);
-    return t.assignmentExpression(
+    const assignment = t.assignmentExpression(
       "=",
       t.memberExpression(
         t.identifier(exportsObjectName),
@@ -257,6 +448,8 @@ const buildBindingExportAssignmentExpression = (
       ),
       expr,
     );
+    seen?.add(assignment);
+    return assignment;
   }, localExpr);
 };
 
@@ -598,6 +791,37 @@ const rewriteReferencesVisitor: Visitor<RewriteReferencesVisitorState> = {
           "body",
           t.expressionStatement(buildImportThrow(importConstViolationName)),
         );
+      }
+    } else if (left.kind === "var") {
+      const exportedLocals: string[] = [];
+      for (const name of Object.keys(t.getOuterBindingIdentifiers(left))) {
+        if (isExportedProgramBinding(programScope, scope, exported, name)) {
+          exportedLocals.push(name);
+        }
+      }
+      if (exportedLocals.length === 0) {
+        return;
+      }
+
+      path.ensureBlock();
+      const bodyPath = path.get("body") as NodePath<t.BlockStatement>;
+      const loopBodyScope = bodyPath.scope;
+
+      const statements = exportedLocals.map(name => {
+        if (loopBodyScope !== scope && loopBodyScope.hasOwnBinding(name)) {
+          loopBodyScope.rename(name);
+        }
+        return t.expressionStatement(
+          buildBindingExportAssignmentExpression(
+            this.metadata,
+            exported.get(name),
+            t.identifier(name),
+            loopBodyScope,
+          ),
+        );
+      });
+      for (const stmt of bodyPath.unshiftContainer("body", statements)) {
+        this.requeueInParent(stmt);
       }
     }
   },
