@@ -1,5 +1,5 @@
 var _reactJsxDevRuntime = require("react/jsx-dev-runtime");
-var _jsxFileName = "<CWD>/packages/babel-plugin-transform-react-jsx-development/test/fixtures/cross-platform/within-derived-classes-constructor/input.js";
+var _jsxFileName = "<CWD>/packages/babel-plugin-transform-react-jsx-development/test/fixtures/development/within-derived-classes-constructor/input.js";
 class A {}
 class B extends A {
   constructor() {

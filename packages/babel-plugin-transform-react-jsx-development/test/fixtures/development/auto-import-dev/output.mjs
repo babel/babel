@@ -1,4 +1,4 @@
-var _jsxFileName = "<CWD>/packages/babel-plugin-transform-react-jsx-development/test/fixtures/cross-platform/auto-import-dev/input.js";
+var _jsxFileName = "<CWD>/packages/babel-plugin-transform-react-jsx-development/test/fixtures/development/auto-import-dev/input.js";
 import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime";
 import { createElement as _createElement } from "react";
 var x = /*#__PURE__*/_jsxDEV(_Fragment, {
