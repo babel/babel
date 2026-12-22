@@ -5,7 +5,7 @@
 delete Array.prototype[Symbol.iterator];
 delete Array.prototype.values;
 delete String.prototype[Symbol.iterator];
-globalThis.Symbol = function Symbol() {};
+global.Symbol = function Symbol() {};
 Symbol.iterator = {};
 String.prototype[Symbol.iterator] = function () {};
 expect(typeof ""[Symbol.iterator]).toBe("function");

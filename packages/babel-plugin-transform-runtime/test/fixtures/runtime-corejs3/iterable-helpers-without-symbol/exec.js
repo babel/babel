@@ -4,7 +4,7 @@
 delete Array.prototype[Symbol.iterator];
 delete Array.prototype.values;
 delete String.prototype[Symbol.iterator];
-delete globalThis.Symbol;
+delete global.Symbol;
 
 var toConsumableArray = require("@babel/runtime-corejs3/helpers/toConsumableArray");
 var toArray = require("@babel/runtime-corejs3/helpers/toArray");

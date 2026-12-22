@@ -1,8 +1,10 @@
 // With a Symbol polyfill whose symbols are objects (like es6-symbol in an
 // ES5 engine), arrays may have no iterator under Symbol.iterator even though
 // Array.prototype.values is defined. Destructuring and spread must still work.
+// Node.js < 10.9 does not have Array.prototype.values
+Array.prototype.values = Array.prototype[Symbol.iterator];
 delete Array.prototype[Symbol.iterator];
-globalThis.Symbol = function Symbol() {};
+global.Symbol = function Symbol() {};
 Symbol.iterator = {};
 expect(typeof [].values).toBe("function");
 
