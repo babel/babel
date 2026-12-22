@@ -1,9 +1,12 @@
 function _iterableToArray(r, e) {
-  var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
-  if (Array.isArray(r) && (null == t || t === ("undefined" != typeof Symbol && [][Symbol.iterator]) || t === []["@@iterator"])) return r;
-  if (null != t) {
-    for (var o, l = [], n = t.call(r); !(o = n.next()).done;) l.push(e && -1 !== e.indexOf(l.length) ? void 0 : o.value);
-    return l;
+  var t = "undefined" != typeof Symbol,
+    l = "@@iterator",
+    a = t && Symbol.iterator,
+    o = t && r[Symbol.iterator] || r[l];
+  if (Array.isArray(r) && (null == o ? !t || Object(a) === a || !""[a] : o === (t && ([].values || [][a]) || [][l]))) return r;
+  if (null != o) {
+    for (var n = [], i = o.call(r); !(a = i.next()).done;) n.push(e && -1 !== e.indexOf(n.length) ? void 0 : a.value);
+    return n;
   }
 }
 module.exports = _iterableToArray, module.exports.__esModule = true, module.exports["default"] = module.exports;
