@@ -1,4 +1,4 @@
-var _jsxFileName = "<CWD>/packages/babel-plugin-transform-react-jsx-development/test/fixtures/cross-platform/within-ts-module-block/input.ts";
+var _jsxFileName = "<CWD>/packages/babel-plugin-transform-react-jsx-development/test/fixtures/development/within-ts-module-block/input.ts";
 import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
 export namespace Namespaced {
   export const Component = () => /*#__PURE__*/_jsxDEV("div", {
