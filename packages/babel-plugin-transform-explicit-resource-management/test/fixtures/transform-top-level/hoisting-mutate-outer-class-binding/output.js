@@ -6,13 +6,13 @@ Object.defineProperty(exports, "__esModule", {
 exports.B = exports.A = void 0;
 try {
   var _usingCtx = babelHelpers.usingCtx();
-  var A = class A {
+  var A = exports.A = class A {
     static get self() {
       return A;
     }
   };
   var x = _usingCtx.u(null);
-  var B = class B {
+  var B = exports.B = class B {
     static get self() {
       return B;
     }
