@@ -1,0 +1,6 @@
+{
+  "plugins": [
+    "proposal-regexp-buffer-boundaries",
+    "transform-regexp-modifiers"
+  ]
+}

@@ -164,6 +164,9 @@
       "@babel/plugin-proposal-pipeline-operator": [
         "./packages/babel-plugin-proposal-pipeline-operator/src"
       ],
+      "@babel/plugin-proposal-regexp-buffer-boundaries": [
+        "./packages/babel-plugin-proposal-regexp-buffer-boundaries/src"
+      ],
       "@babel/plugin-proposal-text-modules": [
         "./packages/babel-plugin-proposal-text-modules/src"
       ],
