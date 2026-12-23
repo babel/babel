@@ -248,6 +248,16 @@ export default declare(api => {
         // to
         //    import(specifier, { exports: _exports = ["a", "b"] })
         //       .then(_createModuleNsFilter(_exports))
+        //
+        // import.sync() returns the namespace and not a promise, so it is
+        // converted to
+        //     _filterModuleNamespaceSync(_extractExports =>
+        //       import.sync(specifier, _extractExports(options))
+        //     )
+        // and
+        //    _createModuleNsFilter(_exports = ["a", "b"])(
+        //      import.sync(specifier, { exports: _exports })
+        //    )
 
         const { node, scope } = path;
         let { source, options } = node;
@@ -259,6 +269,7 @@ export default declare(api => {
         ) {
           return;
         }
+        const sync = !!node.sync;
 
         if (t.isObjectExpression(options)) {
           if (!mayHaveExports(options)) return;
@@ -267,12 +278,26 @@ export default declare(api => {
           if (staticExports) {
             const names = staticExports.names.sort();
             const exportsId = scope.generateDeclaredUidIdentifier("exports");
-            staticExports.property.value = t.assignmentExpression(
+            const sortedNames = t.assignmentExpression(
               "=",
               exportsId,
               t.arrayExpression(names.map(name => t.stringLiteral(name))),
             );
             processedDynamicImports.add(node);
+            if (sync) {
+              // The filter is created before evaluating import.sync()
+              staticExports.property.value = t.cloneNode(exportsId);
+              path.replaceWith(
+                t.callExpression(
+                  t.callExpression(state.addHelper("createModuleNsFilter"), [
+                    sortedNames,
+                  ]),
+                  [node],
+                ),
+              );
+              return;
+            }
+            staticExports.property.value = sortedNames;
             path.replaceWith(
               t.callExpression(t.memberExpression(node, t.identifier("then")), [
                 t.callExpression(state.addHelper("createModuleNsFilter"), [
@@ -306,17 +331,28 @@ export default declare(api => {
           options = t.cloneNode(optionsId);
         }
 
+        const helperName = sync
+          ? "filterModuleNamespaceSync"
+          : "filterModuleNamespace";
+        if (!state.availableHelper(helperName)) {
+          throw path.buildCodeFrameError(
+            "Transforming the `exports` option of `import.sync()` requires a newer version of @babel/core.",
+          );
+        }
+
         const extractExports = scope.generateUidIdentifier("extractExports");
         const importExpression = t.importExpression(
           source,
           t.callExpression(t.cloneNode(extractExports), [options]),
         );
+        if (sync) importExpression.sync = true;
+        // For the errors that other plugins report on this node
+        importExpression.loc = node.loc;
         processedDynamicImports.add(importExpression);
 
-        const filtered = t.callExpression(
-          state.addHelper("filterModuleNamespace"),
-          [t.arrowFunctionExpression([extractExports], importExpression)],
-        );
+        const filtered = t.callExpression(state.addHelper(helperName), [
+          t.arrowFunctionExpression([extractExports], importExpression),
+        ]);
         path.replaceWith(
           assignments.length
             ? t.sequenceExpression([...assignments, filtered])

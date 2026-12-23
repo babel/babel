@@ -1,0 +1,4 @@
+{
+  "plugins": ["proposal-import-sync", "transform-modules-commonjs"],
+  "parserOpts": { "allowReturnOutsideFunction": true }
+}

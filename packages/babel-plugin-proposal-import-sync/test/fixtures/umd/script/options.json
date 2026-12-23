@@ -1,0 +1,3 @@
+{
+  "throws": "`import.sync()` can only be transformed to UMD in ES modules."
+}
