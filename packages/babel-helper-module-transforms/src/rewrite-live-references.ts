@@ -142,7 +142,10 @@ export default function rewriteLiveReferences(
  */
 const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
   Scope(path) {
-    path.skip();
+    // A plain block's `var`s hoist to the module scope (#18986): its variable
+    // declarations initialize exported bindings and must be rewritten here.
+    // Other scopes (functions, classes) own their `var`s and stay skipped.
+    if (!path.isBlockStatement()) path.skip();
   },
   ClassDeclaration(path) {
     const { requeueInParent, exported, metadata } = this;
@@ -172,6 +175,13 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
     const { requeueInParent, exported, metadata } = this;
 
     const isVar = path.node.kind === "var";
+
+    // A block-scoped `var` hoists to the module scope, so its initializer is
+    // an assignment of the exported binding (#18986). A nested `let`/`const`
+    // does not hoist; only a top-level declaration initializes the binding
+    // directly. (Declarations inside function bodies are unreachable here:
+    // the Scope handler above skips them.)
+    if (!isVar && path.parentPath.isBlockStatement()) return;
 
     for (const decl of path.get("declarations")) {
       const { id } = decl.node;
