@@ -1,5 +1,5 @@
 var _reactJsxDevRuntime = require("react/jsx-dev-runtime");
-var _jsxFileName = "<CWD>/packages/babel-plugin-transform-react-jsx-development/test/fixtures/cross-platform/handle-nonstatic-children/input.js";
+var _jsxFileName = "<CWD>/packages/babel-plugin-transform-react-jsx-development/test/fixtures/development/handle-nonstatic-children/input.js";
 var x = /*#__PURE__*/_reactJsxDevRuntime.jsxDEV("div", {
   children: [/*#__PURE__*/_reactJsxDevRuntime.jsxDEV("span", {}, "0", false, {
     fileName: _jsxFileName,
