@@ -1,5 +1,6 @@
 import gensync, { type Handler } from "gensync";
 
+import type { ResolvedConfig } from "./full.ts";
 export type {
   ResolvedConfig,
   InputOptions,
@@ -105,6 +106,25 @@ export function loadOptions(
       "Starting from Babel 8.0.0, the 'loadOptions' function expects a callback. If you need to call it synchronously, please use 'loadOptionsSync'.",
     );
   }
+}
+
+function* loadResolvedConfigImpl(
+  opts: InputOptions | null | undefined,
+): Handler<ResolvedConfig | null> {
+  return yield* loadFullConfigImpl(opts);
+}
+const loadResolvedConfigRunner = beginHiddenCallStackForGensync(
+  gensync(withStackTraceRewriting(loadResolvedConfigImpl)),
+);
+export function loadResolvedConfigAsync(
+  ...args: Parameters<typeof loadResolvedConfigRunner.async>
+) {
+  return loadResolvedConfigRunner.async(...args);
+}
+export function loadResolvedConfigSync(
+  ...args: Parameters<typeof loadResolvedConfigRunner.sync>
+) {
+  return loadResolvedConfigRunner.sync(...args);
 }
 
 const createConfigItemRunner = beginHiddenCallStackForGensync(
