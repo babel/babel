@@ -41,6 +41,10 @@ yarn lint:typecheck
 # https://github.com/babel/babel/pull/14892#issuecomment-1233180626
 echo "export default () => () => {}" > src/main/create-print-pre-check-function.js
 
+# https://github.com/babel/babel/pull/18989
+# Temporarily ignore InferNotAllowed until Prettier adds it to allowedReasonCodesArray
+perl -0pi -e 's/const allowedReasonCodesArray = \[/const allowedReasonCodesArray = ["InferNotAllowed", / unless /"InferNotAllowed"/' src/language-js/parse/babel.js
+
 # https://github.com/babel/babel/pull/15400#issuecomment-1414539133
 # Temporarily ignore tests, use `rm -f path/to/format.test.js`
 # rm -f path/to/format.test.js

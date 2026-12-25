@@ -119,6 +119,7 @@ export default [
   "TS1317", // A parameter property cannot be declared using a rest parameter.
   "TS1318", // An abstract accessor cannot have an implementation.
   "TS1319", // A default export can only be used in an ECMAScript-style module.
+  "TS1338", // 'infer' declarations are only permitted in the 'extends' clause of a conditional type.
   "TS1344", // A label is not allowed here.
   "TS1347", // 'use strict' directive cannot be used with non-simple parameter list.
   "TS1384", // A 'new' expression with type arguments must always be followed by a parenthesized argument list.

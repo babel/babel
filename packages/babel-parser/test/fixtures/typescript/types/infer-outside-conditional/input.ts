@@ -1,0 +1,13 @@
+type A = infer U;
+type B = string | infer U;
+type C = (x: infer U) => void;
+type D = (infer U) extends string ? 1 : 0;
+type E<T> = T extends string ? infer U : never;
+type F<T> = T extends string ? never : infer U;
+type G = infer U extends number;
+type H = infer U extends infer V;
+type I<T extends infer U> = T;
+type J = [infer U, infer V];
+type K = { [P in keyof (infer U)]: infer V };
+type ValidAfterInvalid<T> = T extends infer U ? U : never;
+type InvalidAfterValid = infer W;
