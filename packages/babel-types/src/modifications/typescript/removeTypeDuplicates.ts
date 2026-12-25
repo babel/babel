@@ -13,7 +13,8 @@ function getQualifiedName(node: t.TSTypeReference["typeName"]): string {
     ? node.name
     : isThisExpression(node)
       ? "this"
-      : `${node.right.name}.${getQualifiedName(node.left)}`;
+      : // A PrivateName is only allowed in a TSTypeQuery
+        `${(node.right as t.Identifier).name}.${getQualifiedName(node.left)}`;
 }
 
 /**
