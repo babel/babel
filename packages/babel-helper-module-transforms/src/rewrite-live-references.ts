@@ -142,7 +142,14 @@ export default function rewriteLiveReferences(
  */
 const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
   Scope(path) {
-    path.skip();
+    // Descend into blocks so that a `var` initialized in a nested block
+    // still updates its export: `var` bindings belong to the program
+    // scope. Functions, classes and static blocks introduce their own
+    // bindings, so declarations inside them can never initialize an
+    // exported binding.
+    if (path.isFunction() || path.isClass() || path.isStaticBlock()) {
+      path.skip();
+    }
   },
   ClassDeclaration(path) {
     const { requeueInParent, exported, metadata } = this;
@@ -150,6 +157,9 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
     const { id } = path.node;
     if (!id) throw new Error("Expected class to have a name");
     const localName = id.name;
+    // A class in a nested block shadows any exported binding of the
+    // same name instead of initializing it.
+    if (path.scope.getBinding(localName)?.scope !== this.scope) return;
 
     const exportNames = exported.get(localName) || [];
     if (exportNames.length > 0) {
@@ -179,6 +189,7 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
       if (
         t.isIdentifier(id) &&
         exported.has(id.name) &&
+          path.scope.getBinding(id.name)?.scope === this.scope &&
         !t.isArrowFunctionExpression(init) &&
         (!t.isFunctionExpression(init) || init.id) &&
         (!t.isClassExpression(init) || init.id)
@@ -205,7 +216,10 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
         for (const localName of Object.keys(
           decl.getOuterBindingIdentifiers(),
         )) {
-          if (exported.has(localName)) {
+          if (
+            exported.has(localName) &&
+            path.scope.getBinding(localName)?.scope === this.scope
+          ) {
             const statement = t.expressionStatement(
               // eslint-disable-next-line @typescript-eslint/no-use-before-define
               buildBindingExportAssignmentExpression(
