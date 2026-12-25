@@ -7,6 +7,38 @@ import type * as t from "@babel/types";
 import { VISITOR_KEYS } from "@babel/types";
 import { _call, popContext, pushContext, resync } from "./path/context.ts";
 
+function isAncestorDetached(path: NodePath<t.Node | null>): boolean {
+  let child = path;
+  let parent = path.parentPath;
+  while (parent) {
+    const parentNode = parent.node;
+    if (!parentNode || parent.removed || parent.key === null) {
+      return true;
+    }
+    if (child.inList) {
+      // @ts-expect-error child.listKey must present in parentNode
+      const list = parentNode[child.listKey];
+      if (!Array.isArray(list)) {
+        return true;
+      }
+      if (list[child.key as number] !== child.node) {
+        resync.call(child);
+        if (child.key === null || list[child.key as number] !== child.node) {
+          return true;
+        }
+      }
+    } else if (
+      // @ts-expect-error child.key must present in parentNode
+      parentNode[child.key] !== child.node
+    ) {
+      return true;
+    }
+    child = parent;
+    parent = parent.parentPath;
+  }
+  return false;
+}
+
 function _visitPaths(
   ctx: TraversalContext<any>,
   paths: NodePath<t.Node | null>[],
@@ -15,7 +47,9 @@ function _visitPaths(
   ctx.queue = paths;
   ctx.priorityQueue = [];
 
+  const initialLength = paths.length;
   const visited = new Set();
+  let detached: Set<NodePath<t.Node | null>> | undefined;
   let stop = false;
   let visitIndex = 0;
 
@@ -24,6 +58,15 @@ function _visitPaths(
     visitIndex++;
 
     resync.call(path);
+
+    // this path no longer belongs to the tree
+    if (path.key === null) {
+      continue;
+    }
+    if (visitIndex > initialLength && isAncestorDetached(path)) {
+      (detached ??= new Set()).add(path);
+      continue;
+    }
 
     if (
       path.contexts.length === 0 ||
@@ -34,9 +77,6 @@ function _visitPaths(
       // on the stack after the traversal has completed, which could break things.
       pushContext.call(path, ctx);
     }
-
-    // this path no longer belongs to the tree
-    if (path.key === null) continue;
 
     // ensure we don't visit the same node twice
     const { node } = path;
@@ -58,7 +98,23 @@ function _visitPaths(
 
   // pop contexts
   for (let i = 0; i < visitIndex; i++) {
-    popContext.call(paths[i]);
+    const path = paths[i];
+    if (
+      path.contexts.length > 0 &&
+      path.contexts[path.contexts.length - 1] === ctx
+    ) {
+      if (path.key === null || detached?.has(path)) {
+        path.contexts.pop();
+        const prev = path.contexts[path.contexts.length - 1];
+        if (prev) {
+          path.context = prev;
+          path.state = prev.state;
+          path.opts = prev.opts;
+        }
+      } else {
+        popContext.call(path);
+      }
+    }
   }
 
   // clear queue
