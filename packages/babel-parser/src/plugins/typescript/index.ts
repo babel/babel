@@ -2216,6 +2216,17 @@ export default function typescript(
       return this.finishNode(node, "TSModuleDeclaration");
     }
 
+    tsParseModuleAttributes(): N.ImportAttribute[] {
+      this.expect(tt.braceL);
+      const attrs = [];
+      const attrNames = new Set<string>();
+      while (!this.eat(tt.braceR)) {
+        attrs.push(this.parseImportAttribute(attrNames));
+        this.tsParseTypeMemberSemicolon();
+      }
+      return attrs;
+    }
+
     tsParseAmbientExternalModuleDeclaration(
       node: Undone<N.TSModuleDeclaration>,
     ): N.TSModuleDeclaration {
@@ -2228,6 +2239,13 @@ export default function typescript(
         const { type, value } = this.state;
         if (type === tt.string) {
           node.id = super.parseStringLiteral(value);
+          if (
+            this.match(tt._with) &&
+            this.lookaheadCharCode() === charCodes.leftCurlyBrace
+          ) {
+            this.next();
+            node.attributes = this.tsParseModuleAttributes();
+          }
         } else if (tokenIsIdentifier(type)) {
           this.raise(
             TSErrors.InlineModuleDeclarationMustUseString,

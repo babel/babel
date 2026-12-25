@@ -544,7 +544,8 @@ defineType("TSEnumMember", {
 
 defineType("TSModuleDeclaration", {
   aliases: ["Statement", "Declaration"],
-  visitor: ["id", "body"],
+  visitor: ["id", "attributes", "body"],
+  builder: ["id", "body", "kind", "declare", "attributes"],
   fields: {
     kind: {
       validate: assertOneOf("global", "namespace", "module"),
@@ -569,6 +570,16 @@ defineType("TSModuleDeclaration", {
           { oneOfNodeTypes: ["TSEntityName", "StringLiteral"] },
         ),
       ),
+    },
+    attributes: {
+      optional: true,
+      validate: chain(function (node: t.TSModuleDeclaration, key, val) {
+        if (val && node.kind !== "module") {
+          throw new TypeError(
+            `TSModuleDeclaration of kind '${node.kind}' cannot have attributes.`,
+          );
+        }
+      }, arrayOfType("ImportAttribute")),
     },
     body: validateOptionalType("TSModuleBlock"),
   },
