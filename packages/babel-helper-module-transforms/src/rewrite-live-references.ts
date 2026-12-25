@@ -48,6 +48,10 @@ function isInType(path: NodePath) {
   } while ((path = path.parentPath));
 }
 
+function isProgramBinding(programScope: Scope, scope: Scope, name: string) {
+  return programScope.getBinding(name) === scope.getBinding(name);
+}
+
 export default function rewriteLiveReferences(
   programPath: NodePath<t.Program>,
   metadata: ModuleMetadata,
@@ -142,7 +146,7 @@ export default function rewriteLiveReferences(
  */
 const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
   Scope(path) {
-    path.skip();
+    if (path.isFunction() || path.isClass()) path.skip();
   },
   ClassDeclaration(path) {
     const { requeueInParent, exported, metadata } = this;
@@ -150,6 +154,7 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
     const { id } = path.node;
     if (!id) throw new Error("Expected class to have a name");
     const localName = id.name;
+    if (!isProgramBinding(this.scope, path.scope, localName)) return;
 
     const exportNames = exported.get(localName) || [];
     if (exportNames.length > 0) {
@@ -169,7 +174,7 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
     }
   },
   VariableDeclaration(path) {
-    const { requeueInParent, exported, metadata } = this;
+    const { requeueInParent, exported, metadata, scope } = this;
 
     const isVar = path.node.kind === "var";
 
@@ -179,6 +184,7 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
       if (
         t.isIdentifier(id) &&
         exported.has(id.name) &&
+        isProgramBinding(scope, path.scope, id.name) &&
         !t.isArrowFunctionExpression(init) &&
         (!t.isFunctionExpression(init) || init.id) &&
         (!t.isClassExpression(init) || init.id)
@@ -205,7 +211,10 @@ const rewriteBindingInitVisitor: Visitor<RewriteBindingInitVisitorState> = {
         for (const localName of Object.keys(
           decl.getOuterBindingIdentifiers(),
         )) {
-          if (exported.has(localName)) {
+          if (
+            exported.has(localName) &&
+            isProgramBinding(scope, path.scope, localName)
+          ) {
             const statement = t.expressionStatement(
               // eslint-disable-next-line @typescript-eslint/no-use-before-define
               buildBindingExportAssignmentExpression(
