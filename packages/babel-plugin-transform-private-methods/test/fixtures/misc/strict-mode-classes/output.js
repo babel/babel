@@ -1,11 +1,10 @@
-var _key;
+var _key, _Base;
 var A = (() => {
   "use strict";
 
   var _A_brand = /*#__PURE__*/new WeakSet();
+  _Base = Base;
   _key = key;
-  var _Base = Base;
-  var _key2 = _key;
   function A(...args) {
     var _this;
     babelHelpers.classCallCheck(this, A);
@@ -15,7 +14,7 @@ var A = (() => {
   }
   babelHelpers.inherits(A, _Base);
   babelHelpers.createClass(A, [{
-    key: _key2,
+    key: _key,
     value: function () {
       return _staticMethod.call();
     }
