@@ -290,7 +290,8 @@ class Printer {
       }
     }
     if (force) {
-      this._appendChar(charCodes.semicolon);
+      this._maybeIndent();
+      this._buf.appendChar(charCodes.semicolon);
     } else {
       this._queue(charCodes.semicolon);
     }
@@ -363,7 +364,8 @@ class Printer {
     ) {
       this._space();
     }
-    this._append(str, false);
+    this._maybeIndent();
+    this._buf.append(str, false);
 
     this.setLastChar(-3);
     this._noLineTerminator = noLineTerminatorAfter;
@@ -454,7 +456,8 @@ class Printer {
         this._space();
       }
     }
-    this._append(str, maybeNewline);
+    this._maybeIndent();
+    this._buf.append(str, maybeNewline);
     this._noLineTerminator = false;
   }
 
@@ -483,7 +486,8 @@ class Printer {
     ) {
       this._space();
     }
-    this._appendChar(char);
+    this._maybeIndent();
+    this._buf.appendChar(char);
     this._noLineTerminator = false;
   }
 
@@ -563,7 +567,7 @@ class Printer {
     // Drop trailing spaces when a newline is inserted.
     if (this._buf._queuedChar === charCodes.space) this._buf._queuedChar = 0;
 
-    this._appendChar(charCodes.lineFeed, true);
+    this._buf.appendChar(charCodes.lineFeed);
   }
 
   _catchUpToCurrentToken(
@@ -583,38 +587,15 @@ class Printer {
       this._printSemicolonBeforeNextToken !== -1 &&
       this._printSemicolonBeforeNextToken === this._buf.getCurrentLine()
     ) {
-      this._appendChar(charCodes.semicolon, true);
+      this._buf.appendChar(charCodes.semicolon);
     }
     this._printSemicolonBeforeNextToken = -1;
     this._printSemicolonBeforeNextNode = -1;
   }
 
-  _append(str: string, maybeNewline: boolean): void {
+  _maybeIndent(): void {
     const buf = this._buf;
-    // we've got a newline before us so prepend on the indentation
-    if (
-      buf._last === charCodes.lineFeed &&
-      buf._queuedChar === 0 &&
-      this._indent > 0
-    ) {
-      buf._appendChar(-1, this._indent, false);
-    }
-
-    buf.append(str, maybeNewline);
-  }
-
-  _appendChar(char: number, noIndent?: boolean): void {
-    const buf = this._buf;
-    if (
-      !noIndent &&
-      buf._last === charCodes.lineFeed &&
-      buf._queuedChar === 0 &&
-      this._indent > 0
-    ) {
-      buf._appendChar(-1, this._indent, false);
-    }
-
-    buf.appendChar(char);
+    if (buf._last === charCodes.lineFeed) buf.appendIndent(this._indent);
   }
 
   _queue(char: typeof charCodes.space | typeof charCodes.semicolon): void {
@@ -791,11 +772,12 @@ class Printer {
                 : undefined,
             ))));
 
+    const leading = node.leadingComments;
     if (
       !shouldPrintParens &&
       parenthesized &&
-      node.leadingComments?.length &&
-      node.leadingComments[0].type === "CommentBlock"
+      leading?.length &&
+      leading[0].type === "CommentBlock"
     ) {
       switch (parentId) {
         case __node("ExpressionStatement"):
@@ -819,7 +801,7 @@ class Printer {
     if (
       !shouldPrintParens &&
       this._noLineTerminator &&
-      (node.leadingComments?.some(commentIsNewline) ||
+      (leading?.some(commentIsNewline) ||
         (flags & PRINTER_FLAGS.RETAIN_LINES &&
           node.loc &&
           node.loc.start.line > this._buf.getCurrentLine()))
@@ -864,83 +846,66 @@ class Printer {
       this._noLineTerminatorAfterNode = null;
     }
 
-    if (!printLeadingCommentsAfterNode) {
-      const leadingComments = node.leadingComments;
-      if (leadingComments?.length) {
-        this._printComments(
-          COMMENT_TYPE.LEADING,
-          leadingComments,
-          node,
-          parent,
-        );
-      }
+    if (!printLeadingCommentsAfterNode && leading?.length) {
+      this._printComments(COMMENT_TYPE.LEADING, leading, node, parent);
     }
 
     const buf = this._buf;
+    const needsCatchUp =
+      (flags & (PRINTER_FLAGS.PRESERVE_FORMAT | PRINTER_FLAGS.RETAIN_LINES)) >
+      0;
     const loc =
-      (buf._map === null &&
-        !(
-          flags &
-          (PRINTER_FLAGS.PRESERVE_FORMAT | PRINTER_FLAGS.RETAIN_LINES)
-        )) ||
-      nodeId === __node("Program") ||
-      nodeId === __node("File")
-        ? null
-        : node.loc;
-    if (loc == null) {
+      (buf._map !== null || needsCatchUp) &&
+      nodeId !== __node("Program") &&
+      nodeId !== __node("File")
+        ? node.loc
+        : null;
+    if (loc != null && needsCatchUp) this._catchUp("start", loc);
+
+    if (loc == null || buf._map === null) {
       printMethod.call(this, node, parent);
     } else {
-      if (
-        flags &
-        (PRINTER_FLAGS.PRESERVE_FORMAT | PRINTER_FLAGS.RETAIN_LINES)
-      ) {
-        this._catchUp("start", loc);
+      // Certain sourcemap usecases expect mappings to be more accurate than
+      // Babel's generic sourcemap handling allows. For now, we special-case
+      // identifiers to allow for the primary cases to work.
+      // The goal of this line is to ensure that the map output from Babel will
+      // have an exact range on identifiers in the output code. Without this
+      // line, Babel would potentially include some number of trailing tokens
+      // that are printed after the identifier, but before another location has
+      // been assigned.
+      // This allows tooling like Rollup and Webpack to more accurately perform
+      // their own transformations. Most importantly, this allows the import/export
+      // transformations performed by those tools to loose less information when
+      // applying their own transformations on top of the code and map results
+      // generated by Babel itself.
+      //
+      // The primary example of this is the snippet:
+      //
+      //   import mod from "mod";
+      //   mod();
+      //
+      // With this line, there will be one mapping range over "mod" and another
+      // over "();", where previously it would have been a single mapping.
+      buf.source("start", loc);
+      const identifierName = loc.identifierName;
+      if (identifierName != null) {
+        buf._canMarkIdName = false;
+        buf._sourcePosition.identifierName = identifierName;
       }
-      if (buf._map === null) {
-        printMethod.call(this, node, parent);
-      } else {
-        // Certain sourcemap usecases expect mappings to be more accurate than
-        // Babel's generic sourcemap handling allows. For now, we special-case
-        // identifiers to allow for the primary cases to work.
-        // The goal of this line is to ensure that the map output from Babel will
-        // have an exact range on identifiers in the output code. Without this
-        // line, Babel would potentially include some number of trailing tokens
-        // that are printed after the identifier, but before another location has
-        // been assigned.
-        // This allows tooling like Rollup and Webpack to more accurately perform
-        // their own transformations. Most importantly, this allows the import/export
-        // transformations performed by those tools to loose less information when
-        // applying their own transformations on top of the code and map results
-        // generated by Babel itself.
-        //
-        // The primary example of this is the snippet:
-        //
-        //   import mod from "mod";
-        //   mod();
-        //
-        // With this line, there will be one mapping range over "mod" and another
-        // over "();", where previously it would have been a single mapping.
-        buf.source("start", loc);
-        const identifierName = loc.identifierName;
-        if (identifierName != null) {
-          buf._canMarkIdName = false;
-          buf._sourcePosition.identifierName = identifierName;
-        }
-        printMethod.call(this, node, parent);
-        if (identifierName != null) {
-          buf._canMarkIdName = true;
-          const sourcePos = buf._sourcePosition;
-          sourcePos.identifierName = undefined;
-          sourcePos.identifierNamePos = undefined;
-        }
-        buf.source("end", loc);
+      printMethod.call(this, node, parent);
+      if (identifierName != null) {
+        buf._canMarkIdName = true;
+        const sourcePos = buf._sourcePosition;
+        sourcePos.identifierName = undefined;
+        sourcePos.identifierNamePos = undefined;
       }
+      buf.source("end", loc);
     }
 
-    if (printLeadingCommentsAfterNode && node.leadingComments) {
+    if (printLeadingCommentsAfterNode && leading) {
       // Flow's `(x): boolean %checks => x`: no line terminator before `=>`
       if (noLineTerminatorAfter) this._noLineTerminator = true;
-      this._printComments(COMMENT_TYPE.TRAILING, node.leadingComments, node);
+      this._printComments(COMMENT_TYPE.TRAILING, leading, node);
     }
 
     if (shouldPrintParens) {
@@ -1364,7 +1329,8 @@ class Printer {
     }
 
     this.source("start", comment.loc);
-    this._append(val, isBlockComment);
+    this._maybeIndent();
+    this._buf.append(val, isBlockComment);
 
     if (!isBlockComment && !noLineTerminator) {
       this._newline();

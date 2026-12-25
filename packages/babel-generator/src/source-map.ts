@@ -223,16 +223,7 @@ export default class SourceMap {
       if (!sameLine || this._lastSource === null) return;
       this._lastSource = null;
       this._rawMappings = undefined;
-      addSegment(
-        this._map,
-        genLine - 1,
-        generated.column,
-        null,
-        null,
-        null,
-        null,
-        null,
-      );
+      addSegment(this._map, genLine - 1, generated.column);
       return;
     }
 
@@ -266,7 +257,6 @@ export default class SourceMap {
       originalLine - 1,
       originalColumn,
       name,
-      undefined,
     );
   }
 
