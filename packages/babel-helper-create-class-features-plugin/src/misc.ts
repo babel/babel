@@ -296,3 +296,14 @@ export function registerInsertedNodes(paths: NodePath[]) {
     if (!path.isScope()) path.traverse(registerAssignmentsVisitor);
   }
 }
+
+export function wrapClassInParams(path: NodePath<t.Class>) {
+  if (
+    !path.isClassExpression() ||
+    path.find(p => !!p.parentPath?.isFunction())?.listKey !== "params"
+  ) {
+    return false;
+  }
+  path.replaceWith(template.expression.ast`(() => ${path.node})()`);
+  return true;
+}
