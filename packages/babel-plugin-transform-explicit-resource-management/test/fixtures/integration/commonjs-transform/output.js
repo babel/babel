@@ -45,9 +45,10 @@ try {
   var {
     b
   } = {};
+  exports.b = b;
   var c = 2;
   var A = class A {};
-  var B = class B {};
+  var B = exports.B = class B {};
   var x = _usingCtx.u(null);
 } catch (_) {
   _usingCtx.e = _;
