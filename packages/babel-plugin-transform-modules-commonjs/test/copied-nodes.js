@@ -10,7 +10,8 @@ test("Doesn't use the same object for two different nodes in the AST", function 
   const ast = babel.transformSync(code, {
     cwd: path.dirname(fileURLToPath(import.meta.url)),
     ast: true,
-    plugins: [[transformCommonJS, { loose: true }]],
+    assumptions: { constantReexports: true, enumerableModuleMeta: true },
+    plugins: [transformCommonJS],
   }).ast;
 
   expect(ast.program.body[0].declarations[0].id.type).toBe("Identifier");

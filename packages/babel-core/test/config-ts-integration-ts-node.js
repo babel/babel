@@ -134,12 +134,19 @@ function resetObject(
 describe("@babel/core config ts-node integration", () => {
   let service;
   beforeAll(() => {
-    service = require("ts-node").register({
-      experimentalResolver: true,
-      compilerOptions: {
-        module: "CommonJS",
-      },
-    });
+    // ts-node calls the deprecated fs.Stats constructor (DEP0180)
+    const { noDeprecation } = process;
+    process.noDeprecation = true;
+    try {
+      service = require("ts-node").register({
+        experimentalResolver: true,
+        compilerOptions: {
+          module: "CommonJS",
+        },
+      });
+    } finally {
+      process.noDeprecation = noDeprecation;
+    }
     service.enabled(true);
   });
   afterAll(() => {

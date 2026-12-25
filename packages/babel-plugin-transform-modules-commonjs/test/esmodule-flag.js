@@ -24,7 +24,8 @@ test("Re-export doesn't overwrite __esModule flag", function () {
 
   code = babel.transformSync(code, {
     cwd: path.dirname(fileURLToPath(import.meta.url)),
-    plugins: [[transformCommonJS, { loose: true }]],
+    assumptions: { constantReexports: true, enumerableModuleMeta: true },
+    plugins: [transformCommonJS],
     ast: false,
   }).code;
 

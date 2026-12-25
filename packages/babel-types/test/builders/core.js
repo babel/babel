@@ -17,7 +17,12 @@ describe("builders", function () {
   });
 
   it("uppercase builders", () => {
-    expect(t.ThisTypeAnnotation()).toEqual(t.thisTypeAnnotation());
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(t.ThisTypeAnnotation()).toEqual(t.thisTypeAnnotation());
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("uppercase builders are deprecated", async () => {
