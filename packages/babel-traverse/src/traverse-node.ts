@@ -5,17 +5,51 @@ import NodePath from "./path/index.ts";
 import type Scope from "./scope/index.ts";
 import type * as t from "@babel/types";
 import { VISITOR_KEYS } from "@babel/types";
-import { _call, popContext, pushContext, resync } from "./path/context.ts";
+import {
+  _call,
+  getTopContext,
+  popContext,
+  pushContext,
+  resync,
+} from "./path/context.ts";
+
+/**
+ * The options read for every visited path, read once per traversal:
+ * visitors are often in dictionary mode (`explode` deletes their alias
+ * keys), where each read is a lookup.
+ */
+interface VisitOptions {
+  denylist: string[] | undefined;
+  shouldSkip: ((path: NodePath) => boolean) | undefined;
+  enter: Function[] | undefined;
+  exit: Function[] | undefined;
+}
+
+function getVisitOptions(
+  opts: TraverseOptions & ExplodedVisitor<any>,
+): VisitOptions {
+  return {
+    denylist: opts.denylist,
+    shouldSkip: opts.shouldSkip,
+    enter: opts.enter,
+    exit: opts.exit,
+  };
+}
 
 function _visitPaths(
   ctx: TraversalContext<any>,
   paths: NodePath<t.Node | null>[],
+  visitOptions: VisitOptions,
 ): boolean {
   // set queue
   ctx.queue = paths;
-  ctx.priorityQueue = [];
+  ctx._priorityQueue = null;
 
-  const visited = new Set();
+  // Visited nodes are tracked so that a node re-queued into this queue is
+  // not visited twice. Most containers hold a single path, so the set is
+  // only created once a second path is visited.
+  let visited: Set<t.Node | null> | null = null;
+  let firstVisitedNode: t.Node | null = null;
   let stop = false;
   let visitIndex = 0;
 
@@ -25,10 +59,7 @@ function _visitPaths(
 
     resync.call(path);
 
-    if (
-      path.contexts.length === 0 ||
-      path.contexts[path.contexts.length - 1] !== ctx
-    ) {
+    if (getTopContext(path) !== ctx) {
       // The context might already have been pushed when this path was inserted and queued.
       // If we always re-pushed here, we could get duplicates and risk leaving contexts
       // on the stack after the traversal has completed, which could break things.
@@ -40,17 +71,28 @@ function _visitPaths(
 
     // ensure we don't visit the same node twice
     const { node } = path;
-    if (visited.has(node)) continue;
-    if (node) visited.add(node);
+    if (visited === null && visitIndex === 1) {
+      firstVisitedNode = node;
+    } else {
+      if (visited === null) {
+        visited = new Set();
+        if (firstVisitedNode) visited.add(firstVisitedNode);
+      }
+      if (visited.has(node)) continue;
+      if (node) visited.add(node);
+    }
 
-    if (_visit(ctx, path)) {
+    if (_visit(ctx, path, visitOptions)) {
       stop = true;
       break;
     }
 
-    if (ctx.priorityQueue.length) {
-      stop = _visitPaths(ctx, ctx.priorityQueue);
-      ctx.priorityQueue = [];
+    // Filled by visitors, through `maybeQueue`
+    const priorityQueue = ctx._priorityQueue as
+      NodePath<t.Node | null>[] | null | undefined;
+    if (priorityQueue != null && priorityQueue.length > 0) {
+      stop = _visitPaths(ctx, priorityQueue, visitOptions);
+      ctx._priorityQueue = null;
       ctx.queue = paths;
       if (stop) break;
     }
@@ -67,19 +109,23 @@ function _visitPaths(
   return stop;
 }
 
-function _visit(ctx: TraversalContext, path: NodePath<t.Node | null>) {
+function _visit(
+  ctx: TraversalContext,
+  path: NodePath<t.Node | null>,
+  visitOptions: VisitOptions,
+) {
   const node = path.node;
   if (!node) {
     return false;
   }
   const opts = ctx.opts;
 
-  const denylist = opts.denylist;
+  const denylist = visitOptions.denylist;
   if (denylist?.includes(node.type)) {
     return false;
   }
 
-  if (opts.shouldSkip?.(path)) {
+  if (visitOptions.shouldSkip?.call(opts, path)) {
     return false;
   }
 
@@ -90,7 +136,7 @@ function _visit(ctx: TraversalContext, path: NodePath<t.Node | null>) {
   // with .skip().
   if (path.shouldSkip) return path.shouldStop;
 
-  if (_call.call(path, opts.enter)) return path.shouldStop;
+  if (_call.call(path, visitOptions.enter)) return path.shouldStop;
   if (path.node) {
     if (_call.call(path, opts[node.type]?.enter)) return path.shouldStop;
   }
@@ -102,10 +148,12 @@ function _visit(ctx: TraversalContext, path: NodePath<t.Node | null>) {
     ctx.state,
     path,
     path.skipKeys,
+    false,
+    visitOptions,
   );
 
   if (path.node) {
-    if (_call.call(path, opts.exit)) return path.shouldStop;
+    if (_call.call(path, visitOptions.exit)) return path.shouldStop;
   }
   if (path.node) {
     _call.call(path, opts[node.type]?.exit);
@@ -133,14 +181,19 @@ export function traverseNode<S = unknown>(
   path?: NodePath,
   skipKeys?: Record<string, boolean> | null,
   visitSelf?: boolean,
+  // Internal: the visit options of `opts`, in a traversal
+  visitOptions?: VisitOptions,
 ) {
   const keys = VISITOR_KEYS[node.type];
   if (!keys?.length) return false;
 
-  const ctx = new TraversalContext(opts, state!);
   if (visitSelf) {
     if (skipKeys?.[path!.parentKey]) return false;
-    return _visitPaths(ctx, [path!]);
+    return _visitPaths(
+      new TraversalContext(opts, state!),
+      [path!],
+      visitOptions ?? getVisitOptions(opts),
+    );
   }
 
   const hub =
@@ -150,43 +203,37 @@ export function traverseNode<S = unknown>(
         : undefined
       : path.hub;
 
-  for (const key of keys) {
+  // The context is created for the first child, since many nodes have none
+  // (e.g. identifiers).
+  let ctx: TraversalContext<S> | null = null;
+
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
     if (skipKeys?.[key]) continue;
     // @ts-expect-error key must present in node
     const prop = node[key];
     if (!prop) continue;
 
-    if (Array.isArray(prop)) {
-      if (!prop.length) continue;
-      const paths = [];
-      for (let i = 0; i < prop.length; i++) {
-        const childPath = NodePath.get({
-          parentPath: path,
-          parent: node,
-          container: prop,
-          key: i,
-          listKey: key,
-          hub,
-        });
-        paths.push(childPath);
-      }
-      if (_visitPaths(ctx, paths)) return true;
-    } else {
-      if (
-        _visitPaths(ctx, [
-          NodePath.get({
-            parentPath: path,
-            parent: node,
-            container: node,
-            key,
-            listKey: null,
-            hub,
-          }),
-        ])
-      ) {
-        return true;
-      }
+    const isList = Array.isArray(prop);
+    if (isList && !prop.length) continue;
+
+    if (ctx === null) {
+      ctx = new TraversalContext<S>(opts, state as S);
+      visitOptions ??= getVisitOptions(opts);
     }
+
+    // Queues are allocated with their exact length: pushing into an empty
+    // array would allocate room for 17 elements.
+    let queue: NodePath<t.Node | null>[];
+    if (isList) {
+      queue = new Array(prop.length);
+      for (let j = 0; j < prop.length; j++) {
+        queue[j] = NodePath._get(hub, path, node, prop, key, j);
+      }
+    } else {
+      queue = [NodePath._get(hub, path, node, node, null, key)];
+    }
+    if (_visitPaths(ctx, queue, visitOptions!)) return true;
   }
 
   return false;

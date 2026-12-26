@@ -1,6 +1,6 @@
 // This file contains methods that modify the path/node in some ways.
 
-import { getCachedPaths } from "../cache.ts";
+import { forEachCachedPath } from "../cache.ts";
 import NodePath from "./index.ts";
 import { _getQueueContexts, pushContext, setScope } from "./context.ts";
 import { _assertUnremoved } from "./removal.ts";
@@ -318,18 +318,16 @@ export function updateSiblingKeys(
 ) {
   if (!this.parent) return;
 
-  const paths = getCachedPaths(this);
-  if (!paths) return;
-
-  for (const [, path] of paths) {
+  const { container } = this;
+  forEachCachedPath(this.parent, this.parentPath, path => {
     if (
       typeof path.key === "number" &&
-      path.container === this.container &&
+      path.container === container &&
       path.key >= fromIndex
     ) {
       path.key += incrementBy;
     }
-  }
+  });
 }
 
 export function _verifyNodeList<N extends t.Node>(

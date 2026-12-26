@@ -1,10 +1,16 @@
 // This file contains methods responsible for maintaining a TraversalContext.
 
-import { SHOULD_SKIP, SHOULD_STOP } from "./index.ts";
+import {
+  REMOVED,
+  SHOULD_SKIP,
+  SHOULD_STOP,
+  OWN_STATE_OR_OPTS,
+} from "./index.ts";
 import type TraversalContext from "../context.ts";
 import type NodePath from "./index.ts";
-import type { ExplodedVisitor, TraverseOptions } from "../types.ts";
+import Scope from "../scope/index.ts";
 import * as t from "@babel/types";
+import { isScope } from "@babel/types";
 
 export function _call(this: NodePath, fns?: Function[]): boolean {
   if (!fns) return false;
@@ -32,7 +38,9 @@ export function _call(this: NodePath, fns?: Function[]): boolean {
     if (this.node !== node) return true;
 
     // this.shouldSkip || this.shouldStop || this.removed
-    if (this._traverseFlags > 0) return true;
+    if (this._traverseFlags & (SHOULD_SKIP | SHOULD_STOP | REMOVED)) {
+      return true;
+    }
   }
 
   return false;
@@ -58,7 +66,11 @@ export function stop(this: NodePath) {
   this._traverseFlags |= SHOULD_SKIP | SHOULD_STOP;
 }
 
-export function _forceSetScope(this: NodePath) {
+/**
+ * Set the scope of the path, during a crawl. Returns whether the path is a
+ * scope.
+ */
+export function _forceSetScope(this: NodePath): boolean {
   let path = this.parentPath;
 
   if (
@@ -77,9 +89,16 @@ export function _forceSetScope(this: NodePath) {
     path = path.parentPath;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-  this.scope = this.getScope(target!);
+  const hasOwnScope = isScope(this.node, this.parent);
+  if (hasOwnScope) {
+    this.scope =
+      Scope.getCached(this) ??
+      new Scope(this as NodePath<t.Scopable | t.Pattern>);
+  } else {
+    this.scope = target!;
+  }
   this.scope?.init();
+  return hasOwnScope;
 }
 
 export function setScope(this: NodePath<t.Node | null>) {
@@ -118,14 +137,18 @@ export function setContext<S = unknown>(
   if (this.skipKeys != null) {
     this.skipKeys = {};
   }
-  // this.shouldSkip = false; this.shouldStop = false; this.removed = false;
-  this._traverseFlags = 0;
-
+  // `this.state` and `this.opts` are read from the context
   if (context) {
+    if (this._traverseFlags & OWN_STATE_OR_OPTS) {
+      delete this.state;
+      // @ts-expect-error They are accessors on the prototype
+      delete this.opts;
+    }
+    // this.shouldSkip = false; this.shouldStop = false; this.removed = false;
+    this._traverseFlags = 0;
     this.context = context as TraversalContext;
-    this.state = context.state;
-    // Discard the S type parameter from context.opts
-    this.opts = context.opts as TraverseOptions & ExplodedVisitor<unknown>;
+  } else {
+    this._traverseFlags &= OWN_STATE_OR_OPTS;
   }
 
   setScope.call(this);
@@ -181,35 +204,42 @@ export function resync(this: NodePath<t.Node | null>) {
   }
 }
 
+/**
+ * The last context pushed to the path, or `undefined`
+ */
+export function getTopContext(
+  path: NodePath<t.Node | null>,
+): TraversalContext | undefined {
+  const contexts = path._contexts;
+  if (Array.isArray(contexts)) return contexts[contexts.length - 1];
+  return contexts;
+}
+
 export function popContext(this: NodePath<t.Node | null>) {
-  this.contexts.pop();
-  if (this.contexts.length > 0) {
-    this.setContext(this.contexts[this.contexts.length - 1]);
+  const contexts = this._contexts;
+  let top;
+  if (Array.isArray(contexts)) {
+    contexts.pop();
+    top = contexts[contexts.length - 1];
   } else {
-    this.setContext(undefined);
+    this._contexts = undefined;
   }
+  this.setContext(top);
 }
 
 export function pushContext(
   this: NodePath<t.Node | null>,
   context: TraversalContext,
 ) {
-  this.contexts.push(context);
+  const contexts = this._contexts;
+  if (contexts === undefined) {
+    this._contexts = context;
+  } else if (Array.isArray(contexts)) {
+    contexts.push(context);
+  } else {
+    this._contexts = [contexts, context];
+  }
   this.setContext(context);
-}
-
-export function setup(
-  this: NodePath,
-  parentPath: NodePath | undefined | null,
-  container: t.Node | t.Node[],
-  listKey: string | undefined | null,
-  key: string | number,
-) {
-  this.listKey = listKey;
-  this.container = container;
-
-  this.parentPath = parentPath || this.parentPath;
-  _setKey.call(this, key);
 }
 
 function _setKey(this: NodePath<t.Node | null>, key: string | number) {
@@ -231,10 +261,13 @@ export function requeue(this: NodePath<t.Node | null>, pathToQueue = this) {
   // TODO(loganfsmyth): This should be switched back to queue in parent contexts
   // automatically once #2892 and #4135 have been resolved. See #4140.
   // let contexts = this._getQueueContexts();
-  const contexts = this.contexts;
-
-  for (const context of contexts) {
-    context.maybeQueue(pathToQueue);
+  const contexts = this._contexts;
+  if (Array.isArray(contexts)) {
+    for (const context of contexts) {
+      context.maybeQueue(pathToQueue);
+    }
+  } else {
+    contexts?.maybeQueue(pathToQueue);
   }
 }
 
@@ -254,11 +287,10 @@ export function requeueComputedKeyAndDecorators(
 
 export function _getQueueContexts(this: NodePath<t.Node | null>) {
   let path = this;
-  let contexts = this.contexts;
-  while (!contexts.length) {
-    path = path.parentPath;
-    if (!path) break;
-    contexts = path.contexts;
+  while (getTopContext(path) === undefined) {
+    const parentPath = path.parentPath;
+    if (!parentPath) break;
+    path = parentPath;
   }
-  return contexts;
+  return path.contexts;
 }
