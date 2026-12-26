@@ -5,7 +5,6 @@ import {
   buildNamedEvaluationVisitor,
   enableFeature,
   FEATURES,
-  wrapClassInParams,
 } from "@babel/helper-create-class-features-plugin";
 
 /**
@@ -31,28 +30,26 @@ function mapLast<T>(arr: T[], fn: (value: T) => T): T[] {
   return [...arr.slice(0, -1), fn(arr[arr.length - 1])];
 }
 
-function hasTrailingStaticBlock(body: t.ClassBody) {
-  for (let i = body.body.length - 1; i >= 0; i--) {
-    const el = body.body[i];
-    if (el.type === "StaticBlock") {
-      return true;
-    }
-    if (
-      (el.type === "ClassProperty" || el.type === "ClassPrivateProperty") &&
-      el.static
-    ) {
-      break;
-    }
-  }
-  return false;
-}
-
 export default declare(({ types: t, template, traverse, assertVersion }) => {
   assertVersion(REQUIRED_VERSION("^7.12.0 || ^8.0.0"));
 
   const rawNamedEvaluationVisitor = buildNamedEvaluationVisitor(
-    (path: NodePath) =>
-      path.isClassExpression() && hasTrailingStaticBlock(path.node.body),
+    (path: NodePath) => {
+      if (!path.isClassExpression()) return false;
+      for (let i = path.node.body.body.length - 1; i >= 0; i--) {
+        const el = path.node.body.body[i];
+        if (t.isStaticBlock(el)) {
+          return true;
+        }
+        if (
+          (t.isClassProperty(el) || t.isClassPrivateProperty(el)) &&
+          el.static
+        ) {
+          break;
+        }
+      }
+      return false;
+    },
     (classPath, state, name) => {
       const nameNode = typeof name === "string" ? t.stringLiteral(name) : name;
 
@@ -123,13 +120,6 @@ export default declare(({ types: t, template, traverse, assertVersion }) => {
       // is enabled it can generate optimized output without passing from the intermediate
       // private fields representation.
       ClassBody(classBody) {
-        if (
-          hasTrailingStaticBlock(classBody.node) &&
-          wrapClassInParams(classBody.parentPath)
-        ) {
-          return;
-        }
-
         const { scope } = classBody;
 
         // If needed, add the name to the class

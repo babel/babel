@@ -21,7 +21,6 @@ import {
   extractComputedKeys,
   getLoopBodyScope,
   registerInsertedNodes,
-  wrapClassInParams,
 } from "./misc.ts";
 import { needsStrictFunction, wrapInStrictFunction } from "./strict-mode.ts";
 import {
@@ -41,7 +40,6 @@ export {
   injectInitialization,
   buildCheckInRHS,
   buildNamedEvaluationVisitor,
-  wrapClassInParams,
 };
 
 const versionKey = "@babel/plugin-class-features/version";
@@ -134,8 +132,6 @@ export function createClassFeaturePlugin({
         if (file.get(versionKey) !== PACKAGE_JSON.version) return;
 
         if (!shouldTransform(path, file)) return;
-
-        if (wrapClassInParams(path)) return;
 
         const pathIsClassDeclaration = path.isClassDeclaration();
 
