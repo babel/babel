@@ -7,7 +7,9 @@ import type { BindingKind } from "./binding.ts";
 import globalsBuiltinLower from "@babel/helper-globals/data/builtin-lower.json" with { type: "json" };
 import globalsBuiltinUpper from "@babel/helper-globals/data/builtin-upper.json" with { type: "json" };
 import {
+  arrowFunctionExpression,
   assignmentExpression,
+  callExpression,
   cloneNode,
   getBindingIdentifiers,
   identifier,
@@ -52,8 +54,9 @@ import {
   sequenceExpression,
 } from "@babel/types";
 import * as t from "@babel/types";
-import { scope as scopeCache } from "../cache.ts";
+import { getOrCreateCachedPaths, scope as scopeCache } from "../cache.ts";
 import { walkUpTransparentExprWrappers } from "../path/lib/transparent-expr-wrappers.ts";
+import { requeue, setup } from "../path/context.ts";
 import type { ExplodedVisitor, Visitor } from "../types.ts";
 
 export type { BindingKind };
@@ -254,6 +257,55 @@ function resetScope(scope: Scope) {
 
   scope.bindings = Object.create(null);
   scope.globals = Object.create(null);
+}
+
+function isInParameter(path: NodePath): boolean {
+  let child = path;
+  let parent = path.parentPath;
+  while (
+    parent &&
+    (!parent.isBlockParent() ||
+      child.key === "key" ||
+      child.listKey === "decorators")
+  ) {
+    child = parent;
+    parent = parent.parentPath;
+  }
+  return child.listKey === "params" || child.key === "param";
+}
+
+function wrapInArrowIIFE(
+  path: NodePath<t.Expression>,
+): NodePath<t.ArrowFunctionExpression> {
+  const { node, parentPath, parent, listKey, key, context } = path;
+  const container = path.container as any;
+  const arrow = arrowFunctionExpression([], node);
+  const call = callExpression(arrow, []);
+
+  getOrCreateCachedPaths(parent, parentPath).delete(node);
+  container[key!] = call;
+
+  const callPath = NodePathClass.get({
+    parentPath,
+    parent,
+    container,
+    listKey: listKey!,
+    key: key!,
+  }).setContext(context);
+  const arrowPath = NodePathClass.get({
+    parentPath: callPath as NodePath<t.CallExpression>,
+    parent: call,
+    container: call,
+    key: "callee",
+  }).setContext(context) as NodePath<t.ArrowFunctionExpression>;
+
+  path.parent = arrow;
+  setup.call(path, arrowPath, arrow, undefined, "body");
+  getOrCreateCachedPaths(arrow, arrowPath).set(node, path);
+
+  requeue.call(path, callPath);
+
+  return arrowPath;
 }
 
 function isAnonymousFunctionExpression(
@@ -1091,6 +1143,8 @@ class Scope {
 
     if (path.isPattern()) {
       path = this.getPatternParent().path;
+    } else if (path.isClassExpression() && isInParameter(path)) {
+      path = wrapInArrowIIFE(path);
     } else if (!path.isBlockStatement() && !path.isProgram()) {
       path = this.getBlockParent().path;
     }

@@ -84,6 +84,15 @@ describe("scope", () => {
             .scope.getBinding("a").path.node.init.value,
         ).toBe("outside");
       });
+      it("should not have visibility of declarations inside function body from a rest parameter", () => {
+        expect(
+          getPath(
+            `var a = "outside"; (function foo(...[b = a]) { let a = "inside" })`,
+          )
+            .get("body.1.expression.params.0.argument")
+            .scope.getBinding("a").path.node.init.value,
+        ).toBe("outside");
+      });
       it("should have visibility on parameter bindings", () => {
         expect(
           getPath(`var a = "outside"; (function foo(b = a, a = "inside") {})`)
@@ -1271,6 +1280,18 @@ describe("scope", () => {
       `);
       expect(program.scope.hasOwnBinding("ref")).toBe(true);
     });
+    it("registers the new binding outside function when the path is a rest param initializer", () => {
+      const program = getPath("(...[a = f()]) => {}");
+      const assignmentPattern = program.get(
+        "body.0.expression.params.0.argument.elements.0",
+      );
+      assignmentPattern.scope.push({ id: t.identifier("ref") });
+      expect(program.toString()).toMatchInlineSnapshot(`
+        "var ref;
+        (...[a = f()]) => {};"
+      `);
+      expect(program.scope.hasOwnBinding("ref")).toBe(true);
+    });
     it("registers the new binding outside class method when the path is a param initializer", () => {
       const program = getPath("class C { m(a = f()) {} }");
       const assignmentPattern = program.get("body.0.body.body.0.params.0");
@@ -1282,6 +1303,30 @@ describe("scope", () => {
         }"
       `);
       expect(program.scope.hasOwnBinding("ref")).toBe(true);
+    });
+    it.each([
+      ["(a = class {}) => {}", "params.0.right"],
+      ["({\n  a = class {}\n}) => {}", "params.0.properties.0.value.right"],
+      ["(...[a = class {}]) => {}", "params.0.argument.elements.0.right"],
+    ])("wraps a class in a param initializer: %s", (code, key) => {
+      const program = getPath(code);
+      const fn = program.get("body.0.expression");
+      const cls = fn.get(key);
+      const { scope } = cls;
+      scope.push({ id: t.identifier("ref") });
+      scope.push({ id: t.identifier("ref2"), kind: "let" });
+
+      expect(cls.isClassExpression()).toBe(true);
+      expect(cls.parentPath.isArrowFunctionExpression()).toBe(true);
+      expect(cls.parentPath.get("body")).toBe(cls);
+      expect(cls.scope.getBinding("ref").scope).toBe(cls.parentPath.scope);
+      expect(cls.scope.getBinding("ref2").scope).toBe(cls.parentPath.scope);
+      expect(fn.scope.hasOwnBinding("ref")).toBe(false);
+
+      cls.replaceWith(t.identifier("replaced"));
+      expect(program.toString()).toBe(
+        code.replace("class {}", "((ref, ref2) => replaced)()") + ";",
+      );
     });
     it("registers the new binding within IIFunctionExpression when it has no arguments", () => {
       const program = getPath("(function(a, b) {})()");
