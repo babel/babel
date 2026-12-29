@@ -660,20 +660,27 @@ export default declare((api, opts: Options) => {
         path.replaceWith(path.node.expression);
       },
 
-      "TSAsExpression|TSSatisfiesExpression"(
-        path: NodePath<t.TSAsExpression | t.TSSatisfiesExpression>,
+      // TypeScript-only wrappers are erased; unwrap the whole chain at once so a
+      // wrapper exposed by erasing the outer one is not left behind as the new
+      // operand of a parent that only accepts some expressions (e.g. `x!!++`).
+      "TSAsExpression|TSSatisfiesExpression|TSNonNullExpression|TSInstantiationExpression"(
+        path: NodePath<
+          | t.TSAsExpression
+          | t.TSSatisfiesExpression
+          | t.TSNonNullExpression
+          | t.TSInstantiationExpression
+        >,
       ) {
         let { node }: { node: t.Expression } = path;
         do {
           node = node.expression;
-        } while (t.isTSAsExpression(node) || t.isTSSatisfiesExpression(node));
+        } while (
+          t.isTSAsExpression(node) ||
+          t.isTSSatisfiesExpression(node) ||
+          t.isTSNonNullExpression(node) ||
+          t.isTSInstantiationExpression(node)
+        );
         path.replaceWith(node);
-      },
-
-      "TSNonNullExpression|TSInstantiationExpression"(
-        path: NodePath<t.TSNonNullExpression | t.TSInstantiationExpression>,
-      ) {
-        path.replaceWith(path.node.expression);
       },
 
       CallExpression(path) {
