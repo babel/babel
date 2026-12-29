@@ -342,11 +342,7 @@ export function createClassFeaturePlugin({
           record(
             returnPath
               ? returnPath.insertBefore(pureStaticNodes)
-              : wrappedPath
-                  .find(
-                    parent => parent.isStatement() || parent.isDeclaration(),
-                  )!
-                  .insertAfter(pureStaticNodes),
+              : wrappedPath.getStatementParent().insertAfter(pureStaticNodes),
           );
         }
         if (classBindingNode != null && pathIsClassDeclaration) {
