@@ -1,7 +1,8 @@
 import {
   GenMapping,
   addSegment,
-  maybeAddMapping,
+  maybeAddSegment,
+  setRangeSegment,
   setSourceContent,
   allMappings,
   toEncodedMap,
@@ -16,6 +17,70 @@ import type {
 
 import type { SourceMapInput } from "@jridgewell/trace-mapping";
 import { originalPositionFor, TraceMap } from "@jridgewell/trace-mapping";
+
+type RangeSlot = {
+  generatedLine: number;
+  generatedColumn: number;
+  source: string;
+  originalLine: number;
+  originalColumn: number;
+};
+
+function createRangeSlot(): RangeSlot {
+  return {
+    generatedLine: 0,
+    generatedColumn: 0,
+    source: "",
+    originalLine: 0,
+    originalColumn: 0,
+  };
+}
+
+function copySlot(dst: RangeSlot, src: RangeSlot) {
+  dst.generatedLine = src.generatedLine;
+  dst.generatedColumn = src.generatedColumn;
+  dst.source = src.source;
+  dst.originalLine = src.originalLine;
+  dst.originalColumn = src.originalColumn;
+}
+
+function setSlot(
+  dst: RangeSlot,
+  generatedLine: number,
+  generatedColumn: number,
+  source: string,
+  originalLine: number,
+  originalColumn: number,
+) {
+  dst.generatedLine = generatedLine;
+  dst.generatedColumn = generatedColumn;
+  dst.source = source;
+  dst.originalLine = originalLine;
+  dst.originalColumn = originalColumn;
+}
+
+function isRangeCandidate(prev: RangeSlot, next: RangeSlot): boolean {
+  if (prev.source !== next.source) return false;
+
+  const generatedLineDelta = next.generatedLine - prev.generatedLine;
+  const generatedColumnDelta =
+    generatedLineDelta === 0
+      ? next.generatedColumn - prev.generatedColumn
+      : next.generatedColumn;
+
+  const originalLineDelta = next.originalLine - prev.originalLine;
+  const originalColumnDelta =
+    originalLineDelta === 0
+      ? next.originalColumn - prev.originalColumn
+      : next.originalColumn;
+
+  return (
+    generatedLineDelta >= 0 &&
+    originalColumnDelta >= 0 &&
+    generatedLineDelta === originalLineDelta &&
+    generatedColumnDelta === originalColumnDelta
+  );
+}
 
 /**
  * Build a sourcemap.
@@ -43,25 +108,25 @@ export default class SourceMap {
   private _lastFilename: string | null = null;
   private _lastNormalizedFilename: string | null = null;
 
-  public _inputMap: TraceMap | null = null;
+  private _inputMap: TraceMap | null = null;
 
-  // When range mappings are enabled, we buffer up to three mappings before
-  // committing them to the underlying map, so that we can collapse runs of
-  // mappings into a single range mapping:
-  // - buffer0 is the start of the range we are building;
-  // - buffer1 is its current end: it has the same offset as buffer0 in both
+  // Reusable pre-allocated slots for range mapping buffering (zero per-mark
+  // allocations; generatedLine === 0 means the slot is empty):
+  // - buf0 is the start of the range we are building;
+  // - buf1 is its current end: it has the same offset as buf0 in both
   //   the generated and the original code. Every following mapping that also
-  //   has that offset replaces it, extending the range;
-  // - buffer2 is a mapping on a new generated line, with the same original
+  //   has that offset overwrites it in place, extending the range;
+  // - buf2 is a mapping on a new generated line, with the same original
   //   position as the last buffered one. It is dropped if the next mapping
-  //   extends the range, as the range then covers it, and it is buffered
-  //   normally otherwise.
-  #mappingsBuffer0: Parameters<typeof maybeAddMapping>[1] | null = null;
-  #mappingsBuffer1: Parameters<typeof maybeAddMapping>[1] | null = null;
-  #mappingsBuffer2: Parameters<typeof maybeAddMapping>[1] | null = null;
+  //   extends the range, as the range then covers it, and buffered otherwise;
+  // - cur holds the incoming mapping while being routed into buf0/buf1/buf2.
+  #buf0: RangeSlot | null = null;
+  #buf1: RangeSlot | null = null;
+  #buf2: RangeSlot | null = null;
+  #cur: RangeSlot | null = null;
   #droppedMappingForRange = false;
 
-  #allowRangeMappings: boolean;
+  public _allowRangeMappings: boolean;
 
   constructor(
     opts: {
@@ -76,11 +141,11 @@ export default class SourceMap {
     const map = (this._map = new GenMapping({ sourceRoot: opts.sourceRoot }));
     this._sourceFileName = opts.sourceFileName?.replace(/\\/g, "/");
     this._rawMappings = undefined;
-    this.#allowRangeMappings = opts.sourceMapRanges ?? false;
+    this._allowRangeMappings = opts.sourceMapRanges ?? false;
 
     if (opts.inputSourceMap) {
-      if (this.#allowRangeMappings) {
-        this.#allowRangeMappings = false;
+      if (this._allowRangeMappings) {
+        this._allowRangeMappings = false;
         console.warn(
           "[BABEL] Note: The code generator has disabled source map ranges " +
             `for ${opts.filename ?? "the generated code"}, because they ` +
@@ -102,14 +167,21 @@ export default class SourceMap {
       }
     }
 
+    if (this._allowRangeMappings) {
+      this.#buf0 = createRangeSlot();
+      this.#buf1 = createRangeSlot();
+      this.#buf2 = createRangeSlot();
+      this.#cur = createRangeSlot();
+    }
+
     if (typeof code === "string" && !opts.inputSourceMap) {
       setSourceContent(map, this._sourceFileName!, code);
-    } else if (typeof code === "object") {
-      for (const sourceFileName of Object.keys(code!)) {
+    } else if (code && typeof code === "object") {
+      for (const sourceFileName of Object.keys(code)) {
         setSourceContent(
           map,
           sourceFileName.replace(/\\/g, "/"),
-          code![sourceFileName],
+          code[sourceFileName],
         );
       }
     }
@@ -145,7 +217,8 @@ export default class SourceMap {
    */
 
   mark(
-    generated: { line: number; column: number },
+    generatedLine: number,
+    generatedColumn: number,
     generatedIdentifierName: string | null,
     line?: number,
     column?: number,
@@ -158,7 +231,7 @@ export default class SourceMap {
     let originalColumn = 0;
 
     if (line != null) {
-      if (this._inputMap) {
+      if (this._inputMap !== null) {
         // This is the lookup for this mark
         const originalMapping = originalPositionFor(this._inputMap, {
           line,
@@ -202,28 +275,28 @@ export default class SourceMap {
       }
     }
 
-    if (this.#allowRangeMappings) {
+    if (this._allowRangeMappings) {
       this._rawMappings = undefined;
       this.#markWithRanges(
-        generated,
+        generatedLine,
+        generatedColumn,
         identifierName != null && identifierName !== generatedIdentifierName
           ? identifierName
           : null,
         source,
-        // Range mappings are disabled when there is an input source map.
-        line != null ? { line: originalLine, column: originalColumn } : null,
+        originalLine,
+        originalColumn,
       );
       return;
     }
 
-    const genLine = generated.line;
-    const sameLine = genLine === this._lastGenLine;
+    const sameLine = generatedLine === this._lastGenLine;
 
     if (!source) {
       if (!sameLine || this._lastSource === null) return;
       this._lastSource = null;
       this._rawMappings = undefined;
-      addSegment(this._map, genLine - 1, generated.column);
+      addSegment(this._map, generatedLine - 1, generatedColumn);
       return;
     }
 
@@ -242,7 +315,7 @@ export default class SourceMap {
       return;
     }
 
-    this._lastGenLine = genLine;
+    this._lastGenLine = generatedLine;
     this._lastSource = source;
     this._lastSourceLine = originalLine;
     this._lastSourceColumn = originalColumn;
@@ -251,8 +324,8 @@ export default class SourceMap {
 
     addSegment(
       this._map,
-      genLine - 1,
-      generated.column,
+      generatedLine - 1,
+      generatedColumn,
       source,
       originalLine - 1,
       originalColumn,
@@ -260,153 +333,194 @@ export default class SourceMap {
     );
   }
 
-  #markWithRanges(
-    generated: { line: number; column: number },
-    name: string | null,
+  #maybeAddSegment(
+    generatedLine: number,
+    generatedColumn: number,
     source: string | null | undefined,
-    original: { line: number; column: number } | null,
+    originalLine: number,
+    originalColumn: number,
+    name: string | null,
   ) {
-    const newMapping = {
-      name,
-      generated: { line: generated.line, column: generated.column },
-      source,
-      original,
-      isRange: false,
-    } as Parameters<typeof maybeAddMapping>[1];
-
-    // Named mappings never participate in range collapsing: a range erases
-    // per-segment names, so a name has to land on a real, standalone segment.
-    // Flush whatever is buffered and write the named mapping straight through.
-    if (newMapping.name !== null) {
-      this.#flushBuffer();
-      maybeAddMapping(this._map, newMapping);
-      return;
+    if (!source) {
+      maybeAddSegment(this._map, generatedLine - 1, generatedColumn);
+    } else {
+      maybeAddSegment(
+        this._map,
+        generatedLine - 1,
+        generatedColumn,
+        source,
+        originalLine - 1,
+        originalColumn,
+        name,
+      );
     }
-
-    if (this.#allowRangeMappings) {
-      if (this.#mappingsBuffer2 !== null) {
-        const buf2 = this.#mappingsBuffer2;
-        this.#mappingsBuffer2 = null;
-        const prev = this.#mappingsBuffer1 ?? this.#mappingsBuffer0!;
-        if (this.#isRangeCandidate(prev, newMapping)) {
-          // The range we are building covers buffer2, so we can drop it.
-          this.#droppedMappingForRange = true;
-        } else {
-          this.#bufferMapping(buf2);
-        }
-      }
-
-      const prev = this.#mappingsBuffer1 ?? this.#mappingsBuffer0;
-
-      // Unnamed marks whose source position matches the most recent buffered
-      // mark are usually redundant.
-      const prevOriginal = prev?.original;
-      if (
-        prevOriginal &&
-        prev.source === newMapping.source &&
-        prevOriginal.line === newMapping.original?.line &&
-        prevOriginal.column === newMapping.original.column
-      ) {
-        // On the same generated line, gen-mapping would skip it anyway.
-        if (prev.generated.line === newMapping.generated.line) return;
-        // On a different generated line, it is only redundant if the range
-        // that we are building ends up covering it: we only know that once
-        // we see the next mapping, so keep it in buffer2 until then.
-        this.#mappingsBuffer2 = newMapping;
-        return;
-      }
-    }
-
-    this.#bufferMapping(newMapping);
   }
 
-  #bufferMapping(newMapping: Parameters<typeof maybeAddMapping>[1]) {
-    // We keep up to two mappings buffered before committing them to the
-    // underlying map. This lets us detect consecutive range candidate mappings and
-    // collapse them into a single range mapping: buffer0 is the candidate
-    // "range start", buffer1 (when present) is the candidate "range close",
-    // and any subsequent range candidate mapping replaces buffer1 to extend the range.
-    if (this.#mappingsBuffer0 === null) {
-      this.#mappingsBuffer0 = newMapping;
+  #commitSlot(slot: RangeSlot, isRange: boolean) {
+    this.#maybeAddSegment(
+      slot.generatedLine,
+      slot.generatedColumn,
+      slot.source,
+      slot.originalLine,
+      slot.originalColumn,
+      null,
+    );
+    if (isRange) {
+      setRangeSegment(this._map, slot.generatedLine - 1, slot.generatedColumn);
+    }
+  }
+
+  #markWithRanges(
+    generatedLine: number,
+    generatedColumn: number,
+    name: string | null,
+    source: string | null | undefined,
+    originalLine: number,
+    originalColumn: number,
+  ) {
+    // Sourceless segments can end a mapping but cannot start a range.
+    // Named mappings must keep their own segment to preserve the name.
+    if (!source || name !== null) {
+      this.#flushBuffer();
+      this.#maybeAddSegment(
+        generatedLine,
+        generatedColumn,
+        source,
+        originalLine,
+        originalColumn,
+        name,
+      );
       return;
     }
 
-    if (this.#mappingsBuffer1 === null) {
-      if (this.#isRangeCandidate(this.#mappingsBuffer0, newMapping)) {
-        this.#mappingsBuffer1 = newMapping;
+    const buf0 = this.#buf0!;
+    const buf1 = this.#buf1!;
+    const buf2 = this.#buf2!;
+    const cur = this.#cur!;
+
+    if (buf2.generatedLine !== 0) {
+      setSlot(
+        cur,
+        generatedLine,
+        generatedColumn,
+        source,
+        originalLine,
+        originalColumn,
+      );
+      const prevBefore = buf1.generatedLine !== 0 ? buf1 : buf0;
+      if (isRangeCandidate(prevBefore, cur)) {
+        // The range we are building covers buf2, so we can drop it.
+        this.#droppedMappingForRange = true;
       } else {
-        maybeAddMapping(this._map, this.#mappingsBuffer0);
-        this.#mappingsBuffer0 = newMapping;
+        this.#bufferSlot(buf2);
+      }
+      buf2.generatedLine = 0;
+    }
+
+    // Unnamed marks whose source position matches the most recent buffered
+    // mark are usually redundant.
+    const prev =
+      buf1.generatedLine !== 0 ? buf1 : buf0.generatedLine !== 0 ? buf0 : null;
+    if (
+      prev !== null &&
+      prev.source === source &&
+      prev.originalLine === originalLine &&
+      prev.originalColumn === originalColumn
+    ) {
+      // On the same generated line, gen-mapping would skip it anyway.
+      if (prev.generatedLine === generatedLine) return;
+      // On a different generated line, it is only redundant if the range
+      // that we are building ends up covering it: we only know that once
+      // we see the next mapping, so keep it in buf2 until then.
+      setSlot(
+        buf2,
+        generatedLine,
+        generatedColumn,
+        source,
+        originalLine,
+        originalColumn,
+      );
+      return;
+    }
+
+    setSlot(
+      cur,
+      generatedLine,
+      generatedColumn,
+      source,
+      originalLine,
+      originalColumn,
+    );
+    this.#bufferSlot(cur);
+  }
+
+  #bufferSlot(next: RangeSlot) {
+    // We keep up to two mappings buffered before committing them to the
+    // underlying map. This lets us detect consecutive range candidate mappings and
+    // collapse them into a single range mapping: buf0 is the candidate
+    // "range start", buf1 (when present) is the candidate "range close",
+    // and any subsequent range candidate mapping replaces buf1 to extend the range.
+    const buf0 = this.#buf0!;
+    if (buf0.generatedLine === 0) {
+      copySlot(buf0, next);
+      return;
+    }
+
+    const buf1 = this.#buf1!;
+    if (buf1.generatedLine === 0) {
+      if (isRangeCandidate(buf0, next)) {
+        copySlot(buf1, next);
+      } else {
+        this.#commitSlot(buf0, false);
+        copySlot(buf0, next);
       }
       return;
     }
 
-    if (this.#isRangeCandidate(this.#mappingsBuffer1, newMapping)) {
+    if (isRangeCandidate(buf1, next)) {
       // Extend the open range: drop the old close, keep the new one as the
-      // range close so the pair (buffer0, buffer1) still spans range candidate code.
-      this.#mappingsBuffer1 = newMapping;
+      // range close so the pair (buf0, buf1) still spans range candidate code.
+      // `source` already matches `buf1`.
+      buf1.generatedLine = next.generatedLine;
+      buf1.generatedColumn = next.generatedColumn;
+      buf1.originalLine = next.originalLine;
+      buf1.originalColumn = next.originalColumn;
       this.#droppedMappingForRange = true;
     } else {
       // Only the range-start segment carries the range marker; the next
       // committed segment is the implicit range close. Only mark the mapping
       // as range if it actually allowed us to drop other mappings.
-      if (this.#droppedMappingForRange) this.#mappingsBuffer0.isRange = true;
-      maybeAddMapping(this._map, this.#mappingsBuffer0);
-      maybeAddMapping(this._map, this.#mappingsBuffer1);
-      this.#mappingsBuffer0 = newMapping;
-      this.#mappingsBuffer1 = null;
+      this.#commitSlot(buf0, this.#droppedMappingForRange);
+      this.#commitSlot(buf1, false);
+      copySlot(buf0, next);
+      buf1.generatedLine = 0;
       this.#droppedMappingForRange = false;
     }
   }
 
   #flushBuffer() {
-    if (this.#mappingsBuffer2 !== null) {
-      this.#bufferMapping(this.#mappingsBuffer2);
-      this.#mappingsBuffer2 = null;
+    const buf0 = this.#buf0;
+    if (buf0 === null) return;
+    const buf1 = this.#buf1!;
+    const buf2 = this.#buf2!;
+
+    if (buf2.generatedLine !== 0) {
+      this.#bufferSlot(buf2);
+      buf2.generatedLine = 0;
     }
 
-    const buf0 = this.#mappingsBuffer0;
-    const buf1 = this.#mappingsBuffer1;
-    if (buf0 !== null) {
-      if (buf1 !== null && this.#droppedMappingForRange) buf0.isRange = true;
-      maybeAddMapping(this._map, buf0 as any);
-      this.#mappingsBuffer0 = null;
+    if (buf0.generatedLine !== 0) {
+      this.#commitSlot(
+        buf0,
+        buf1.generatedLine !== 0 && this.#droppedMappingForRange,
+      );
+      buf0.generatedLine = 0;
     }
-    if (buf1 !== null) {
-      maybeAddMapping(this._map, buf1);
-      this.#mappingsBuffer1 = null;
+    if (buf1.generatedLine !== 0) {
+      this.#commitSlot(buf1, false);
+      buf1.generatedLine = 0;
     }
-  }
-
-  #isRangeCandidate(
-    prev: Parameters<typeof maybeAddMapping>[1],
-    next: Parameters<typeof maybeAddMapping>[1],
-  ): boolean {
-    if (!this.#allowRangeMappings) return false;
-
-    const prevOriginal = prev.original;
-    const nextOriginal = next.original;
-    if (!prevOriginal || !nextOriginal) return false;
-    if (prev.source !== next.source) return false;
-
-    const generatedLineDelta = next.generated.line - prev.generated.line;
-    const generatedColumnDelta =
-      generatedLineDelta === 0
-        ? next.generated.column - prev.generated.column
-        : next.generated.column;
-
-    const originalLineDelta = nextOriginal.line - prevOriginal.line;
-    const originalColumnDelta =
-      originalLineDelta === 0
-        ? nextOriginal.column - prevOriginal.column
-        : nextOriginal.column;
-
-    return (
-      generatedLineDelta >= 0 &&
-      originalColumnDelta >= 0 &&
-      generatedLineDelta === originalLineDelta &&
-      generatedColumnDelta === originalColumnDelta
-    );
+    this.#droppedMappingForRange = false;
   }
 
   _normalizeFilename(filename: string): string {

@@ -11,20 +11,27 @@ export function File(this: Printer, node: t.File) {
   this.print(node.program);
 }
 
+function printDirectives(
+  printer: Printer,
+  node: t.Program | t.BlockStatement,
+  inBlock: boolean,
+) {
+  const directivesLen = node.directives?.length;
+  if (directivesLen) {
+    const newline = node.body.length ? 2 : 1;
+    printer.printSequence(node.directives, inBlock, inBlock, newline);
+    if (!node.directives[directivesLen - 1].trailingComments?.length) {
+      printer.newline(newline);
+    }
+  }
+}
+
 export function Program(this: Printer, node: t.Program) {
   // An empty Program doesn't have any inner tokens, so
   // we must explicitly print its inner comments.
   this.printInnerComments(false);
 
-  const directivesLen = node.directives?.length;
-  if (directivesLen) {
-    const newline = node.body.length ? 2 : 1;
-    this.printSequence(node.directives, undefined, undefined, newline);
-    if (!node.directives[directivesLen - 1].trailingComments?.length) {
-      this.newline(newline);
-    }
-  }
-
+  printDirectives(this, node, false);
   this.printSequence(node.body);
 }
 
@@ -32,15 +39,7 @@ export function BlockStatement(this: Printer, node: t.BlockStatement) {
   this.token("{");
   const oldNoLineTerminatorAfterNode = this.enterDelimited();
 
-  const directivesLen = node.directives?.length;
-  if (directivesLen) {
-    const newline = node.body.length ? 2 : 1;
-    this.printSequence(node.directives, true, true, newline);
-    if (!node.directives[directivesLen - 1].trailingComments?.length) {
-      this.newline(newline);
-    }
-  }
-
+  printDirectives(this, node, true);
   this.printSequence(node.body, true, true);
 
   this._noLineTerminatorAfterNode = oldNoLineTerminatorAfterNode;
@@ -57,10 +56,12 @@ const unescapedSingleQuoteRE = /(?:^|[^\\])(?:\\\\)*'/;
 const unescapedDoubleQuoteRE = /(?:^|[^\\])(?:\\\\)*"/;
 
 export function DirectiveLiteral(this: Printer, node: t.DirectiveLiteral) {
-  const raw = this.getPossibleRaw(node);
-  if (!this.format.minified && raw !== undefined) {
-    this.token(raw);
-    return;
+  if (!this.format.minified) {
+    const raw = this.getPossibleRaw(node);
+    if (raw !== undefined) {
+      this.token(raw, true);
+      return;
+    }
   }
 
   const { value } = node;
@@ -70,9 +71,9 @@ export function DirectiveLiteral(this: Printer, node: t.DirectiveLiteral) {
   // e.g. "us\x65 strict" (\x65 is e) is not a "use strict" directive.
 
   if (!unescapedDoubleQuoteRE.test(value)) {
-    this.token(`"${value}"`);
+    this.token(`"${value}"`, true);
   } else if (!unescapedSingleQuoteRE.test(value)) {
-    this.token(`'${value}'`);
+    this.token(`'${value}'`, true);
   } else {
     throw new Error(
       "Malformed AST: it is not possible to print a directive containing" +

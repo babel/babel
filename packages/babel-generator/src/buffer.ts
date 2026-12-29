@@ -23,15 +23,18 @@ type SourcePosition = {
   filename: string | undefined;
 };
 
-const spaceIndents: string[] = [];
-for (let i = 0; i < 32; i++) {
-  spaceIndents.push(" ".repeat(i * 2));
+const spaces: string[] = [];
+for (let i = 0; i < 64; i++) {
+  spaces.push(" ".repeat(i));
+}
+
+export function getSpaces(count: number): string {
+  return count < 64 ? spaces[count] : " ".repeat(count);
 }
 
 export default class Buffer {
-  constructor(map: SourceMap | null, indentChar: string) {
+  constructor(map: SourceMap | null) {
     this._map = map;
-    this._indentChar = indentChar;
   }
 
   _map: SourceMap | null = null;
@@ -40,13 +43,10 @@ export default class Buffer {
   _appendCount = 0;
   _last = 0;
   _canMarkIdName = true;
-  _indentChar = "";
   _queuedChar: typeof charcodes.space | typeof charcodes.semicolon | 0 = 0;
 
-  _position = {
-    line: 1,
-    column: 0,
-  };
+  _line = 1;
+  _column = 0;
   _sourcePosition: SourcePosition = {
     identifierName: undefined,
     identifierNamePos: undefined,
@@ -69,7 +69,7 @@ export default class Buffer {
     // source string since it may be arbitrarily large after all transformations
     const code =
       _last === charcodes.lineFeed
-        ? (this._buf + this._str).trimRight()
+        ? (this._buf + this._str).trimEnd()
         : this._buf + this._str;
 
     // Creating objects with getters is expensive.
@@ -123,18 +123,37 @@ export default class Buffer {
   }
 
   appendIndent(indent: number): void {
-    if (this._queuedChar !== 0 || indent <= 0) return;
+    if (indent <= 0) return;
 
     this._last = LAST_CHAR_KINDS.NORMAL;
-    this._str +=
-      indent < 64 ? spaceIndents[indent / 2] : this._indentChar.repeat(indent);
-    this._map?.mark(this._position, null);
-    this._position.column += indent;
+    this._str += getSpaces(indent);
+    const map = this._map;
+    // `appendIndent` is only called on a newly incremented line, where a
+    // sourceless `mark` is a no-op unless range mappings are enabled.
+    if (map !== null && map._allowRangeMappings) {
+      map.mark(this._line, this._column, null);
+    }
+    this._column += indent;
   }
 
   appendChar(char: number): void {
     this._flush();
     this._appendChar(char);
+  }
+
+  appendNewline(): void {
+    const queuedChar = this._queuedChar;
+    if (queuedChar !== 0) {
+      // Drop trailing spaces when a newline is inserted.
+      if (queuedChar !== charcodes.space) {
+        this._appendChar(queuedChar);
+      }
+      this._queuedChar = 0;
+    }
+    this._last = charcodes.lineFeed;
+    this._str += "\n";
+    this._line++;
+    this._column = 0;
   }
 
   /**
@@ -143,6 +162,7 @@ export default class Buffer {
   queue(char: typeof charcodes.space | typeof charcodes.semicolon): void {
     this._flush();
     this._queuedChar = char;
+    this._last = LAST_CHAR_KINDS.NORMAL;
   }
 
   _flush(): void {
@@ -156,23 +176,18 @@ export default class Buffer {
   _appendChar(char: number): void {
     this._last = char;
     this._str += String.fromCharCode(char);
-
-    const position = this._position;
-    if (char === charcodes.lineFeed) {
-      position.line++;
-      position.column = 0;
-      return;
+    if (this._map !== null) {
+      this._markChar(char);
     }
-
-    if (this._map) this._markChar(char);
-    position.column++;
+    this._column++;
   }
 
   _markChar(char: number): void {
-    const sourcePos = this._sourcePosition;
     const isSpace = char === charcodes.space;
+    const sourcePos = this._sourcePosition;
     this._map!.mark(
-      this._position,
+      this._line,
+      this._column,
       null,
       sourcePos.line,
       sourcePos.column,
@@ -187,10 +202,6 @@ export default class Buffer {
   }
 
   _append(str: string, maybeNewline: boolean, ignoreMapping: boolean): void {
-    const len = str.length;
-    const position = this._position;
-    const sourcePos = this._sourcePosition;
-
     this._last = LAST_CHAR_KINDS.NORMAL;
 
     if (++this._appendCount > 4096) {
@@ -203,16 +214,20 @@ export default class Buffer {
       this._str += str;
     }
 
-    const hasMap = !ignoreMapping && this._map !== null;
-
-    if (!maybeNewline && !hasMap) {
-      position.column += len;
-      return;
+    if (maybeNewline) {
+      this._trackNewlines(str, ignoreMapping);
+    } else {
+      if (this._map !== null && !ignoreMapping) {
+        this._markString(str);
+      }
+      this._column += str.length;
     }
+  }
 
-    const { column, identifierName, identifierNamePos, filename } = sourcePos;
-    let line = sourcePos.line;
-
+  _markString(str: string): void {
+    const sourcePos = this._sourcePosition;
+    const { line, column, identifierName, identifierNamePos, filename } =
+      sourcePos;
     if (
       (identifierName != null || identifierNamePos != null) &&
       this._canMarkIdName
@@ -220,6 +235,21 @@ export default class Buffer {
       sourcePos.identifierName = undefined;
       sourcePos.identifierNamePos = undefined;
     }
+    this._map!.mark(
+      this._line,
+      this._column,
+      str,
+      line,
+      column,
+      identifierName,
+      identifierNamePos,
+      filename,
+    );
+  }
+
+  _trackNewlines(str: string, ignoreMapping: boolean): void {
+    const len = str.length;
+    const map = ignoreMapping ? null : this._map;
 
     // Search for newline chars. We search only for `\n`, since both `\r` and
     // `\r\n` are normalized to `\n` during parse. We exclude `\u2028` and
@@ -228,24 +258,34 @@ export default class Buffer {
     let i = str.indexOf("\n");
     let last = 0;
 
+    if (map === null) {
+      while (i !== -1) {
+        this._line++;
+        this._column = 0;
+        last = i + 1;
+        i = str.indexOf("\n", last);
+      }
+      this._column += len - last;
+      return;
+    }
+
+    const sourcePos = this._sourcePosition;
+    let line = sourcePos.line;
+    const filename = sourcePos.filename;
+
     // If the string starts with a newline char, then adding a mark is redundant.
     // This catches both "no newlines" and "newline after several chars".
-    if (hasMap && i !== 0) {
-      this._map!.mark(
-        position,
-        str,
-        line,
-        column,
-        identifierName,
-        identifierNamePos,
-        filename,
-      );
+    if (i !== 0) {
+      this._markString(str);
+    } else if (this._canMarkIdName) {
+      sourcePos.identifierName = undefined;
+      sourcePos.identifierNamePos = undefined;
     }
 
     // Now, find each remaining newline char in the string.
     while (i !== -1) {
-      position.line++;
-      position.column = 0;
+      this._line++;
+      this._column = 0;
       last = i + 1;
 
       // We mark the start of each line, which happens directly after this newline char
@@ -253,21 +293,20 @@ export default class Buffer {
       // When manually adding multi-line content (such as a comment), `line` will be `undefined`.
       if (last < len && line !== undefined) {
         line++;
-        if (hasMap) {
-          this._map!.mark(
-            position,
-            str,
-            line,
-            0,
-            undefined,
-            undefined,
-            filename,
-          );
-        }
+        map.mark(
+          this._line,
+          this._column,
+          str,
+          line,
+          0,
+          undefined,
+          undefined,
+          filename,
+        );
       }
       i = str.indexOf("\n", last);
     }
-    position.column += len - last;
+    this._column += len - last;
   }
 
   removeLastSemicolon(): void {
@@ -276,10 +315,7 @@ export default class Buffer {
     }
   }
 
-  getLastChar(checkQueue?: boolean): number {
-    if (!checkQueue) {
-      return this._last;
-    }
+  getLastChar(): number {
     const queuedChar = this._queuedChar;
     return queuedChar !== 0 ? queuedChar : this._last;
   }
@@ -293,35 +329,34 @@ export default class Buffer {
    * will be given this position in the sourcemap.
    */
 
-  source(prop: "start" | "end", loc: Loc): void {
-    if (!this._map) return;
-
-    // Since this is called extremely often, we reuse the same _sourcePosition
-    // object for the whole lifetime of the buffer.
-    this._normalizePosition(prop, loc, 0);
+  source(pos: Pos | null | undefined, filename: string | undefined): void {
+    if (this._map === null) return;
+    this._flush();
+    if (pos != null) {
+      // Since this is called extremely often, we reuse the same _sourcePosition
+      // object for the whole lifetime of the buffer.
+      const col = pos.column;
+      const target = this._sourcePosition;
+      target.line = pos.line;
+      target.column = col < 0 ? 0 : col;
+      target.filename = filename;
+    }
   }
 
   sourceWithOffset(
-    prop: "start" | "end",
-    loc: Loc,
+    pos: Pos | null | undefined,
+    filename: string | undefined,
     columnOffset: number,
   ): void {
-    if (!this._map) return;
-
-    this._normalizePosition(prop, loc, columnOffset);
-  }
-
-  _normalizePosition(prop: "start" | "end", loc: Loc, columnOffset: number) {
+    if (this._map === null) return;
     this._flush();
-
-    const pos = loc[prop];
-    if (pos) {
-      this.setSourcePosition(
-        pos.line,
-        // TODO: Fix https://github.com/babel/babel/issues/15712 in downstream
-        Math.max(pos.column + columnOffset, 0),
-      );
-      this._sourcePosition.filename = loc.filename;
+    if (pos != null) {
+      const col = pos.column + columnOffset;
+      const target = this._sourcePosition;
+      target.line = pos.line;
+      // TODO: Fix https://github.com/babel/babel/issues/15712 in downstream
+      target.column = col > 0 ? col : 0;
+      target.filename = filename;
     }
   }
 
@@ -332,10 +367,10 @@ export default class Buffer {
   }
 
   getCurrentColumn(): number {
-    return this._position.column + (this._queuedChar ? 1 : 0);
+    return this._column + (this._queuedChar ? 1 : 0);
   }
 
   getCurrentLine(): number {
-    return this._position.line;
+    return this._line;
   }
 }

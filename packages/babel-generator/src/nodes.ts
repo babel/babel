@@ -8,11 +8,11 @@ declare global {
   function __node(type: t.Node["type"]): number;
 }
 
-type GeneratorInfo = [
-  (this: Printer, node: t.Node, parent?: t.Node | null) => void,
-  number,
-  NodeHandler<boolean> | undefined,
-];
+type GeneratorInfo = {
+  print: (this: Printer, node: t.Node, parent?: t.Node | null) => void;
+  id: number;
+  needsParens: NodeHandler<boolean> | undefined;
+};
 
 // A plain object is faster than a Map for string-keyed lookups, since
 // V8 can inline the dictionary lookup in the keyed load IC.
@@ -25,15 +25,15 @@ for (const key of Object.keys(generatorFunctions).sort() as Exclude<
   `_${string}`
 >[]) {
   if (key.startsWith("_")) continue;
-  generatorInfos[key] = [
-    generatorFunctions[key] as (
+  generatorInfos[key] = {
+    print: generatorFunctions[key] as (
       this: Printer,
       node: t.Node,
       parent?: t.Node | null,
     ) => void,
-    index++,
-    undefined,
-  ];
+    id: index++,
+    needsParens: undefined,
+  };
 }
 
 export { generatorInfos };

@@ -12,7 +12,6 @@ import type {
 /**
  * Normalize generator options, setting defaults.
  *
- * - Detects code indentation.
  * - If `opts.compact = "auto"` and the code is over 500KB, `compact` will be set to `true`.
  */
 
@@ -66,10 +65,6 @@ function normalizeOptions(
     compact: opts.compact,
     minified: opts.minified,
     concise: opts.concise,
-    indent: {
-      adjustMultilineComment: true,
-      style: "  ",
-    },
     jsescOption: {
       quotes: "double",
       wrap: true,
@@ -102,10 +97,6 @@ function normalizeOptions(
           `${opts.filename} as it exceeds the max of ${"500KB"}.`,
       );
     }
-  }
-
-  if (format.compact || format.preserveFormat) {
-    format.indent.adjustMultilineComment = false;
   }
 
   const { auxiliaryCommentBefore, auxiliaryCommentAfter, shouldPrintComment } =

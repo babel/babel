@@ -38,9 +38,7 @@ export function TSTypeParameterInstantiation(
     // Only force the trailing comma for pre-existing nodes if they
     // already had a comma (either because they were multi-param, or
     // because they had a trailing comma)
-    printTrailingSeparator &&= !!this.tokenMap.find(node, t =>
-      this.tokenMap!.matchesOriginal(t, ","),
-    );
+    printTrailingSeparator &&= this.tokenMap.findMatching(node, ",") !== null;
     // Preserve the trailing comma if it was there before
     printTrailingSeparator ||= this.shouldPrintTrailingComma(">");
   }
@@ -139,13 +137,13 @@ export function TSCallSignatureDeclaration(
 }
 
 function maybePrintTrailingCommaOrSemicolon(printer: Printer, node: t.Node) {
-  if (!printer.tokenMap || !node.start || !node.end) {
+  if (!printer.tokenMap || node.start == null || node.end == null) {
     printer.semicolon();
     return;
   }
 
   if (printer.tokenMap.endMatches(node, ",")) {
-    printer.token(",");
+    printer.tokenChar(charCodes.comma);
   } else if (printer.tokenMap.endMatches(node, ";")) {
     printer.semicolon();
   }
@@ -326,9 +324,7 @@ export function TSTypeQuery(this: Printer, node: t.TSTypeQuery) {
 }
 
 export function TSTypeLiteral(this: Printer, node: t.TSTypeLiteral) {
-  printBraced(this, node, () =>
-    this.printJoin(node.members, true, true, undefined, undefined, true),
-  );
+  printBraced(this, node, () => this.printSequence(node.members, true, true));
 }
 
 export function TSArrayType(this: Printer, node: t.TSArrayType) {
@@ -362,36 +358,67 @@ export function TSNamedTupleMember(this: Printer, node: t.TSNamedTupleMember) {
   this.print(node.elementType);
 }
 
+function createTypeSeparator(char: number, offset: number) {
+  return function (this: Printer, i: number) {
+    this.space();
+    this.tokenChar(char, i + offset);
+    this.space();
+  };
+}
+
+const unionSeparator = createTypeSeparator(charCodes.verticalBar, 0);
+const unionSeparatorWithLeading = createTypeSeparator(charCodes.verticalBar, 1);
+const intersectionSeparator = createTypeSeparator(charCodes.ampersand, 0);
+const intersectionSeparatorWithLeading = createTypeSeparator(
+  charCodes.ampersand,
+  1,
+);
+
 export function TSUnionType(this: Printer, node: t.TSUnionType) {
-  tsPrintUnionOrIntersectionType(this, node, "|");
+  tsPrintUnionOrIntersectionType(
+    this,
+    node,
+    "|",
+    unionSeparator,
+    unionSeparatorWithLeading,
+  );
 }
 
 export function TSIntersectionType(this: Printer, node: t.TSIntersectionType) {
-  tsPrintUnionOrIntersectionType(this, node, "&");
+  tsPrintUnionOrIntersectionType(
+    this,
+    node,
+    "&",
+    intersectionSeparator,
+    intersectionSeparatorWithLeading,
+  );
 }
 
 function tsPrintUnionOrIntersectionType(
   printer: Printer,
   node: t.TSUnionType | t.TSIntersectionType,
   sep: "|" | "&",
+  separator: (this: Printer, i: number) => void,
+  separatorWithLeading: (this: Printer, i: number) => void,
 ) {
-  let hasLeadingToken = 0;
+  let hasLeadingToken = false;
   if (
     // `type A = | B` is a union with a single member, print the leading `|`
     // so that it is not parsed as `B`
     node.types.length === 1 ||
     printer.tokenMap?.startMatches(node, sep)
   ) {
-    hasLeadingToken = 1;
-    printer.token(sep);
+    hasLeadingToken = true;
+    printer.tokenChar(sep.charCodeAt(0));
     printer.space();
   }
 
-  printer.printJoin(node.types, undefined, undefined, function (i) {
-    this.space();
-    this.token(sep, undefined, i + hasLeadingToken);
-    this.space();
-  });
+  printer.printJoin(
+    node.types,
+    undefined,
+    undefined,
+    hasLeadingToken ? separatorWithLeading : separator,
+  );
 }
 
 export function TSConditionalType(this: Printer, node: t.TSConditionalType) {
@@ -533,9 +560,7 @@ export function TSInterfaceDeclaration(
 }
 
 export function TSInterfaceBody(this: Printer, node: t.TSInterfaceBody) {
-  printBraced(this, node, () =>
-    this.printJoin(node.body, true, true, undefined, undefined, true),
-  );
+  printBraced(this, node, () => this.printSequence(node.body, true, true));
 }
 
 export function TSTypeAliasDeclaration(
@@ -775,51 +800,76 @@ export function _tsPrintClassMemberModifiers(
   const isPrivateField = node.type === "ClassPrivateProperty";
   const isPublicField =
     node.type === "ClassAccessorProperty" || node.type === "ClassProperty";
-  printModifiersList(this, node, [
+
+  printModifiers(
+    this,
+    node,
     (isPublicField || isPrivateField) && node.declare && "declare",
     !isPrivateField && node.accessibility,
-  ]);
+  );
   if (node.static) {
     this.word("static");
     this.space();
   }
-  printModifiersList(this, node, [
+  printModifiers(
+    this,
+    node,
     !isPrivateField && node.abstract && "abstract",
     !isPrivateField && node.override && "override",
     (isPublicField || isPrivateField) && node.readonly && "readonly",
-  ]);
+  );
 }
 
 function printBraced(printer: Printer, node: t.Node, cb: () => void) {
-  printer.token("{");
+  printer.tokenChar(charCodes.leftCurlyBrace);
   const oldNoLineTerminatorAfterNode = printer.enterDelimited();
   cb();
   printer._noLineTerminatorAfterNode = oldNoLineTerminatorAfterNode;
   printer.rightBrace(node);
 }
 
-function printModifiersList(
+function printModifiers(
   printer: Printer,
   node: t.Node,
-  modifiers: (string | false | null | undefined)[],
+  m1: string | false | null | undefined,
+  m2: string | false | null | undefined,
+  m3?: string | false | null | undefined,
 ) {
-  const modifiersSet = new Set<string>();
-  for (const modifier of modifiers) {
-    if (modifier) modifiersSet.add(modifier);
+  if (!m1 && !m2 && !m3) return;
+
+  if (printer.tokenMap && (m1 ? m2 || m3 : m2 && m3)) {
+    const modifiersSet = new Set<string>();
+    if (m1) modifiersSet.add(m1);
+    if (m2) modifiersSet.add(m2);
+    if (m3) modifiersSet.add(m3);
+
+    printer.tokenMap.find(node, tok => {
+      if (modifiersSet.has(tok.value)) {
+        printer.word(tok.value);
+        printer.space();
+        modifiersSet.delete(tok.value);
+        return modifiersSet.size === 0;
+      }
+      return false;
+    });
+
+    for (const modifier of modifiersSet) {
+      printer.word(modifier);
+      printer.space();
+    }
+    return;
   }
 
-  printer.tokenMap?.find(node, tok => {
-    if (modifiersSet.has(tok.value)) {
-      printer.token(tok.value);
-      printer.space();
-      modifiersSet.delete(tok.value);
-      return modifiersSet.size === 0;
-    }
-    return false;
-  });
-
-  for (const modifier of modifiersSet) {
-    printer.word(modifier);
+  if (m1) {
+    printer.word(m1);
+    printer.space();
+  }
+  if (m2) {
+    printer.word(m2);
+    printer.space();
+  }
+  if (m3) {
+    printer.word(m3);
     printer.space();
   }
 }

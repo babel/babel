@@ -1,6 +1,6 @@
 import type Printer from "../printer.ts";
 import type * as t from "@babel/types";
-import { isIdentifier, type ParentMaps } from "@babel/types";
+import type { ParentMaps } from "@babel/types";
 import * as charCodes from "charcodes";
 import { TokenContext } from "../node/index.ts";
 
@@ -16,10 +16,7 @@ export function _params(
   this.print(node.typeParameters);
 
   if (idNode !== undefined || parentNode !== undefined) {
-    const nameInfo = _getFuncIdName.call(this, idNode!, parentNode!);
-    if (nameInfo) {
-      this.sourceIdentifierName(nameInfo.name, nameInfo.pos);
-    }
+    _sourceFuncIdName.call(this, idNode!, parentNode!);
   }
 
   this.token("(");
@@ -157,21 +154,21 @@ export function _functionHead(
 ) {
   if (node.async) {
     this.word("async");
-    if (!this.format.preserveFormat) {
+    if (!this.format.preserveFormat && node.innerComments?.length) {
       // We prevent inner comments from being printed here,
       // so that they are always consistently printed in the
       // same place regardless of the function type.
-      this._innerCommentsState = 0; /* INNER_COMMENT_STATE.DISALLOWED */
+      this._innerCommentsState = 0; /* INNER_COMMENTS_STATE.DISALLOWED */
     }
     this.space();
   }
   this.word("function");
   if (node.generator) {
-    if (!this.format.preserveFormat) {
+    if (!this.format.preserveFormat && node.innerComments?.length) {
       // We prevent inner comments from being printed here,
       // so that they are always consistently printed in the
       // same place regardless of the function type.
-      this._innerCommentsState = 0; /* INNER_COMMENT_STATE.DISALLOWED */
+      this._innerCommentsState = 0; /* INNER_COMMENTS_STATE.DISALLOWED */
     }
     this.token("*");
   }
@@ -253,7 +250,7 @@ export function _shouldPrintArrowParamsParens(
 
   const firstParam = node.params[0];
   if (
-    !isIdentifier(firstParam) ||
+    firstParam.type !== "Identifier" ||
     firstParam.typeAnnotation ||
     firstParam.optional ||
     // Flow does not support `foo /*: string*/ => {};`
@@ -280,7 +277,7 @@ function isRenamedIdentifier(id: t.Identifier) {
   return !!id.loc?.identifierName && id.loc.identifierName !== id.name;
 }
 
-function _getFuncIdName(
+function _sourceFuncIdName(
   this: Printer,
   idNode?: t.Expression | t.PrivateName | null,
   parent?: ParentsOf<
@@ -318,24 +315,14 @@ function _getFuncIdName(
 
   if (!id?.loc) return;
 
-  let nameInfo;
-
   if (id.type === "Identifier") {
     if (!isRenamedIdentifier(id)) return;
-    nameInfo = { pos: id.loc.start, name: id.loc.identifierName! };
+    this.sourceIdentifierName(id.loc.identifierName!, id.loc.start);
   } else if (id.type === "PrivateName") {
     if (!isRenamedIdentifier(id.id)) return;
-    nameInfo = {
-      pos: id.loc.start,
-      name: "#" + id.id.loc!.identifierName!,
-    };
+    this.sourceIdentifierName("#" + id.id.loc!.identifierName!, id.loc.start);
   } else if (id.type === "StringLiteral") {
-    // TODO: Return empty when not renamed
-    nameInfo = {
-      pos: id.loc.start,
-      name: id.value,
-    };
+    // TODO: Skip when not renamed
+    this.sourceIdentifierName(id.value, id.loc.start);
   }
-
-  return nameInfo;
 }

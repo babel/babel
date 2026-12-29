@@ -384,4 +384,43 @@ describe("experimental_preserveFormat", () => {
       expect(out.code.trimEnd()).toBe(expected.trimEnd());
     });
   });
+
+  describe("edge cases", () => {
+    it("preserves columns when removing a comment with an emoji", () => {
+      const input = "x\t/*😀*/\t+ y;";
+      const ast = parse(input, {
+        createParenthesizedExpressions: true,
+        tokens: true,
+      });
+      const out = generate(
+        ast,
+        {
+          retainLines: true,
+          experimental_preserveFormat: true,
+          comments: false,
+        },
+        input,
+      );
+
+      expect(out.code).toBe("x\t      \t+ y;");
+    });
+
+    it("preserves formatting when loc is stripped but start/end remain", () => {
+      const input = "const a =    foo;\nconst b =    true;\nconst c =    null;";
+      const ast = parse(input, {
+        createParenthesizedExpressions: true,
+        tokens: true,
+      });
+      for (const stmt of ast.program.body) {
+        delete stmt.declarations[0].init.loc;
+      }
+      const out = generate(
+        ast,
+        { retainLines: true, experimental_preserveFormat: true },
+        input,
+      );
+
+      expect(out.code).toBe(input);
+    });
+  });
 });

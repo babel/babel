@@ -1,7 +1,6 @@
 import * as parens from "./parentheses.ts";
 import { VISITOR_KEYS, isExpression, isFlowType, isTSType } from "@babel/types";
 import type * as t from "@babel/types";
-import * as charCodes from "charcodes";
 
 import { generatorInfos } from "../nodes.ts";
 
@@ -42,7 +41,7 @@ for (const type of Object.keys(parens) as (keyof typeof parens)[]) {
   const func = parens[type];
   const info = generatorInfos[type];
   if (info !== undefined) {
-    info[2] = func as NodeHandler<boolean>;
+    info.needsParens = func as NodeHandler<boolean>;
   }
 }
 
@@ -51,206 +50,17 @@ for (const type of Object.keys(parens) as (keyof typeof parens)[]) {
 export function hasPostfixPart(node: t.Node, parent: t.Node | null): boolean {
   return (
     parent != null &&
-    parens.hasPostfixPart(node, parent, generatorInfos[parent.type]![1])
+    parens.hasPostfixPart(node, parent, generatorInfos[parent.type]!.id)
   );
 }
 
-function newCalleeNeedsParens(node: t.Node): boolean {
-  let current: t.Node = node;
-  while (true) {
-    switch (current.type) {
-      case "CallExpression":
-      case "ImportExpression":
-      case "OptionalCallExpression":
-      case "OptionalMemberExpression":
-        return true;
-      case "MemberExpression":
-        current = current.object;
-        if (isWrappedOptionalChain(current)) return false;
-        break;
-      case "TaggedTemplateExpression":
-        current = current.tag;
-        if (isWrappedOptionalChain(current)) return false;
-        break;
-      case "TSInstantiationExpression":
-      case "TSNonNullExpression":
-        current = current.expression;
-        break;
-      default:
-        return false;
-    }
-  }
-}
-
-// Whether `node` is an optional chain, possibly wrapped in `!` or type
-// arguments. When such a node is followed by a non-optional call, member access
-// or template, it must be parenthesized so that the chain ends before them:
-// `(a?.b!).c` is not the same as `a?.b!.c`.
-function isWrappedOptionalChain(node: t.Node): boolean {
-  let current: t.Node = node;
-  while (true) {
-    switch (current.type) {
-      case "OptionalCallExpression":
-      case "OptionalMemberExpression":
-        return true;
-      case "TSInstantiationExpression":
-        // Inside `!`, it is already wrapped in its own parentheses: `(a?.b<c>)!`
-        if (current !== node) return false;
-        current = current.expression;
-        break;
-      case "TSNonNullExpression":
-        current = current.expression;
-        break;
-      default:
-        return false;
-    }
-  }
-}
-
-// Whether `child` is printed in parentheses inside `parent`.
-function printsParens(child: t.Node, parent: t.Node): boolean {
-  const parentId = generatorInfos[parent.type]![1];
-  const needsParens = generatorInfos[child.type]?.[2];
-  return (
-    parentNeedsParens(child, parent, parentId) ||
-    (needsParens != null && !!needsParens(child, parent, parentId))
-  );
-}
-
-// Whether `operator` printed right after an expression ending with type
-// arguments would be misparsed: `f<T> > x` and `f<T> >> x` are not valid
-// instantiation expressions, `+`, `-` and `%` can start an expression so
-// `f<T> + x` is parsed as `(f < T) > +x`, and with JSX any operator starting
-// with `<` after `>` starts a JSX element.
-function isAmbiguousAfterTypeArguments(operator: string): boolean {
-  switch (operator) {
-    case "<":
-    case "<=":
-    case "<<":
-    case ">":
-    case ">>":
-    case ">>>":
-    case "+":
-    case "-":
-    case "%":
-      return true;
-  }
-  return false;
-}
-
-// Whether `operator` printed right after `node` would be misparsed: after a JSX
-// element `<` starts another JSX element (`(<a />) < b`), after a type any
-// operator starting with `<` starts type arguments (`(a as B) <= c`), and after
-// an instantiation expression see isAmbiguousAfterTypeArguments.
-function endsBeforeOperatorAmbiguously(
-  node: t.Node,
-  operator: string,
-): boolean {
-  // All the ambiguous operators are ambiguous after type arguments
-  if (!isAmbiguousAfterTypeArguments(operator)) return false;
-  let parent: t.Node | null = null;
-  let current: t.Node = node;
-  while (true) {
-    let next: t.Node | undefined;
-    let result = false;
-    switch (current.type) {
-      case "JSXElement":
-      case "JSXFragment":
-        result = operator === "<";
-        break;
-      case "TSAsExpression":
-      case "TSSatisfiesExpression":
-        result = operator.charCodeAt(0) === charCodes.lessThan;
-        break;
-      case "TSInstantiationExpression":
-        result = true;
-        break;
-      case "BinaryExpression":
-      case "LogicalExpression":
-        next = current.right;
-        break;
-      case "UnaryExpression":
-      case "AwaitExpression":
-        next = current.argument;
-        break;
-      case "TSTypeAssertion":
-        next = current.expression;
-        break;
-      default:
-        return false;
-    }
-    // A parenthesized operand ends with `)`
-    if (parent !== null && printsParens(current, parent)) return false;
-    if (next === undefined) return result;
-    parent = current;
-    current = next;
-  }
-}
-
-export function parentNeedsParens(
-  node: t.Node,
-  parent: any,
-  parentId: number,
-): boolean {
-  switch (parentId) {
-    case __node("BinaryExpression"):
-      if (parent.left === node) {
-        return endsBeforeOperatorAmbiguously(node, parent.operator);
-      }
-      break;
-    case __node("NewExpression"):
-      if (parent.callee === node) {
-        return newCalleeNeedsParens(node);
-      }
-      break;
-    case __node("TaggedTemplateExpression"):
-      if (parent.tag === node) {
-        return isWrappedOptionalChain(node);
-      }
-      break;
-    case __node("CallExpression"):
-      if (parent.callee === node) {
-        return isWrappedOptionalChain(node);
-      }
-      break;
-    case __node("MemberExpression"):
-      if (parent.object === node) {
-        return isWrappedOptionalChain(node);
-      }
-      break;
-    case __node("Decorator"):
-      return (
-        !isDecoratorMemberExpression(node) &&
-        !(
-          node.type === "CallExpression" &&
-          isDecoratorMemberExpression(node.callee)
-        ) &&
-        node.type !== "ParenthesizedExpression"
-      );
-  }
-  return false;
-}
+export { decoratorNeedsParens, newCalleeNeedsParens } from "./parentheses.ts";
 
 // Whether wrapping `node` in parentheses keeps the code valid, which is not
 // the case for nodes that are neither expressions nor types, such as a class
 // body or a Flow predicate
 export function canBeParenthesized(node: t.Node): boolean {
   return isExpression(node) || isTSType(node) || isFlowType(node);
-}
-
-function isDecoratorMemberExpression(node: t.Node): boolean {
-  switch (node.type) {
-    case "Identifier":
-      return true;
-    case "MemberExpression":
-      return (
-        !node.computed &&
-        node.property.type === "Identifier" &&
-        isDecoratorMemberExpression(node.object)
-      );
-    default:
-      return false;
-  }
 }
 
 export function isLastChild(parent: t.Node, child: t.Node) {

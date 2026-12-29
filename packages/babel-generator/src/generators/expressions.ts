@@ -1,5 +1,5 @@
 import type Printer from "../printer.ts";
-import { isLiteral, isPattern } from "@babel/types";
+import { isPattern } from "@babel/types";
 import * as charCodes from "charcodes";
 import type * as t from "@babel/types";
 import { TokenContext, hasPostfixPart } from "../node/index.ts";
@@ -148,12 +148,12 @@ export function Decorator(this: Printer, node: t.Decorator) {
 }
 
 function requiresComputedAccess(property: t.MemberExpression["property"]) {
-  if (property.type === "Identifier") return false;
-  if (property.type === "MemberExpression") {
+  const propertyType = property.type;
+  if (propertyType === "Identifier") return false;
+  if (propertyType === "MemberExpression") {
     throw new TypeError("Got a MemberExpression for MemberExpression property");
   }
-  // @ts-expect-error Not every literal has a value property.
-  return isLiteral(property) && typeof property.value === "number";
+  return propertyType === "NumericLiteral";
 }
 
 export function OptionalMemberExpression(

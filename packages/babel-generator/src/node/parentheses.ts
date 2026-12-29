@@ -1,12 +1,165 @@
-import {
-  isMemberExpression,
-  isOptionalMemberExpression,
-  isYieldExpression,
-  isStatement,
-} from "@babel/types";
+import { isStatement } from "@babel/types";
 import type * as t from "@babel/types";
+import * as charCodes from "charcodes";
 
 import { TokenContext } from "./index.ts";
+import { generatorInfos } from "../nodes.ts";
+
+// Whether `node` is an optional chain, possibly wrapped in `!` or type
+// arguments. When such a node is followed by a non-optional call, member access
+// or template, it must be parenthesized so that the chain ends before them:
+// `(a?.b!).c` is not the same as `a?.b!.c`.
+function isWrappedOptionalChain(node: t.Node): boolean {
+  let current: t.Node = node;
+  while (true) {
+    switch (current.type) {
+      case "OptionalCallExpression":
+      case "OptionalMemberExpression":
+        return true;
+      case "TSInstantiationExpression":
+        // Inside `!`, it is already wrapped in its own parentheses: `(a?.b<c>)!`
+        if (current !== node) return false;
+        current = current.expression;
+        break;
+      case "TSNonNullExpression":
+        current = current.expression;
+        break;
+      default:
+        return false;
+    }
+  }
+}
+
+export function newCalleeNeedsParens(node: t.Node): boolean {
+  let current: t.Node = node;
+  while (true) {
+    switch (current.type) {
+      case "CallExpression":
+      case "ImportExpression":
+      case "OptionalCallExpression":
+      case "OptionalMemberExpression":
+        return true;
+      case "MemberExpression":
+        current = current.object;
+        if (isWrappedOptionalChain(current)) return false;
+        break;
+      case "TaggedTemplateExpression":
+        current = current.tag;
+        if (isWrappedOptionalChain(current)) return false;
+        break;
+      case "TSInstantiationExpression":
+      case "TSNonNullExpression":
+        current = current.expression;
+        break;
+      default:
+        return false;
+    }
+  }
+}
+
+function isDecoratorMemberExpression(node: t.Node): boolean {
+  switch (node.type) {
+    case "Identifier":
+      return true;
+    case "MemberExpression":
+      return (
+        !node.computed &&
+        node.property.type === "Identifier" &&
+        isDecoratorMemberExpression(node.object)
+      );
+    default:
+      return false;
+  }
+}
+
+export function decoratorNeedsParens(node: t.Node): boolean {
+  return (
+    !isDecoratorMemberExpression(node) &&
+    !(
+      node.type === "CallExpression" && isDecoratorMemberExpression(node.callee)
+    ) &&
+    node.type !== "ParenthesizedExpression"
+  );
+}
+
+// Whether `child` is printed in parentheses inside `parent`.
+function printsParens(child: t.Node, parent: t.Node): boolean {
+  const needsParens = generatorInfos[child.type]?.needsParens;
+  return (
+    needsParens != null &&
+    !!needsParens(child, parent, generatorInfos[parent.type]!.id)
+  );
+}
+
+// Whether `operator` printed right after an expression ending with type
+// arguments would be misparsed: `f<T> > x` and `f<T> >> x` are not valid
+// instantiation expressions, `+`, `-` and `%` can start an expression so
+// `f<T> + x` is parsed as `(f < T) > +x`, and with JSX any operator starting
+// with `<` after `>` starts a JSX element.
+function isAmbiguousAfterTypeArguments(operator: string): boolean {
+  switch (operator) {
+    case "<":
+    case "<=":
+    case "<<":
+    case ">":
+    case ">>":
+    case ">>>":
+    case "+":
+    case "-":
+    case "%":
+      return true;
+  }
+  return false;
+}
+
+// Whether `operator` printed right after `node` would be misparsed: after a JSX
+// element `<` starts another JSX element (`(<a />) < b`), after a type any
+// operator starting with `<` starts type arguments (`(a as B) <= c`), and after
+// an instantiation expression see isAmbiguousAfterTypeArguments.
+function endsBeforeOperatorAmbiguously(
+  node: t.Node,
+  operator: string,
+): boolean {
+  // All the ambiguous operators are ambiguous after type arguments
+  if (!isAmbiguousAfterTypeArguments(operator)) return false;
+  let parent: t.Node | null = null;
+  let current: t.Node = node;
+  while (true) {
+    let next: t.Node | undefined;
+    let result = false;
+    switch (current.type) {
+      case "JSXElement":
+      case "JSXFragment":
+        result = operator === "<";
+        break;
+      case "TSAsExpression":
+      case "TSSatisfiesExpression":
+        result = operator.charCodeAt(0) === charCodes.lessThan;
+        break;
+      case "TSInstantiationExpression":
+        result = true;
+        break;
+      case "BinaryExpression":
+      case "LogicalExpression":
+        next = current.right;
+        break;
+      case "UnaryExpression":
+      case "AwaitExpression":
+        next = current.argument;
+        break;
+      case "TSTypeAssertion":
+        next = current.expression;
+        break;
+      default:
+        return false;
+    }
+    // A parenthesized operand ends with `)`
+    if (parent !== null && printsParens(current, parent)) return false;
+    if (next === undefined) return result;
+    parent = current;
+    current = next;
+  }
+}
 
 const PRECEDENCE = new Map([
   ["||", 0],
@@ -162,51 +315,68 @@ function BinaryLike(
   parentId: number,
   nodeType: BinaryLikeType,
 ): boolean {
-  if (isClassExtendsClause(node, parent, parentId)) {
-    return true;
-  }
-
-  if (
-    hasPostfixPart(node, parent, parentId) ||
-    parentId === __node("UnaryExpression") ||
-    parentId === __node("SpreadElement") ||
-    parentId === __node("AwaitExpression")
-  ) {
-    return true;
-  }
   let parentPos: number | undefined;
   switch (parentId) {
     case __node("BinaryExpression"):
     case __node("LogicalExpression"):
       parentPos = PRECEDENCE.get(parent.operator);
+      if (parentPos === undefined) return false;
       break;
     case __node("TSAsExpression"):
     case __node("TSSatisfiesExpression"):
       parentPos = 7; /* in */
-  }
-  if (parentPos !== undefined) {
-    const nodePos =
-      nodeType === BinaryLikeType.TypeScript
-        ? 7 /* in */
-        : PRECEDENCE.get((node as t.Binary).operator)!;
-    if (parentPos > nodePos) return true;
-    if (
-      parentPos === nodePos &&
-      parentId === __node("BinaryExpression") &&
-      (nodePos === 11 /* ** */ ? parent.left === node : parent.right === node)
-    ) {
+      break;
+    case __node("UnaryExpression"):
+    case __node("SpreadElement"):
+    case __node("AwaitExpression"):
+    case __node("TSTypeAssertion"):
+    case __node("TSNonNullExpression"):
       return true;
-    }
-    if (
-      nodeType === BinaryLikeType.Logical &&
-      parentId === __node("LogicalExpression") &&
-      // 1: ??
-      ((nodePos === 1 && parentPos !== 1) || (parentPos === 1 && nodePos !== 1))
-    ) {
-      return true;
-    }
+    case __node("MemberExpression"):
+    case __node("OptionalMemberExpression"):
+      return parent.object === node;
+    case __node("CallExpression"):
+    case __node("OptionalCallExpression"):
+    case __node("NewExpression"):
+      return parent.callee === node;
+    case __node("TaggedTemplateExpression"):
+      return parent.tag === node;
+    case __node("TSInstantiationExpression"):
+      return parent.expression === node;
+    case __node("ClassDeclaration"):
+    case __node("ClassExpression"):
+    case __node("StructDeclaration"):
+      return parent.superClass === node;
+    default:
+      return false;
   }
-  return false;
+
+  const nodePos =
+    nodeType === BinaryLikeType.TypeScript
+      ? 7 /* in */
+      : PRECEDENCE.get((node as t.Binary).operator)!;
+  if (parentPos > nodePos) return true;
+  if (
+    parentPos === nodePos &&
+    parentId === __node("BinaryExpression") &&
+    (nodePos === 11 /* ** */ ? parent.left === node : parent.right === node)
+  ) {
+    return true;
+  }
+  if (
+    nodeType === BinaryLikeType.Logical &&
+    parentId === __node("LogicalExpression") &&
+    // 1: ??
+    ((nodePos === 1 && parentPos !== 1) || (parentPos === 1 && nodePos !== 1))
+  ) {
+    return true;
+  }
+  return (
+    nodeType !== BinaryLikeType.TypeScript &&
+    parentId === __node("BinaryExpression") &&
+    parent.left === node &&
+    endsBeforeOperatorAmbiguously(node, parent.operator)
+  );
 }
 
 export function UnionTypeAnnotation(
@@ -249,8 +419,10 @@ export function TSAsExpression(
   }
   if (
     parentId === __node("BinaryExpression") &&
-    (parent.operator === "|" || parent.operator === "&") &&
-    node === parent.left
+    node === parent.left &&
+    (parent.operator === "|" ||
+      parent.operator === "&" ||
+      parent.operator.charCodeAt(0) === charCodes.lessThan)
   ) {
     return true;
   }
@@ -371,16 +543,23 @@ export function TSInstantiationExpression(
   parentId: number,
 ) {
   switch (parentId) {
+    // `f<T><U>()` is not parsed as `(f<T>)<U>()`. Without type arguments on
+    // the parent, `(f<T>)()` is printed as `f<T>()`, which has the same
+    // runtime semantics.
     case __node("CallExpression"):
+      return (
+        parent.callee === node &&
+        (parent.typeArguments != null || isWrappedOptionalChain(node))
+      );
     case __node("OptionalCallExpression"):
     case __node("NewExpression"):
-      if (parent.callee !== node) return false;
-    // falls through
+      return parent.callee === node && parent.typeArguments != null;
     case __node("TaggedTemplateExpression"):
+      return (
+        parent.tag === node &&
+        (parent.typeArguments != null || isWrappedOptionalChain(node))
+      );
     case __node("TSInstantiationExpression"):
-      // `f<T><U>()` is not parsed as `(f<T>)<U>()`. Without type arguments
-      // on the parent, `(f<T>)()` is printed as `f<T>()`, which has the same
-      // runtime semantics.
       return parent.typeArguments != null;
     case __node("MemberExpression"):
     case __node("OptionalMemberExpression"):
@@ -389,10 +568,57 @@ export function TSInstantiationExpression(
     case __node("TSNonNullExpression"):
       // `a<b>!` is invalid
       return true;
+    case __node("BinaryExpression"):
+      return (
+        parent.left === node && isAmbiguousAfterTypeArguments(parent.operator)
+      );
   }
 
   return false;
 }
+
+export function TSNonNullExpression(
+  node: t.TSNonNullExpression,
+  parent: any,
+  parentId: number,
+): boolean {
+  return (
+    OptionalCallExpression(node, parent, parentId) &&
+    isWrappedOptionalChain(node)
+  );
+}
+
+export function OptionalCallExpression(
+  node: t.Node,
+  parent: any,
+  parentId: number,
+): boolean {
+  switch (parentId) {
+    case __node("MemberExpression"):
+      return parent.object === node;
+    case __node("CallExpression"):
+      return parent.callee === node;
+    case __node("TaggedTemplateExpression"):
+      return parent.tag === node;
+  }
+  return false;
+}
+
+export { OptionalCallExpression as OptionalMemberExpression };
+
+export function JSXElement(
+  node: t.JSXElement | t.JSXFragment,
+  parent: any,
+  parentId: number,
+): boolean {
+  return (
+    parentId === __node("BinaryExpression") &&
+    parent.left === node &&
+    parent.operator === "<"
+  );
+}
+
+export { JSXElement as JSXFragment };
 
 export function TSFunctionType(
   node: t.TSFunctionType,
@@ -476,7 +702,8 @@ export function YieldExpression(
     parentId === __node("UnaryExpression") ||
     parentId === __node("SpreadElement") ||
     hasPostfixPart(node, parent, parentId) ||
-    (parentId === __node("AwaitExpression") && isYieldExpression(node)) ||
+    (parentId === __node("AwaitExpression") &&
+      node.type === "YieldExpression") ||
     (parentId === __node("ConditionalExpression") && node === parent.test) ||
     isClassExtendsClause(node, parent, parentId) ||
     isTSTypeExpression(parentId)
@@ -495,7 +722,7 @@ export function AwaitExpression(
 }
 
 export function ClassExpression(
-  node: t.ClassExpression,
+  node: t.ClassExpression | t.FunctionExpression,
   parent: any,
   parentId: number,
   tokenContext: number,
@@ -506,6 +733,8 @@ export function ClassExpression(
     0
   );
 }
+
+export { ClassExpression as FunctionExpression };
 
 function UnaryLike(
   node:
@@ -520,8 +749,9 @@ function UnaryLike(
   return (
     hasPostfixPart(node, parent, parentId) ||
     (parentId === __node("BinaryExpression") &&
-      parent.operator === "**" &&
-      parent.left === node) ||
+      parent.left === node &&
+      (parent.operator === "**" ||
+        endsBeforeOperatorAmbiguously(node, parent.operator))) ||
     isClassExtendsClause(node, parent, parentId)
   );
 }
@@ -542,19 +772,6 @@ export function UnaryExpression(
 
 export { UnaryLike as SpreadElement };
 
-export function FunctionExpression(
-  node: t.FunctionExpression,
-  parent: any,
-  parentId: number,
-  tokenContext: number,
-): boolean {
-  return (
-    (tokenContext &
-      (TokenContext.expressionStatement | TokenContext.exportDefault)) >
-    0
-  );
-}
-
 export function ConditionalExpression(
   node:
     | t.ConditionalExpression
@@ -571,16 +788,10 @@ export function ConditionalExpression(
     case __node("AwaitExpression"):
       return true;
     case __node("ConditionalExpression"):
-      if (parent.test === node) {
-        return true;
-      }
+      if (parent.test === node) return true;
   }
 
-  if (isTSTypeExpression(parentId)) {
-    return true;
-  }
-
-  return UnaryLike(node, parent, parentId);
+  return isTSTypeExpression(parentId) || UnaryLike(node, parent, parentId);
 }
 
 // Whether `node` may be printed ending with a parenthesized group that, when
@@ -687,77 +898,67 @@ export function Identifier(
   tokenContext: number,
   getRawIdentifier: (node: t.Identifier) => string,
 ): boolean {
-  if (getRawIdentifier && getRawIdentifier(node) !== node.name) {
-    return false;
-  }
-
-  // With the `exportDefaultFrom` proposal, `export default from;` is
-  // ambiguous with `export default from "mod";`, so it is a syntax error
-  if (parentId === __node("ExportDefaultDeclaration") && node.name === "from") {
-    return true;
-  }
-
-  // 13.15.2 AssignmentExpression RS: Evaluation
-  // (fn) = function () {};
+  let needs = false;
   if (
-    parentId === __node("AssignmentExpression") &&
-    node.extra?.parenthesized &&
-    parent.left === node
-  ) {
-    const rightType = parent.right.type;
-    if (
-      (rightType === "FunctionExpression" || rightType === "ClassExpression") &&
-      parent.right.id == null
-    ) {
-      return true;
-    }
-  }
-
-  // fast path
-  if (
-    tokenContext & TokenContext.forOfHead ||
-    ((parentId === __node("MemberExpression") ||
-      parentId === __node("OptionalMemberExpression")) &&
-      tokenContext &
-        (TokenContext.expressionStatement |
-          TokenContext.forInitHead |
-          TokenContext.forInHead))
+    tokenContext &
+    (TokenContext.forOfHead |
+      TokenContext.expressionStatement |
+      TokenContext.forInitHead |
+      TokenContext.forInHead)
   ) {
     // Non-strict code allows the identifier `let`, but it cannot occur as-is in
     // certain contexts to avoid ambiguity with contextual keyword `let`.
     if (node.name === "let") {
-      // Some contexts only forbid `let [`, so check if the next token would
-      // be the left bracket of a computed member expression.
-      const isFollowedByBracket =
-        isMemberExpression(parent, {
-          object: node,
-          computed: true,
-        }) ||
-        isOptionalMemberExpression(parent, {
-          object: node,
-          computed: true,
-          optional: false,
-        });
-      if (
-        isFollowedByBracket &&
-        tokenContext &
-          (TokenContext.expressionStatement |
-            TokenContext.forInitHead |
-            TokenContext.forInHead)
+      if (tokenContext & TokenContext.forOfHead) {
+        needs = true;
+      } else if (
+        // Some contexts only forbid `let [`, so check if the next token would
+        // be the left bracket of a computed member expression.
+        (parentId === __node("MemberExpression") ||
+          (parentId === __node("OptionalMemberExpression") &&
+            !parent.optional)) &&
+        parent.computed &&
+        parent.object === node
       ) {
-        return true;
+        needs = true;
       }
-      return (tokenContext & TokenContext.forOfHead) > 0;
     }
   }
 
-  // ECMAScript specifically forbids a for-of loop from starting with the
-  // token sequence `for (async of`, because it would be ambiguous with
-  // `for (async of => {};;)`, so we need to add extra parentheses.
-  return (
-    parentId === __node("ForOfStatement") &&
-    parent.left === node &&
-    node.name === "async" &&
-    !parent.await
-  );
+  if (!needs) {
+    switch (parentId) {
+      case __node("AssignmentExpression"):
+        // 13.15.2 AssignmentExpression RS: Evaluation
+        // (fn) = function () {};
+        if (node.extra?.parenthesized && parent.left === node) {
+          const rightType = parent.right.type;
+          if (
+            (rightType === "FunctionExpression" ||
+              rightType === "ClassExpression") &&
+            parent.right.id == null
+          ) {
+            return true;
+          }
+        }
+        return false;
+
+      case __node("ExportDefaultDeclaration"):
+        // With the `exportDefaultFrom` proposal, `export default from;` is
+        // ambiguous with `export default from "mod";`, so it is a syntax error
+        needs = node.name === "from";
+        break;
+
+      case __node("ForOfStatement"):
+        // ECMAScript specifically forbids a for-of loop from starting with the
+        // token sequence `for (async of`, because it would be ambiguous with
+        // `for (async of => {};;)`, so we need to add extra parentheses.
+        needs = parent.left === node && node.name === "async" && !parent.await;
+        break;
+
+      default:
+        return false;
+    }
+  }
+
+  return needs && (!getRawIdentifier || getRawIdentifier(node) === node.name);
 }
