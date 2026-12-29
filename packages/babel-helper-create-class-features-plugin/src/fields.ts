@@ -120,7 +120,7 @@ export function buildPrivateNamesMap(
 // an expression, before which only `var` declarations can be inserted. The
 // assignment is evaluated where the class was, since `init` can contain user
 // code (like `static x = 1` assignments, it changes the completion value).
-function declareVariable(
+export function declareVariable(
   id: t.Identifier,
   init: t.Expression | null | undefined,
   loopScope: Scope | undefined,
@@ -1584,7 +1584,7 @@ export function buildFieldsInitNodes(
     staticNodes: staticNodes.filter(Boolean) as t.Statement[],
     instanceNodes: instanceNodes.filter(Boolean) as t.ExpressionStatement[],
     lastInstanceNodeReturnsThis,
-    pureStaticNodes: pureStaticNodes.filter(Boolean) as t.Statement[],
+    pureStaticNodes: pureStaticNodes.filter(Boolean) as t.FunctionDeclaration[],
     classBindingNode,
     wrapClass(path: NodePath<t.Class>) {
       const scope = loopScope ?? path.scope;

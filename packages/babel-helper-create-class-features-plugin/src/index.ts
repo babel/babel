@@ -9,6 +9,7 @@ import {
   transformPrivateNamesUsage,
   buildFieldsInitNodes,
   buildCheckInRHS,
+  declareVariable,
 } from "./fields.ts";
 import type { PropPath } from "./fields.ts";
 import createDecoratorTransform, {
@@ -339,13 +340,28 @@ export function createClassFeaturePlugin({
           record(wrappedPath.insertAfter(staticNodes));
         }
         if (pureStaticNodes.length > 0) {
-          record(
-            returnPath
-              ? returnPath.insertBefore(pureStaticNodes)
-              : wrappedPath
-                  .find(parent => parent.isStatement())!
-                  .insertAfter(pureStaticNodes),
-          );
+          const target =
+            returnPath ??
+            wrappedPath.find(
+              parent =>
+                parent.isStatement() ||
+                (parent.key === "init" && t.isLet(parent.node)),
+            )!;
+          if (returnPath) {
+            record(returnPath.insertBefore(pureStaticNodes));
+          } else if (target.key === "init") {
+            // Private methods can close over bindings of the loop head.
+            const methods = pureStaticNodes.map(fn =>
+              declareVariable(
+                t.cloneNode(fn.id!),
+                t.toExpression(fn),
+                loopScope,
+              ),
+            );
+            record(wrappedPath.insertBefore(methods));
+          } else {
+            record(target.insertAfter(pureStaticNodes));
+          }
         }
         if (classBindingNode != null && pathIsClassDeclaration) {
           record(wrappedPath.insertAfter(classBindingNode));
