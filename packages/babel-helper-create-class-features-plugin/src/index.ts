@@ -343,13 +343,13 @@ export function createClassFeaturePlugin({
           const target =
             returnPath ??
             wrappedPath.find(
-              parent =>
-                parent.isStatement() ||
-                (parent.key === "init" && t.isLet(parent.node)),
+              parent => parent.isStatement() || parent.isDeclaration(),
             )!;
+          const isForInit =
+            target.key === "init" && target.parentPath.isForStatement();
           if (returnPath) {
             record(returnPath.insertBefore(pureStaticNodes));
-          } else if (target.key === "init") {
+          } else if (isForInit && !target.isVar()) {
             // Private methods can close over bindings of the loop head.
             const methods = pureStaticNodes.map(fn =>
               declareVariable(
@@ -360,7 +360,8 @@ export function createClassFeaturePlugin({
             );
             record(wrappedPath.insertBefore(methods));
           } else {
-            record(target.insertAfter(pureStaticNodes));
+            const statement = isForInit ? target.parentPath : target;
+            record(statement.insertAfter(pureStaticNodes));
           }
         }
         if (classBindingNode != null && pathIsClassDeclaration) {
