@@ -222,7 +222,7 @@ import { default } from "foo";
 import { a as debugger } from "foo";
 ```
 
-Do not allow overwritting of primitive types ([#314](https://github.com/babel/babylon/pull/314)) (Daniel Tschinder)
+Do not allow overwriting of primitive types ([#314](https://github.com/babel/babylon/pull/314)) (Daniel Tschinder)
 
 In flow it is now forbidden to overwrite the primitive types `"any"`, `"mixed"`, `"empty"`, `"bool"`, `"boolean"`, `"number"`, `"string"`, `"void"` and `"null"` with your own type declaration.
 
