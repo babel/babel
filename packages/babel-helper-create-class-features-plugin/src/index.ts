@@ -343,9 +343,7 @@ export function createClassFeaturePlugin({
             returnPath
               ? returnPath.insertBefore(pureStaticNodes)
               : wrappedPath
-                  .find(
-                    parent => parent.isStatement() || parent.isDeclaration(),
-                  )!
+                  .find(parent => parent.isStatement())!
                   .insertAfter(pureStaticNodes),
           );
         }
