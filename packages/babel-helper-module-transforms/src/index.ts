@@ -343,17 +343,15 @@ function buildESModuleHeader(
   metadata: ModuleMetadata,
   enumerableModuleMeta: boolean | void = false,
 ) {
-  return (
-    enumerableModuleMeta
-      ? template.statement`
-        EXPORTS.__esModule = true;
+  return enumerableModuleMeta
+    ? template.statement.ast`
+        ${metadata.exportName}.__esModule = true;
       `
-      : template.statement`
-        Object.defineProperty(EXPORTS, "__esModule", {
+    : template.statement.ast`
+        Object.defineProperty(${metadata.exportName}, "__esModule", {
           value: true,
         });
-      `
-  )({ EXPORTS: metadata.exportName });
+      `;
 }
 
 /**
