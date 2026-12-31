@@ -6028,6 +6028,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@typescript-eslint/eslint-plugin@patch:@typescript-eslint/eslint-plugin@npm%3A8.76.0#~/.yarn/patches/@typescript-eslint-eslint-plugin-npm-8.76.0-d5057c29b6.patch":
+  version: 8.76.0
+  resolution: "@typescript-eslint/eslint-plugin@patch:@typescript-eslint/eslint-plugin@npm%3A8.76.0#~/.yarn/patches/@typescript-eslint-eslint-plugin-npm-8.76.0-d5057c29b6.patch::version=8.76.0&hash=e81c4a"
+  dependencies:
+    "@eslint-community/regexpp": "npm:^4.12.2"
+    "@typescript-eslint/scope-manager": "npm:8.76.0"
+    "@typescript-eslint/type-utils": "npm:8.76.0"
+    "@typescript-eslint/utils": "npm:8.76.0"
+    "@typescript-eslint/visitor-keys": "npm:8.76.0"
+    ignore: "npm:^7.0.5"
+    natural-compare: "npm:^1.4.0"
+    ts-api-utils: "npm:^2.5.0"
+  peerDependencies:
+    "@typescript-eslint/parser": ^8.76.0
+    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
+    typescript: ">=4.8.4 <6.1.0"
+  checksum: 10/bd0ea210b67154c9de745a26079259e1fe60564c899c26e87faa033441d7c8e4e1c030724062e8ac278ed8dcf43531f76096f78138c7738c7b609c2c986d5ce0
+  languageName: node
+  linkType: hard
+
 "@typescript-eslint/parser@npm:8.76.0":
   version: 8.76.0
   resolution: "@typescript-eslint/parser@npm:8.76.0"
