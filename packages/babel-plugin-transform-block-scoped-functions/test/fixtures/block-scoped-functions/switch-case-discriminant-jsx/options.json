@@ -1,0 +1,4 @@
+{
+  "plugins": ["transform-block-scoped-functions", "transform-block-scoping"],
+  "parserOpts": { "plugins": ["jsx"] }
+}
