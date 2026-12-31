@@ -94,7 +94,7 @@ export function validateImportInteropOption(
   return importInterop;
 }
 
-function resolveImportInterop(
+export function resolveImportInterop(
   importInterop: ImportInterop,
   source: string,
   filename: string | undefined,

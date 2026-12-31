@@ -1,6 +1,9 @@
 import { declare } from "@babel/helper-plugin-utils";
 import { basename, extname } from "node:path";
 import {
+  buildImportSync,
+  wrapDynamicImportInterop,
+  getStaticSpecifier,
   isModule,
   rewriteModuleStatementsAndPrepareHeader,
   type RewriteModuleStatementsAndPrepareHeaderOptions,
@@ -40,6 +43,33 @@ const buildWrapper = template(`
   })
 `);
 
+// In the browser globals environment there is no module registry: the
+// statically known specifiers are mapped to the same globals used for static
+// imports, and missing globals are reported like missing modules.
+const buildBrowserRequire = template.expression(`
+  function (id) {
+    var ns;
+    LOOKUP;
+    if (ns === undefined) {
+      throw new Error('Cannot find module "' + id + '"');
+    }
+    return ns;
+  }
+`);
+const buildBrowserRequireNotFound = template.expression(`
+  function (id) {
+    throw new Error('Cannot find module "' + id + '"');
+  }
+`);
+
+type State = {
+  importSync?: {
+    requireId: t.Identifier;
+    // The statically known `import.sync()` specifiers
+    sources: Set<string>;
+  };
+};
+
 export interface Options extends PluginOptions {
   allowTopLevelThis?: boolean;
   exactGlobals?: boolean;
@@ -53,7 +83,7 @@ export interface Options extends PluginOptions {
   strictMode?: boolean;
 }
 
-export default declare((api, options: Options) => {
+export default declare<State, Options>((api, options: Options) => {
   api.assertVersion(REQUIRED_VERSION("^7.0.0-0 || ^8.0.0"));
 
   if ("loose" in options) {
@@ -171,9 +201,47 @@ export default declare((api, options: Options) => {
   return {
     name: "transform-modules-umd",
 
+    pre() {
+      // Used by @babel/plugin-proposal-import-sync to detect outdated
+      // modules transforms.
+      this.file.set("@babel/plugin-transform-modules-*/import-sync", true);
+    },
+
     visitor: {
+      ImportExpression(path, state) {
+        if (!path.node.sync) return;
+        if (!this.file.has("@babel/plugin-proposal-import-sync")) return;
+
+        const program = this.file.path;
+        if (!isModule(program)) {
+          throw path.buildCodeFrameError(
+            "`import.sync()` can only be transformed to UMD in ES modules.",
+          );
+        }
+
+        state.importSync ??= {
+          requireId: program.scope.generateUidIdentifier("require"),
+          sources: new Set(),
+        };
+        const { requireId, sources } = state.importSync;
+
+        const source = getStaticSpecifier(path.node.source);
+        if (source !== undefined) sources.add(source);
+
+        path.replaceWith(
+          buildImportSync(path.node, specifier => {
+            return wrapDynamicImportInterop(
+              program,
+              t.callExpression(t.cloneNode(requireId), [specifier]),
+              specifier,
+              { importInterop, filename: this.file.opts.filename, sync: true },
+            );
+          }),
+        );
+      },
+
       Program: {
-        exit(path) {
+        exit(path, { importSync }) {
           if (!isModule(path)) return;
 
           const browserGlobals = globals || {};
@@ -199,6 +267,45 @@ export default declare((api, options: Options) => {
           const commonjsArgs = [];
           const browserArgs = [];
           const importNames = [];
+
+          if (importSync) {
+            amdArgs.push(t.stringLiteral("require"));
+            // `function (id) { return require(id); }`, so that `require` is
+            // only referenced when `import.sync()` is called.
+            commonjsArgs.push(
+              t.functionExpression(
+                null,
+                [t.identifier("id")],
+                t.blockStatement([
+                  t.returnStatement(
+                    t.callExpression(t.identifier("require"), [
+                      t.identifier("id"),
+                    ]),
+                  ),
+                ]),
+              ),
+            );
+            const cases = Array.from(importSync.sources, source =>
+              t.switchCase(t.stringLiteral(source), [
+                t.expressionStatement(
+                  t.assignmentExpression(
+                    "=",
+                    t.identifier("ns"),
+                    buildBrowserArg(browserGlobals, exactGlobals, source),
+                  ),
+                ),
+                t.breakStatement(),
+              ]),
+            );
+            browserArgs.push(
+              cases.length
+                ? buildBrowserRequire({
+                    LOOKUP: t.switchStatement(t.identifier("id"), cases),
+                  })
+                : buildBrowserRequireNotFound(),
+            );
+            importNames.push(t.cloneNode(importSync.requireId));
+          }
 
           if (hasExports(meta)) {
             amdArgs.push(t.stringLiteral("exports"));

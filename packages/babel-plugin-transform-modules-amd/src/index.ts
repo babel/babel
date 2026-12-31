@@ -1,6 +1,8 @@
 import { declare } from "@babel/helper-plugin-utils";
 import {
   buildDynamicImport,
+  buildImportSync,
+  wrapDynamicImportInterop,
   isModule,
   rewriteModuleStatementsAndPrepareHeader,
   type RewriteModuleStatementsAndPrepareHeaderOptions,
@@ -56,28 +58,6 @@ export interface Options extends PluginOptions {
   strictMode?: boolean;
 }
 
-function getStaticSpecifier(specifier: t.Expression): string | undefined {
-  if (t.isStringLiteral(specifier)) return specifier.value;
-  if (t.isTemplateLiteral(specifier) && specifier.quasis.length === 1) {
-    return specifier.quasis[0].value.cooked ?? undefined;
-  }
-}
-
-function shouldSkipInteropHelper(
-  importInterop: RewriteModuleStatementsAndPrepareHeaderOptions["importInterop"],
-  specifier: t.Expression,
-  filename: string | undefined,
-) {
-  if (typeof importInterop === "function") {
-    const source = getStaticSpecifier(specifier);
-    // When the specifier is only known at runtime, we cannot ask the
-    // `importInterop` function, so we conservatively keep the interop helper.
-    if (source === undefined) return false;
-    return importInterop(source, filename) === "none";
-  }
-  return importInterop === "none";
-}
-
 type State = {
   requireId?: t.Identifier;
   resolveId?: t.Identifier;
@@ -111,6 +91,9 @@ export default declare<State, Options>((api, options: Options) => {
 
     pre() {
       this.file.set("@babel/plugin-transform-modules-*", "amd");
+      // Used by @babel/plugin-proposal-import-sync to detect outdated
+      // modules transforms.
+      this.file.set("@babel/plugin-transform-modules-*/import-sync", true);
     },
 
     visitor: api.traverse.explode({
@@ -119,13 +102,17 @@ export default declare<State, Options>((api, options: Options) => {
         path: NodePath<t.CallExpression | t.ImportExpression>,
         state: State,
       ) {
-        if (!this.file.has("@babel/plugin-proposal-dynamic-import")) return;
-        if (path.isCallExpression() && !path.get("callee").isImport()) return;
-        // `import.source()`, `import.defer()` and `import.sync()` can't be
-        // compiled to a regular dynamic import.
+        if (path.isCallExpression() && !t.isImport(path.node.callee)) return;
+        // `import.source()` and `import.defer()` can't be compiled to a
+        // regular dynamic import.
+        if (path.isImportExpression() && path.node.phase != null) return;
+        const sync = path.isImportExpression() && !!path.node.sync;
         if (
-          path.isImportExpression() &&
-          (path.node.phase != null || path.node.sync)
+          !this.file.has(
+            sync
+              ? "@babel/plugin-proposal-import-sync"
+              : "@babel/plugin-proposal-dynamic-import",
+          )
         ) {
           return;
         }
@@ -135,6 +122,29 @@ export default declare<State, Options>((api, options: Options) => {
           requireId = path.scope.generateUidIdentifier("require");
           state.requireId = requireId;
         }
+
+        const wrapResult = (specifier: t.Expression, result: t.Expression) =>
+          wrapDynamicImportInterop(this.file.path, result, specifier, {
+            importInterop,
+            filename: this.file.opts.filename,
+            sync,
+          });
+
+        if (sync) {
+          // The local `require` of AMD loaders has a synchronous form,
+          // `require("id")`, which returns the module if it is already
+          // loaded and throws otherwise.
+          path.replaceWith(
+            buildImportSync(path.node, specifier =>
+              wrapResult(
+                specifier,
+                t.callExpression(t.cloneNode(requireId), [specifier]),
+              ),
+            ),
+          );
+          return;
+        }
+
         if (!resolveId || !rejectId) {
           resolveId = path.scope.generateUidIdentifier("resolve");
           rejectId = path.scope.generateUidIdentifier("reject");
@@ -144,16 +154,7 @@ export default declare<State, Options>((api, options: Options) => {
 
         path.replaceWith(
           buildDynamicImport(path.node, false, false, specifier => {
-            let result: t.Node | null = t.identifier("imported");
-            if (
-              !shouldSkipInteropHelper(
-                importInterop,
-                specifier,
-                this.file.opts.filename,
-              )
-            ) {
-              result = wrapInterop(this.file.path, result, "namespace");
-            }
+            const result = wrapResult(specifier, t.identifier("imported"));
 
             return template.expression.ast`
               new Promise((${t.cloneNode(resolveId)}, ${t.cloneNode(rejectId)}) =>

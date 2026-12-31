@@ -1,0 +1,5 @@
+define(["require"], function (_require) {
+  "use strict";
+
+  babelHelpers.interopRequireWildcard(_require("./foo.js"));
+});

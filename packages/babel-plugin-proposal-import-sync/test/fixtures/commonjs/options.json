@@ -1,0 +1,3 @@
+{
+  "plugins": ["proposal-import-sync", "transform-modules-commonjs"]
+}

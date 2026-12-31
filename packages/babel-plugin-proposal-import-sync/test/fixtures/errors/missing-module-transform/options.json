@@ -1,0 +1,4 @@
+{
+  "plugins": ["proposal-import-sync"],
+  "throws": "@babel/plugin-proposal-import-sync depends on a modules transform plugin"
+}

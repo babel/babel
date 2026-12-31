@@ -1,0 +1,8 @@
+{
+  "plugins": [
+    "proposal-import-sync",
+    "transform-dynamic-import",
+    "./plugin.cjs"
+  ],
+  "throws": "@babel/plugin-proposal-import-sync requires a newer version of the modules"
+}

@@ -3,6 +3,7 @@ import { template, types as t } from "@babel/core";
 import type { PluginPass, NodePath, Scope } from "@babel/core";
 import {
   buildDynamicImport,
+  buildImportSync,
   getModuleName,
   rewriteThis,
 } from "@babel/helper-module-transforms";
@@ -18,6 +19,23 @@ const buildTemplate = template.statement(`
       execute: EXECUTE,
     };
   });
+`);
+
+// SystemJS does not expose a synchronous import to modules, but its registry
+// API (`System.get`, included in system.js but not in s.js) returns the
+// namespace of modules that have already been evaluated, `null` for modules
+// whose evaluation failed and `undefined` otherwise.
+const buildImportSyncHelper = template.statement(`
+  function IMPORT_SYNC(id) {
+    var ns = SYSTEM.get(SYSTEM.resolve(id, CONTEXT.meta.url));
+    if (ns == null) {
+      throw new TypeError(
+        'Module "' + id + '" ' +
+          (ns === null ? "failed to evaluate" : "is not available synchronously"),
+      );
+    }
+    return ns;
+  }
 `);
 
 const buildExportAll = template.statement(`
@@ -66,6 +84,7 @@ type PluginState = {
   // `stringSpecifiers` is Set(1) ["any unicode"]
   // In most cases `stringSpecifiers` is an empty Set
   stringSpecifiers: Set<string>;
+  importSyncIdent?: string;
 };
 
 type ModuleMetadata = {
@@ -191,6 +210,9 @@ export default declare<PluginState, Options>((api, options: Options) => {
 
     pre() {
       this.file.set("@babel/plugin-transform-modules-*", "systemjs");
+      // Used by @babel/plugin-proposal-import-sync to detect outdated
+      // modules transforms.
+      this.file.set("@babel/plugin-transform-modules-*/import-sync", true);
     },
 
     visitor: api.traverse.explode({
@@ -200,12 +222,18 @@ export default declare<PluginState, Options>((api, options: Options) => {
         state: PluginState,
       ) {
         if (path.isCallExpression() && !t.isImport(path.node.callee)) return;
-        // `import.source()`, `import.defer()` and `import.sync()` can't be
-        // compiled to a regular dynamic import.
-        if (
-          path.isImportExpression() &&
-          (path.node.phase != null || path.node.sync)
-        ) {
+        // `import.source()` and `import.defer()` can't be compiled to a
+        // regular dynamic import.
+        if (path.isImportExpression() && path.node.phase != null) return;
+        if (path.isImportExpression() && path.node.sync) {
+          if (!this.file.has("@babel/plugin-proposal-import-sync")) return;
+          const importSyncIdent = (state.importSyncIdent ??=
+            path.scope.generateUid("importSync"));
+          path.replaceWith(
+            buildImportSync(path.node, specifier =>
+              t.callExpression(t.identifier(importSyncIdent), [specifier]),
+            ),
+          );
           return;
         }
         if (path.isCallExpression()) {
@@ -269,8 +297,8 @@ export default declare<PluginState, Options>((api, options: Options) => {
         },
         exit(path, state) {
           const scope = path.scope;
+          const { contextIdent, stringSpecifiers, importSyncIdent } = state;
           const exportIdent = scope.generateUid("export");
-          const { contextIdent, stringSpecifiers } = state;
 
           const exportMap: Record<string, string[]> = Object.create(null);
           const modules: ModuleMetadata[] = [];
@@ -747,6 +775,16 @@ export default declare<PluginState, Options>((api, options: Options) => {
 
           for (const path of removedPaths) {
             path.remove();
+          }
+
+          if (importSyncIdent) {
+            beforeBody.push(
+              buildImportSyncHelper({
+                IMPORT_SYNC: t.identifier(importSyncIdent),
+                SYSTEM: t.identifier(systemGlobal),
+                CONTEXT: t.identifier(contextIdent),
+              }),
+            );
           }
 
           const hasTLA = t.traverseFast(path.node, node => {

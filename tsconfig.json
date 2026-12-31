@@ -184,6 +184,9 @@
       "path": "./packages/babel-plugin-proposal-import-defer"
     },
     {
+      "path": "./packages/babel-plugin-proposal-import-sync"
+    },
+    {
       "path": "./packages/babel-plugin-proposal-import-wasm-source"
     },
     {
