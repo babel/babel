@@ -895,6 +895,13 @@ export default function typescript(
       return this.finishNode(node, "TSTypeReference");
     }
 
+    tsParseConstTypeReference(): N.TSTypeReference {
+      this.checkKeywordEscapes();
+      const node = this.startNode<N.TSTypeReference>();
+      node.typeName = this.parseIdentifier(true);
+      return this.finishNode(node, "TSTypeReference");
+    }
+
     tsParseThisTypePredicate(lhs: N.TSThisType): N.TSTypePredicate {
       this.next();
       const node = this.startNodeAtNode<N.TSTypePredicate>(lhs);
@@ -1950,7 +1957,7 @@ export default function typescript(
       node.typeAnnotation = this.tsInType(() => {
         this.next(); // "<"
         return this.match(tt._const)
-          ? this.tsParseTypeReference()
+          ? this.tsParseConstTypeReference()
           : this.tsParseType();
       });
       this.expect(tt.gt);
@@ -2990,7 +2997,7 @@ export default function typescript(
                 keyword: "const",
               });
             }
-            return this.tsParseTypeReference();
+            return this.tsParseConstTypeReference();
           }
 
           return this.tsParseType();
