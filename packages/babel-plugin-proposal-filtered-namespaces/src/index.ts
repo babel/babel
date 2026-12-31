@@ -164,7 +164,7 @@ export default declare(api => {
           //
           // The` _ns = ...` declaration is actually injected after the loop.
 
-          // It could be preceeded by a default import
+          // It could be preceded by a default import
           const specifier = node.specifiers.at(-1);
           if (
             specifier?.type !== "ImportNamespaceSpecifier" ||

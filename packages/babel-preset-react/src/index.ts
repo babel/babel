@@ -31,7 +31,7 @@ export default declarePreset((api, opts: Options) => {
     throwIfNamespace,
   } = normalizeOptions(opts);
 
-  const pluginOptios = {
+  const pluginOptions = {
     importSource,
     pragma,
     pragmaFrag,
@@ -45,9 +45,9 @@ export default declarePreset((api, opts: Options) => {
       development
         ? [
             transformReactJSXDevelopment,
-            { ...pluginOptios, sourceSelf: developmentSourceSelf },
+            { ...pluginOptions, sourceSelf: developmentSourceSelf },
           ]
-        : [transformReactJSX, pluginOptios],
+        : [transformReactJSX, pluginOptions],
       transformReactDisplayName,
       pure !== false && transformReactPure,
     ].filter(Boolean) as PluginItem[],

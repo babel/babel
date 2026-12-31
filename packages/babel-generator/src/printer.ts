@@ -642,7 +642,7 @@ class Printer {
   _catchUpTo({ line, column, index }: Pos) {
     const count = line - this._buf.getCurrentLine();
     if (count > 0 && this._noLineTerminator) {
-      // We cannot inject new lines when _noLineTemrinator is set
+      // We cannot inject new lines when _noLineTerminator is set
       // to `true`, or we would generate invalid code.
       return;
     }

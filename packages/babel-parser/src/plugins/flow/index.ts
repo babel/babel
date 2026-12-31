@@ -2439,7 +2439,7 @@ export default (superClass: ClassWithMixin<typeof Parser, IJSXParserMixin>) =>
       const word = super.readWord1();
       const fullWord = "@@" + word;
 
-      // Allow @@iterator and @@asyncIterator as a identifier only inside type
+      // Allow @@iterator and @@asyncIterator as an identifier only inside type
       if (!this.isIterator(word) || !this.state.inType) {
         this.raise(Errors.InvalidIdentifier, this.state.curPosition(), {
           identifierName: fullWord,

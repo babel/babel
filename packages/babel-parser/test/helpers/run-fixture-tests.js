@@ -126,7 +126,7 @@ function runParseTest(parse, test, onlyCompareErrors) {
 
   const testLocation = test.taskDir;
 
-  // We only write the output of the original test, not all it's auto-generated
+  // We only write the output of the original test, not all its auto-generated
   // variations.
   if (!test.original) {
     const err = new Error();

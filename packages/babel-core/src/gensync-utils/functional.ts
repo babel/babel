@@ -33,7 +33,7 @@ export function once<R>(fn: () => Handler<R>): () => Handler<R> {
           resultP = null;
           // We only resolve/reject the promise if it has been actually
           // referenced. If there are no listeners we can forget about it.
-          // In the reject case, this avoid uncatchable unhandledRejection
+          // In the reject case, this avoids uncatchable unhandledRejection
           // events.
           if (promiseReferenced) resolve!(result.value);
         } catch (error) {

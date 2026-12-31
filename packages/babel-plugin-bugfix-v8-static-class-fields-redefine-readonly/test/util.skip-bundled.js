@@ -173,7 +173,7 @@ describe("getPotentiallyBuggyFieldsIndexes", () => {
       code: `class A {
         static safe0 = 0;
         static unsafe1 = sideEffect(getA());
-        static unsage2 = 1;
+        static unsafe2 = 1;
         static [(getA = () => A, "unsafe3")] = 0;
       }`,
       indexes: [1, 2, 3],

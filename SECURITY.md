@@ -63,7 +63,7 @@ Babel's threat model does not consider availability loss or performance degradat
 >
 > When using Babel to compile a 20 MB JavaScript file, the Node.js process becomes unresponsive for 30 seconds.
 >
-> When using Babel to parse JavaScirpt code with 1000 nested function calls (`fn(fn(fn(fn(...))))`), Node.js throws a `Maximum call stack size exceeded` error.
+> When using Babel to parse JavaScript code with 1000 nested function calls (`fn(fn(fn(fn(...))))`), Node.js throws a `Maximum call stack size exceeded` error.
 
 > **Babel's output code calls a function that the input code did not call, due to a JavaScript built-in being patched**
 > 
