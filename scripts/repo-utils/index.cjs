@@ -96,6 +96,10 @@ if (typeof jest !== "undefined") {
         expect(transform({ loose: true }, {})).toBe(transform({}, enabled));
       });
 
+      it("is equivalent to no assumptions when it is false", () => {
+        expect(transform({ loose: false }, {})).toBe(transform({}, {}));
+      });
+
       it.each(assumptions)("input exercises %s", name => {
         const output = transform(
           {},

@@ -1,14 +1,15 @@
 import * as t from "../lib/index.js";
 
 describe("asserts", () => {
-  const consoleTrace = console.trace;
+  let warn;
 
   beforeEach(() => {
-    console.trace = () => {};
+    // Some of the asserts are deprecated
+    warn = jest.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   afterEach(() => {
-    console.trace = consoleTrace;
+    warn.mockRestore();
   });
 
   Object.keys(t).forEach(k => {

@@ -1,6 +1,3 @@
 {
-  "plugins": [
-    ["transform-arrow-functions", { "spec": false }],
-    "transform-function-name"
-  ]
+  "plugins": ["transform-arrow-functions", "transform-function-name"]
 }
