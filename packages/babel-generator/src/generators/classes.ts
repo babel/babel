@@ -154,8 +154,7 @@ function printClassProperty(
 
   if (
     !isPrivate &&
-    (isAccessor || !node.static) &&
-    !this.format.preserveFormat
+    (isAccessor || (!node.static && !this.format.preserveFormat))
   ) {
     // catch up to property key, avoid line break
     // between member modifiers and the property key.

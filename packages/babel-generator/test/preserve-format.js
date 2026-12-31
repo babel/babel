@@ -383,6 +383,56 @@ describe("experimental_preserveFormat", () => {
 
       expect(out.code.trimEnd()).toBe(expected.trimEnd());
     });
+
+    it("keeps `accessor` on the same line as a reused property key", () => {
+      const input = `
+        class A {
+          x = 1;
+          static y = 2;
+          #z = 3;
+        }
+      `;
+      const expected = `
+        class A {
+accessor  x=  1;
+static accessor  y=  2;
+accessor  #z=  3;
+        }
+      `;
+
+      const out = babel.transformSync(input, {
+        configFile: false,
+        plugins: [
+          ({ types: t }) => ({
+            visitor: {
+              "ClassProperty|ClassPrivateProperty"(path) {
+                const { key, value, computed, static: isStatic } = path.node;
+                path.replaceWith(
+                  t.classAccessorProperty(
+                    key,
+                    value,
+                    null,
+                    null,
+                    computed,
+                    isStatic,
+                  ),
+                );
+              },
+            },
+          }),
+        ],
+        parserOpts: {
+          createParenthesizedExpressions: true,
+          tokens: true,
+        },
+        generatorOpts: {
+          retainLines: true,
+          experimental_preserveFormat: true,
+        },
+      });
+
+      expect(out.code.trimEnd()).toBe(expected.trimEnd());
+    });
   });
 
   describe("edge cases", () => {
