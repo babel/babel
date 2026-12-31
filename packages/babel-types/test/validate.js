@@ -6,10 +6,13 @@ describe("validate", () => {
     const id2 = t.identifier("bar");
     const lhs = [
       t.tsAsExpression(id1, t.tsAnyKeyword()),
+      t.tsSatisfiesExpression(id1, t.tsAnyKeyword()),
       t.tsTypeAssertion(t.tsAnyKeyword(), id1),
       t.tsNonNullExpression(id1),
     ];
     const validNodes = {
+      "UpdateExpression(++)": lhs => t.updateExpression("++", lhs),
+      "UpdateExpression(prefix --)": lhs => t.updateExpression("--", lhs, true),
       "AssignmentExpression(=)": lhs => t.assignmentExpression("=", lhs, id2),
       "AssignmentExpression(+=)": lhs => t.assignmentExpression("+=", lhs, id2),
       ForOfStatement: lhs => t.forOfStatement(lhs, id2, t.emptyStatement()),

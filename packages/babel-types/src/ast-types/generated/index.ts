@@ -744,7 +744,13 @@ export interface UnaryExpression extends BaseNode {
 export interface UpdateExpression extends BaseNode {
   type: "UpdateExpression";
   operator: "++" | "--";
-  argument: Identifier | MemberExpression;
+  argument:
+    | Identifier
+    | MemberExpression
+    | TSAsExpression
+    | TSSatisfiesExpression
+    | TSTypeAssertion
+    | TSNonNullExpression;
   prefix: boolean;
 }
 
@@ -4068,72 +4074,7 @@ export interface ParentMaps {
     | TSUnionType
     | TemplateLiteral;
   TSArrayType: ParentMaps["TSAnyKeyword"];
-  TSAsExpression:
-    | ArrayExpression
-    | ArrayPattern
-    | ArrowFunctionExpression
-    | AssignmentExpression
-    | AssignmentPattern
-    | AwaitExpression
-    | BinaryExpression
-    | BindExpression
-    | CallExpression
-    | ClassAccessorProperty
-    | ClassDeclaration
-    | ClassExpression
-    | ClassMethod
-    | ClassPrivateProperty
-    | ClassProperty
-    | ConditionalExpression
-    | DeclaredPredicate
-    | Decorator
-    | DoWhileStatement
-    | ExportDefaultDeclaration
-    | ExpressionStatement
-    | ForInStatement
-    | ForOfStatement
-    | ForStatement
-    | IfStatement
-    | ImportExpression
-    | JSXExpressionContainer
-    | JSXSpreadAttribute
-    | JSXSpreadChild
-    | LogicalExpression
-    | MemberExpression
-    | NewExpression
-    | ObjectMethod
-    | ObjectProperty
-    | OptionalCallExpression
-    | OptionalMemberExpression
-    | ParenthesizedExpression
-    | RestElement
-    | ReturnStatement
-    | SequenceExpression
-    | SpreadElement
-    | StructDeclaration
-    | SwitchCase
-    | SwitchStatement
-    | TSAsExpression
-    | TSClassImplements
-    | TSDeclareMethod
-    | TSEnumMember
-    | TSExportAssignment
-    | TSInstantiationExpression
-    | TSInterfaceHeritage
-    | TSMethodSignature
-    | TSNonNullExpression
-    | TSPropertySignature
-    | TSSatisfiesExpression
-    | TSTypeAssertion
-    | TaggedTemplateExpression
-    | TemplateLiteral
-    | ThrowStatement
-    | TypeCastExpression
-    | UnaryExpression
-    | VariableDeclarator
-    | WhileStatement
-    | WithStatement
-    | YieldExpression;
+  TSAsExpression: ParentMaps["MemberExpression"];
   TSBigIntKeyword: ParentMaps["TSAnyKeyword"];
   TSBooleanKeyword: ParentMaps["TSAnyKeyword"];
   TSCallSignatureDeclaration: TSInterfaceBody | TSTypeLiteral;
@@ -4249,7 +4190,7 @@ export interface ParentMaps {
   TSNamedTupleMember: ParentMaps["TSAnyKeyword"];
   TSNamespaceExportDeclaration: ParentMaps["BreakStatement"];
   TSNeverKeyword: ParentMaps["TSAnyKeyword"];
-  TSNonNullExpression: ParentMaps["TSAsExpression"];
+  TSNonNullExpression: ParentMaps["MemberExpression"];
   TSNullKeyword: ParentMaps["TSAnyKeyword"];
   TSNumberKeyword: ParentMaps["TSAnyKeyword"];
   TSObjectKeyword: ParentMaps["TSAnyKeyword"];
@@ -4265,7 +4206,7 @@ export interface ParentMaps {
     | TSTypeQuery
     | TSTypeReference;
   TSRestType: ParentMaps["TSAnyKeyword"];
-  TSSatisfiesExpression: ParentMaps["TSAsExpression"];
+  TSSatisfiesExpression: ParentMaps["MemberExpression"];
   TSStringKeyword: ParentMaps["TSAnyKeyword"];
   TSSymbolKeyword: ParentMaps["TSAnyKeyword"];
   TSTemplateLiteralType: ParentMaps["TSAnyKeyword"];
@@ -4320,7 +4261,7 @@ export interface ParentMaps {
     | TSMethodSignature
     | TSPropertySignature
     | TSTypePredicate;
-  TSTypeAssertion: ParentMaps["TSAsExpression"];
+  TSTypeAssertion: ParentMaps["MemberExpression"];
   TSTypeLiteral: ParentMaps["TSAnyKeyword"];
   TSTypeOperator: ParentMaps["TSAnyKeyword"];
   TSTypeParameter: TSInferType | TSTypeParameterDeclaration;
