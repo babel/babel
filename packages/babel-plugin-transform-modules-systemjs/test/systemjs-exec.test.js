@@ -62,6 +62,44 @@ describe("systemjs exec", function () {
     ]);
   });
 
+  it("keeps explicit exports when a star dependency updates", function () {
+    const exports = Object.create(null);
+    const {
+      setters: [star, named],
+      execute,
+    } = declareReexports("export-star-explicit-precedence", (name, value) => {
+      if (typeof name === "string") exports[name] = value;
+      else Object.assign(exports, name);
+      return value;
+    });
+
+    const source = { x: 1 };
+    const collisions = {
+      a: 0,
+      fn: 0,
+      direct: 0,
+      ns: 0,
+      ["__proto__"]: 0,
+      "quoted-name": 0,
+    };
+    named(source);
+    star({ ...collisions, x: "star", b: 1, count: 1, toString: 1 });
+    execute();
+    expect(exports.count).toBe(1);
+    star({ ...collisions, x: "star", b: 2, count: 2, toString: 2 });
+
+    expect(exports.a).toBe("local");
+    expect(typeof exports.fn).toBe("function");
+    expect(exports.direct).toBe(1);
+    expect(exports.x).toBe("star");
+    expect(exports.ns).toBe(source);
+    expect(exports.__proto__).toBe(42);
+    expect(exports["quoted-name"]).toBe(42);
+    expect(exports.count).toBe(2);
+    expect(exports.b).toBe(2);
+    expect(exports.toString).toBe(2);
+  });
+
   // https://github.com/babel/babel/issues/16219
   it("should requeue helpers", function () {
     const filename = new URL(
