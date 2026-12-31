@@ -26,6 +26,12 @@ describe("stage-1 preset", () => {
     }).code;
     expect(output).toMatch("babelHelpers.applyDecs");
   });
+  it("should support regexp buffer boundaries", () => {
+    const output = Babel.transform("/\\Afoo\\z/u", {
+      presets: [["stage-3", { decoratorsVersion: "2023-11" }]],
+    }).code;
+    expect(output).toMatchInlineSnapshot(`"/^foo$/u;"`);
+  });
   it("should support private destructuring", () => {
     const output = Babel.transform("class C { #x; m({ #x: x}) {} }", {
       plugins: [["external-helpers", { helperVersion: "7.100.0" }]],

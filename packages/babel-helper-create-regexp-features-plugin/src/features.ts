@@ -8,6 +8,7 @@ export const FEATURES = Object.freeze({
   unicodeSetsFlag: 1 << 5,
   duplicateNamedCaptureGroups: 1 << 6,
   modifiers: 1 << 7,
+  bufferBoundaries: 1 << 8,
 });
 
 // We can't use a symbol because this needs to always be the same, even if

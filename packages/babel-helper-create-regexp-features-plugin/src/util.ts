@@ -39,6 +39,7 @@ export function generateRegexpuOptions(
     namedGroups: feat("namedCaptureGroups") || featDuplicateNamedGroups(),
     onNamedGroup: () => {},
     modifiers: feat("modifiers"),
+    bufferBoundaries: feat("bufferBoundaries"),
   };
 }
 
@@ -71,6 +72,15 @@ export function canSkipRegexpu(
   }
 
   if (options.modifiers === "transform" && /\(\?[\w-]+:/.test(pattern)) {
+    return false;
+  }
+
+  // \A, \z and \Z are only assertions with the u or v flag.
+  if (
+    options.bufferBoundaries === "transform" &&
+    /[uv]/.test(flags) &&
+    /\\[AZz]/.test(pattern)
+  ) {
     return false;
   }
 

@@ -1,0 +1,3 @@
+{
+  "plugins": ["transform-unicode-regex", "proposal-regexp-buffer-boundaries"]
+}
