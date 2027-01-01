@@ -1,8 +1,4 @@
 import type Printer from "../printer.ts";
-import {
-  isExportDefaultDeclaration,
-  isExportNamedDeclaration,
-} from "@babel/types";
 import type * as t from "@babel/types";
 
 import * as charCodes from "charcodes";
@@ -17,17 +13,21 @@ export function ClassDeclaration(
   node: t.ClassDeclaration,
   parent: t.Node,
 ) {
-  const inExport =
-    isExportDefaultDeclaration(parent) || isExportNamedDeclaration(parent);
+  if (node.decorators?.length) {
+    const parentType = parent?.type;
+    const inExport =
+      parentType === "ExportDefaultDeclaration" ||
+      parentType === "ExportNamedDeclaration";
 
-  if (
-    !inExport ||
-    !_shouldPrintDecoratorsBeforeExport.call(
-      this,
-      parent as t.ExportDeclaration & { declaration: t.ClassDeclaration },
-    )
-  ) {
-    this.printJoin(node.decorators);
+    if (
+      !inExport ||
+      !_shouldPrintDecoratorsBeforeExport.call(
+        this,
+        parent as t.ExportDeclaration & { declaration: t.ClassDeclaration },
+      )
+    ) {
+      this.printJoin(node.decorators);
+    }
   }
 
   if (node.declare) {
@@ -144,20 +144,33 @@ function classBodyEmptySemicolonsPrinter(printer: Printer, node: t.ClassBody) {
   };
 }
 
-export function ClassProperty(this: Printer, node: t.ClassProperty) {
+function printClassProperty(
+  this: Printer,
+  node: t.ClassProperty | t.ClassAccessorProperty | t.ClassPrivateProperty,
+  isAccessor: boolean,
+  isPrivate: boolean,
+) {
   this.printJoin(node.decorators);
 
-  if (!node.static && !this.format.preserveFormat) {
+  if (
+    !isPrivate &&
+    (isAccessor || (!node.static && !this.format.preserveFormat))
+  ) {
     // catch up to property key, avoid line break
-    // between member TS modifiers and the property key.
+    // between member modifiers and the property key.
     const endLine = node.key.loc?.end?.line;
     if (endLine) this.catchUp(endLine);
   }
 
   _tsPrintClassMemberModifiers.call(this, node);
 
+  if (isAccessor) {
+    this.word("accessor", true);
+    this.space();
+  }
+
   _variance.call(this, node);
-  if (node.computed) {
+  if (!isPrivate && (node as t.ClassProperty).computed) {
     this.token("[");
     this.print(node.key);
     this.token("]");
@@ -166,12 +179,8 @@ export function ClassProperty(this: Printer, node: t.ClassProperty) {
   }
 
   // TS
-  if (node.optional) {
-    this.token("?");
-  }
-  if (node.definite) {
-    this.token("!");
-  }
+  if (node.optional) this.token("?");
+  if (node.definite) this.token("!");
 
   this.print(node.typeAnnotation);
   if (node.value) {
@@ -181,89 +190,36 @@ export function ClassProperty(this: Printer, node: t.ClassProperty) {
     this.print(node.value);
   }
   this.semicolon();
+}
+
+export function ClassProperty(this: Printer, node: t.ClassProperty) {
+  printClassProperty.call(this, node, false, false);
 }
 
 export function ClassAccessorProperty(
   this: Printer,
   node: t.ClassAccessorProperty,
 ) {
-  this.printJoin(node.decorators);
-
-  // catch up to property key, avoid line break
-  // between member modifiers and the property key.
-  const endLine = node.key.loc?.end?.line;
-  if (endLine) this.catchUp(endLine);
-
-  // TS does not support class accessor property yet
-  _tsPrintClassMemberModifiers.call(this, node);
-
-  this.word("accessor", true);
-  this.space();
-
-  // Todo: Flow does not support class accessor property yet.
-  _variance.call(this, node);
-  if (node.computed) {
-    this.token("[");
-    this.print(node.key);
-    this.token("]");
-  } else {
-    this.print(node.key);
-  }
-
-  // TS
-  if (node.optional) {
-    this.token("?");
-  }
-  if (node.definite) {
-    this.token("!");
-  }
-
-  this.print(node.typeAnnotation);
-  if (node.value) {
-    this.space();
-    this.token("=");
-    this.space();
-    this.print(node.value);
-  }
-  this.semicolon();
+  printClassProperty.call(this, node, true, false);
 }
 
 export function ClassPrivateProperty(
   this: Printer,
   node: t.ClassPrivateProperty,
 ) {
-  this.printJoin(node.decorators);
-  _tsPrintClassMemberModifiers.call(this, node);
-  _variance.call(this, node);
-  this.print(node.key);
-  // TS
-  if (node.optional) {
-    this.token("?");
-  }
-  if (node.definite) {
-    this.token("!");
-  }
-  this.print(node.typeAnnotation);
-  if (node.value) {
-    this.space();
-    this.token("=");
-    this.space();
-    this.print(node.value);
-  }
-  this.semicolon();
+  printClassProperty.call(this, node, false, true);
 }
 
-export function ClassMethod(this: Printer, node: t.ClassMethod) {
+export function ClassMethod(
+  this: Printer,
+  node: t.ClassMethod | t.ClassPrivateMethod,
+) {
   _classMethodHead.call(this, node);
   this.space();
   this.print(node.body);
 }
 
-export function ClassPrivateMethod(this: Printer, node: t.ClassPrivateMethod) {
-  _classMethodHead.call(this, node);
-  this.space();
-  this.print(node.body);
-}
+export { ClassMethod as ClassPrivateMethod };
 
 export function _classMethodHead(
   this: Printer,

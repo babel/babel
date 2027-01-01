@@ -1,5 +1,5 @@
 import type Printer from "../printer.ts";
-import { isFor, isIfStatement, isStatement, isVoidPattern } from "@babel/types";
+import { isStatement } from "@babel/types";
 import type * as t from "@babel/types";
 
 import * as charCodes from "charcodes";
@@ -23,7 +23,7 @@ export function IfStatement(this: Printer, node: t.IfStatement) {
   this.space();
 
   const needsBlock =
-    node.alternate && isIfStatement(getLastStatement(node.consequent));
+    node.alternate && getLastStatement(node.consequent).type === "IfStatement";
   if (needsBlock) {
     this.token("{");
     this.newline();
@@ -285,19 +285,27 @@ export function VariableDeclaration(
   }
   this.space();
 
+  const parentType = parent?.type;
+  const isForParent =
+    parentType === "ForStatement" ||
+    parentType === "ForInStatement" ||
+    parentType === "ForOfStatement";
+
   if (
     kind === "using" &&
-    parent?.type === "ForOfStatement" &&
+    parentType === "ForOfStatement" &&
     parent.left === node
   ) {
     this.tokenContext |= TokenContext.usingForOfBinding;
   }
 
+  const declarations = node.declarations;
+  const multipleDecls = declarations.length > 1;
   let hasInits = false;
   // don't add whitespace to loop heads
-  if (!isFor(parent)) {
-    for (const declar of node.declarations) {
-      if (declar.init) {
+  if (multipleDecls && !isForParent) {
+    for (let i = 0; i < declarations.length; i++) {
+      if (declarations[i].init) {
         // has an init so let's split it up over multiple lines
         hasInits = true;
         break;
@@ -318,25 +326,20 @@ export function VariableDeclaration(
   //
 
   this.printList(
-    node.declarations,
+    declarations,
     undefined,
     undefined,
-    node.declarations.length > 1,
+    multipleDecls,
     hasInits ? commaSeparatorWithNewline : undefined,
   );
 
-  if (parent != null) {
-    switch (parent.type) {
-      case "ForStatement":
-        if (parent.init === node) {
-          return;
-        }
-        break;
-      case "ForInStatement":
-      case "ForOfStatement":
-        if (parent.left === node) {
-          return;
-        }
+  if (isForParent) {
+    if (
+      parentType === "ForStatement"
+        ? parent.init === node
+        : parent.left === node
+    ) {
+      return;
     }
   }
 
@@ -347,7 +350,7 @@ export function VariableDeclarator(this: Printer, node: t.VariableDeclarator) {
   this.print(node.id);
   if (node.definite) this.token("!"); // TS
 
-  if (!isVoidPattern(node.id)) {
+  if (node.id.type !== "VoidPattern") {
     this.print(node.id.typeAnnotation);
   }
 

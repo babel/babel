@@ -1,54 +1,51 @@
 /* eslint-disable @typescript-eslint/no-unsafe-enum-comparison */
 
-import Buffer, { LAST_CHAR_KINDS } from "./buffer.ts";
+import Buffer, { getSpaces, LAST_CHAR_KINDS } from "./buffer.ts";
 import type { Loc, Pos } from "./buffer.ts";
 import {
   canBeParenthesized,
+  decoratorNeedsParens,
   isLastChild,
-  parentNeedsParens,
+  newCalleeNeedsParens,
 } from "./node/index.ts";
 import { generatorInfos } from "./nodes.ts";
 import type * as t from "@babel/types";
-import {
-  isExpression,
-  isFunction,
-  isStatement,
-  isClassBody,
-  isTSInterfaceBody,
-  isTSEnumMember,
-} from "@babel/types";
+import { isExpression, isFunction, isStatement } from "@babel/types";
 import type { Opts as jsescOptions } from "jsesc";
 
 import { TokenMap } from "./token-map.ts";
 
 import type { GeneratorOptions } from "./index.ts";
 import type SourceMap from "./source-map.ts";
-import type { TraceMap } from "@jridgewell/trace-mapping";
 import type { Token } from "@babel/parser";
 
 import * as charCodes from "charcodes";
 
-const SCIENTIFIC_NOTATION = /e/i;
-const ZERO_DECIMAL_INTEGER = /\.0+$/;
-
-// const NON_DECIMAL_LITERAL = /^0[box]/;
-function isNonDecimalLiteral(str: string) {
-  if (str.length > 2 && str.charCodeAt(0) === charCodes.digit0) {
-    const secondChar = str.charCodeAt(1);
-    return (
-      secondChar === charCodes.lowercaseB ||
-      secondChar === charCodes.lowercaseO ||
-      secondChar === charCodes.lowercaseX
-    );
+// Whether `str` is a plain decimal integer literal (allowing numeric
+// separators `_` and leading `-`) that needs a space before a following `.`.
+function isPlainDecimalInteger(str: string): boolean {
+  const len = str.length;
+  if (len === 1) return true;
+  for (let i = 0; i < len; i++) {
+    const c = str.charCodeAt(i);
+    if (
+      (c < charCodes.digit0 || c > charCodes.digit9) &&
+      c !== charCodes.underscore &&
+      c !== charCodes.dash
+    ) {
+      return false;
+    }
   }
-  return false;
+  return true;
 }
 
 // Cache of the regexes used to strip the original indentation of
 // multi-line block comments, indexed by the indentation width.
 const commentIndentRegexes: RegExp[] = [];
 const HAS_NEWLINE = /[\n\r\u2028\u2029]/;
-const HAS_NEWLINE_OR_BlOCK_COMMENT_END = /[\n\r\u2028\u2029]|\*\//;
+const HAS_NEWLINE_OR_BLOCK_COMMENT_END = /[\n\r\u2028\u2029]|\*\//;
+// https://tc39.es/ecma262/#sec-white-space
+const NON_WHITESPACE_RE = /[\S\n\r\u2028\u2029]/g;
 
 function commentIsNewline(c: t.Comment) {
   return c.type === "CommentLine" || HAS_NEWLINE.test(c.value);
@@ -84,6 +81,8 @@ const enum PRINTER_FLAGS {
   RETAIN_LINES = 1 << 3,
   RETAIN_FUNCTION_PARENS = 1 << 4,
   AUX_COMMENTS = 1 << 5,
+  MINIFIED = 1 << 6,
+  SOURCE_MAPS = 1 << 7,
 }
 
 const enum INNER_COMMENTS_STATE {
@@ -112,10 +111,6 @@ export type Format = {
   compact: boolean | "auto" | undefined;
   minified: boolean | undefined;
   concise: boolean | undefined;
-  indent: {
-    adjustMultilineComment: boolean;
-    style: string;
-  };
   jsescOption: jsescOptions;
   /**
    * For use with the Hack-style pipe operator.
@@ -143,11 +138,7 @@ class Printer {
     this._tokens = tokens;
     this._originalCode = originalCode;
 
-    this._indentRepeat = format.indent.style.length;
-
-    this._inputMap = map?._inputMap || null;
-
-    this._buf = new Buffer(map, format.indent.style[0]);
+    this._buf = new Buffer(map);
 
     const {
       preserveFormat,
@@ -155,6 +146,7 @@ class Printer {
       concise,
       retainLines,
       retainFunctionParens,
+      minified,
     } = format;
     if (preserveFormat) {
       this._flags |= PRINTER_FLAGS.PRESERVE_FORMAT;
@@ -174,8 +166,13 @@ class Printer {
     if (format.auxiliaryCommentBefore || format.auxiliaryCommentAfter) {
       this._flags |= PRINTER_FLAGS.AUX_COMMENTS;
     }
+    if (minified) {
+      this._flags |= PRINTER_FLAGS.MINIFIED;
+    }
+    if (map !== null) {
+      this._flags |= PRINTER_FLAGS.SOURCE_MAPS;
+    }
   }
-  declare _inputMap: TraceMap | null;
 
   declare format: Format;
 
@@ -196,14 +193,13 @@ class Printer {
   _currentNode: t.Node | null = null;
   _currentTypeId: number | null = null;
   _indent: number = 0;
-  _indentRepeat: number = 0;
   _insideAux: boolean = false;
   _noLineTerminator: boolean = false;
   _noLineTerminatorAfterNode: t.Node | null = null;
   _printAuxAfterOnNextUserNode: boolean = false;
   _printedComments = new Set<t.Comment>();
   _lastCommentLine = 0;
-  _innerCommentsState = INNER_COMMENTS_STATE.DISALLOWED;
+  _innerCommentsState = INNER_COMMENTS_STATE.PRINTED;
   _flags = PRINTER_FLAGS.EMPTY;
 
   tokenMap: TokenMap | null = null;
@@ -235,7 +231,7 @@ class Printer {
       return;
     }
 
-    this._indent += this._indentRepeat;
+    this._indent += 2;
   }
 
   /**
@@ -252,7 +248,7 @@ class Printer {
       return;
     }
 
-    this._indent -= this._indentRepeat;
+    this._indent -= 2;
   }
 
   /**
@@ -280,20 +276,25 @@ class Printer {
     if (flags & PRINTER_FLAGS.PRESERVE_FORMAT) {
       const node = this._currentNode!;
       if (node.start != null && node.end != null) {
-        if (!this.tokenMap!.endMatches(node, ";")) {
+        const tokenMap = this.tokenMap!;
+        const lastTok = tokenMap.getLastToken(node);
+        if (
+          !lastTok ||
+          lastTok.end !== node.end ||
+          !tokenMap.matchesOriginal(lastTok, ";")
+        ) {
           // no semicolon
           this._printSemicolonBeforeNextNode = this._buf.getCurrentLine();
           return;
         }
-        const indexes = this.tokenMap!.getIndexes(this._currentNode!)!;
-        this._catchUpTo(this._tokens![indexes[indexes.length - 1]].loc.start);
+        this._catchUpTo(lastTok.loc.start);
       }
     }
     if (force) {
       this._maybeIndent();
       this._buf.appendChar(charCodes.semicolon);
     } else {
-      this._queue(charCodes.semicolon);
+      this._buf.queue(charCodes.semicolon);
     }
     this._noLineTerminator = false;
   }
@@ -303,15 +304,15 @@ class Printer {
    */
 
   rightBrace(node: t.Node): void {
-    if (this.format.minified) {
+    if (this._flags & PRINTER_FLAGS.MINIFIED) {
       this._buf.removeLastSemicolon();
     }
-    this.sourceWithOffset("end", node.loc, -1);
+    this.sourceEnd(node, -1);
     this.token("}");
   }
 
   rightParens(node: t.Node): void {
-    this.sourceWithOffset("end", node.loc, -1);
+    this.sourceEnd(node, -1);
     this.token(")");
   }
 
@@ -319,23 +320,28 @@ class Printer {
    * Add a space to the buffer unless it is compact.
    */
 
-  space(force: boolean = false): void {
+  space(): void {
     if (this._flags & (PRINTER_FLAGS.PRESERVE_FORMAT | PRINTER_FLAGS.COMPACT)) {
       return;
     }
 
-    if (!force) {
-      const buf = this._buf;
-      const lastCp = buf._queuedChar !== 0 ? buf._queuedChar : buf._last;
+    const buf = this._buf;
+    const queued = buf._queuedChar;
+    if (queued !== 0) {
+      if (queued === charCodes.space) return;
+      buf._appendChar(queued);
+    } else {
+      const last = buf._last;
       if (
-        lastCp === 0 ||
-        lastCp === charCodes.space ||
-        lastCp === charCodes.lineFeed
+        last === 0 ||
+        last === charCodes.space ||
+        last === charCodes.lineFeed
       ) {
         return;
       }
     }
-    this._space();
+    buf._queuedChar = charCodes.space;
+    buf._last = LAST_CHAR_KINDS.NORMAL;
   }
 
   /**
@@ -345,7 +351,9 @@ class Printer {
   word(str: string, noLineTerminatorAfter: boolean = false): void {
     this.tokenContext &= TokenContext.forInOrInitHeadAccumulatePassThroughMask;
 
-    this._maybePrintInnerComments(str);
+    if (this._innerCommentsState !== INNER_COMMENTS_STATE.PRINTED) {
+      this._maybePrintInnerComments(str);
+    }
 
     const flags = this._flags;
     if (flags & PRINTER_FLAGS.AUX_COMMENTS) {
@@ -354,7 +362,8 @@ class Printer {
 
     if (flags & PRINTER_FLAGS.PRESERVE_FORMAT) this._catchUpToCurrentToken(str);
 
-    const lastChar = this._buf._last;
+    const buf = this._buf;
+    const lastChar = buf._last;
 
     if (
       lastChar === LAST_CHAR_KINDS.INTEGER ||
@@ -362,12 +371,12 @@ class Printer {
       // prevent concatenating words and creating // comment out of division and regex
       (lastChar === charCodes.slash && str.charCodeAt(0) === charCodes.slash)
     ) {
-      this._space();
+      buf.queue(charCodes.space);
     }
     this._maybeIndent();
-    this._buf.append(str, false);
+    buf.append(str, false);
 
-    this.setLastChar(-3);
+    buf._last = LAST_CHAR_KINDS.WORD;
     this._noLineTerminator = noLineTerminatorAfter;
   }
 
@@ -379,14 +388,8 @@ class Printer {
     this.word(str);
 
     // Integer tokens need special handling because they cannot have '.'s inserted immediately after them.
-    if (
-      Number.isInteger(number) &&
-      !isNonDecimalLiteral(str) &&
-      !SCIENTIFIC_NOTATION.test(str) &&
-      !ZERO_DECIMAL_INTEGER.test(str) &&
-      str.charCodeAt(str.length - 1) !== charCodes.dot
-    ) {
-      this.setLastChar(LAST_CHAR_KINDS.INTEGER);
+    if (Number.isInteger(number) && isPlainDecimalInteger(str)) {
+      this._buf._last = LAST_CHAR_KINDS.INTEGER;
     }
   }
 
@@ -411,10 +414,11 @@ class Printer {
   ): void {
     this.tokenContext &= TokenContext.forInOrInitHeadAccumulatePassThroughMask;
 
-    this._maybePrintInnerComments(str, occurrenceCount);
+    if (this._innerCommentsState !== INNER_COMMENTS_STATE.PRINTED) {
+      this._maybePrintInnerComments(str, occurrenceCount);
+    }
 
     const flags = this._flags;
-
     if (flags & PRINTER_FLAGS.AUX_COMMENTS) {
       this._maybeAddAuxComment();
     }
@@ -453,7 +457,7 @@ class Printer {
         // Needs spaces to avoid changing '34' to '34.', which would still be a valid number.
         (strFirst === charCodes.dot && lastChar === LAST_CHAR_KINDS.INTEGER)
       ) {
-        this._space();
+        this._buf.queue(charCodes.space);
       }
     }
     this._maybeIndent();
@@ -464,10 +468,11 @@ class Printer {
   tokenChar(char: number, occurrenceCount = 0): void {
     this.tokenContext &= TokenContext.forInOrInitHeadAccumulatePassThroughMask;
 
-    this._maybePrintInnerComments(char, occurrenceCount);
+    if (this._innerCommentsState !== INNER_COMMENTS_STATE.PRINTED) {
+      this._maybePrintInnerComments(char, occurrenceCount);
+    }
 
     const flags = this._flags;
-
     if (flags & PRINTER_FLAGS.AUX_COMMENTS) {
       this._maybeAddAuxComment();
     }
@@ -476,18 +481,19 @@ class Printer {
       this._catchUpToCurrentToken(char, occurrenceCount);
     }
 
-    const lastChar = this._buf._last;
+    const buf = this._buf;
+    const lastChar = buf._last;
     if (
       // Need spaces for operators of the same kind to avoid: `a+++b`
-      (char === charCodes.plusSign && lastChar === charCodes.plusSign) ||
-      (char === charCodes.dash && lastChar === charCodes.dash) ||
+      (lastChar === char &&
+        (char === charCodes.plusSign || char === charCodes.dash)) ||
       // Needs spaces to avoid changing '34' to '34.', which would still be a valid number.
-      (char === charCodes.dot && lastChar === LAST_CHAR_KINDS.INTEGER)
+      (lastChar === LAST_CHAR_KINDS.INTEGER && char === charCodes.dot)
     ) {
-      this._space();
+      buf.queue(charCodes.space);
     }
     this._maybeIndent();
-    this._buf.appendChar(char);
+    buf.appendChar(char);
     this._noLineTerminator = false;
   }
 
@@ -511,8 +517,7 @@ class Printer {
 
     if (i > 2) i = 2; // Max two lines
 
-    const buf = this._buf;
-    if (buf._queuedChar === 0 && buf._last === charCodes.lineFeed) i--;
+    if (this._buf._last === charCodes.lineFeed) i--;
 
     for (let j = 0; j < i; j++) {
       this._newline();
@@ -520,35 +525,31 @@ class Printer {
   }
 
   endsWith(char: number): boolean {
-    return this.getLastChar(true) === char;
-  }
-
-  getLastChar(checkQueue?: boolean): number {
-    return this._buf.getLastChar(checkQueue);
+    return this._buf.getLastChar() === char;
   }
 
   setLastChar(char: number) {
     this._buf._last = char;
   }
 
-  source(prop: "start" | "end", loc: Loc | undefined): void {
+  sourceEnd(node: t.Node, columnOffset: number): void {
+    const flags = this._flags;
+    if (
+      flags & PRINTER_FLAGS.PRESERVE_FORMAT ||
+      !(flags & (PRINTER_FLAGS.SOURCE_MAPS | PRINTER_FLAGS.RETAIN_LINES))
+    ) {
+      return;
+    }
+
+    const loc = node.loc;
     if (!loc) return;
 
-    this._catchUp(prop, loc);
+    const pos = loc.end;
+    if (flags & PRINTER_FLAGS.RETAIN_LINES && pos) {
+      this.catchUp(pos.line);
+    }
 
-    this._buf.source(prop, loc);
-  }
-
-  sourceWithOffset(
-    prop: "start" | "end",
-    loc: Loc | null | undefined,
-    columnOffset: number,
-  ): void {
-    if (!loc || this.format.preserveFormat) return;
-
-    this._catchUp(prop, loc);
-
-    this._buf.sourceWithOffset(prop, loc, columnOffset);
+    this._buf.sourceWithOffset(pos, loc.filename, columnOffset);
   }
 
   sourceIdentifierName(identifierName: string, pos?: Pos): void {
@@ -559,15 +560,8 @@ class Printer {
     sourcePosition.identifierName = identifierName;
   }
 
-  _space(): void {
-    this._queue(charCodes.space);
-  }
-
   _newline(): void {
-    // Drop trailing spaces when a newline is inserted.
-    if (this._buf._queuedChar === charCodes.space) this._buf._queuedChar = 0;
-
-    this._buf.appendChar(charCodes.lineFeed);
+    this._buf.appendNewline();
   }
 
   _catchUpToCurrentToken(
@@ -576,12 +570,9 @@ class Printer {
   ): void {
     // Assert: this.tokenMap
 
-    const token = this.tokenMap!.findMatching(
-      this._currentNode!,
-      str,
-      occurrenceCount,
-    );
-    if (token) this._catchUpTo(token.loc.start);
+    const node = this._currentNode!;
+    const token = this.tokenMap!.findMatching(node, str, occurrenceCount);
+    if (token !== null) this._catchUpTo(token.loc.start);
 
     if (
       this._printSemicolonBeforeNextToken !== -1 &&
@@ -598,19 +589,8 @@ class Printer {
     if (buf._last === charCodes.lineFeed) buf.appendIndent(this._indent);
   }
 
-  _queue(char: typeof charCodes.space | typeof charCodes.semicolon): void {
-    this._buf.queue(char);
-
-    this.setLastChar(-1);
-  }
-
-  _shouldIndent() {
-    // we've got a newline before us so prepend on the indentation
-    return this.endsWith(charCodes.lineFeed) ? this._indent : 0;
-  }
-
   catchUp(line: number) {
-    if (!this.format.retainLines) return;
+    if (!(this._flags & PRINTER_FLAGS.RETAIN_LINES)) return;
 
     // catch up to this nodes newline if we're behind
     const count = line - this._buf.getCurrentLine();
@@ -625,18 +605,14 @@ class Printer {
     }
   }
 
-  _catchUp(prop: "start" | "end", loc?: Loc) {
-    const flags = this._flags;
-    if ((flags & PRINTER_FLAGS.PRESERVE_FORMAT) === 0) {
-      if (flags & PRINTER_FLAGS.RETAIN_LINES && loc?.[prop]) {
-        this.catchUp(loc[prop].line);
-      }
-      return;
+  _catchUpStart(loc: Loc) {
+    const pos = loc.start;
+    if (!pos) return;
+    if (this._flags & PRINTER_FLAGS.PRESERVE_FORMAT) {
+      this._catchUpTo(pos);
+    } else if (this._flags & PRINTER_FLAGS.RETAIN_LINES) {
+      this.catchUp(pos.line);
     }
-
-    // catch up to this nodes newline if we're behind
-    const pos = loc?.[prop];
-    if (pos != null) this._catchUpTo(pos);
   }
 
   _catchUpTo({ line, column, index }: Pos) {
@@ -654,15 +630,28 @@ class Printer {
     const spacesCount =
       count > 0 ? column : column - this._buf.getCurrentColumn();
     if (spacesCount > 0) {
-      const spaces = this._originalCode
-        ? this._originalCode
-            .slice(index - spacesCount, index)
-            // https://tc39.es/ecma262/#sec-white-space
-            .replace(/[^\t\v\f\uFEFF\p{Space_Separator}]/gu, " ")
-        : " ".repeat(spacesCount);
+      const code = this._originalCode;
+      let spaces: string | undefined;
+      if (code) {
+        const start = index - spacesCount;
+        const first = code.charCodeAt(start);
+        if (first === charCodes.space || first === charCodes.tab) {
+          let j = start + 1;
+          while (j < index && code.charCodeAt(j) === first) j++;
+          if (j === index) {
+            spaces =
+              first === charCodes.space
+                ? getSpaces(spacesCount)
+                : code.slice(start, index);
+          }
+        }
+        spaces ??= code.slice(start, index).replace(NON_WHITESPACE_RE, " ");
+      } else {
+        spaces = getSpaces(spacesCount);
+      }
       this._buf.append(spaces, false, true);
       this._buf.setSourcePosition(line, column);
-      this.setLastChar(charCodes.space);
+      this._buf._last = charCodes.space;
     }
   }
 
@@ -694,11 +683,15 @@ class Printer {
     // it will be ignored if `noLineTerminatorAfter||this._noLineTerminator`
     trailingCommentsLineOffset?: number,
   ) {
-    if (!node) return;
+    if (node == null) return;
 
-    this._innerCommentsState = INNER_COMMENTS_STATE.DISALLOWED;
+    const prevInnerCommentsState = this._innerCommentsState;
+    const innerComments = node.innerComments;
+    this._innerCommentsState = innerComments?.length
+      ? INNER_COMMENTS_STATE.DISALLOWED
+      : INNER_COMMENTS_STATE.PRINTED;
 
-    const { type, extra } = node;
+    const type = node.type;
 
     const flags = this._flags;
     let changedFlags = false;
@@ -719,7 +712,7 @@ class Printer {
       );
     }
 
-    const [printMethod, nodeId, needsParens] = nodeInfo;
+    const { print: printMethod, id: nodeId, needsParens } = nodeInfo;
 
     const parent = this._currentNode;
     const parentId = this._currentTypeId;
@@ -747,36 +740,43 @@ class Printer {
       }
     }
 
-    const parenthesized =
-      extra != null && (extra.parenthesized as boolean | undefined);
-    let shouldPrintParens =
-      (parenthesized && flags & PRINTER_FLAGS.PRESERVE_FORMAT) ||
-      (parenthesized &&
-        flags & PRINTER_FLAGS.RETAIN_FUNCTION_PARENS &&
-        nodeId === __node("FunctionExpression")) ||
-      // `('use strict'); 010` is not a directive, but `'use strict'; 010` is.
-      // Keep the parentheses everywhere with the parent check.
-      (parenthesized &&
-        parentId === __node("ExpressionStatement") &&
-        nodeId === __node("StringLiteral")) ||
-      (parent &&
-        (parentNeedsParens(node, parent, parentId!) ||
-          (needsParens != null &&
-            needsParens(
-              node,
-              parent,
-              parentId!,
-              this.tokenContext,
-              flags & PRINTER_FLAGS.PRESERVE_FORMAT
-                ? this._boundGetRawIdentifier!
-                : undefined,
-            ))));
-
     const leading = node.leadingComments;
+    let shouldPrintParens = false;
+    if (
+      (flags & PRINTER_FLAGS.PRESERVE_FORMAT ||
+        (flags & PRINTER_FLAGS.RETAIN_FUNCTION_PARENS &&
+          nodeId === __node("FunctionExpression")) ||
+        // `('use strict'); 010` is not a directive, but `'use strict'; 010` is.
+        // Keep the parentheses everywhere with the parent check.
+        (nodeId === __node("StringLiteral") &&
+          parentId === __node("ExpressionStatement"))) &&
+      node.extra?.parenthesized
+    ) {
+      shouldPrintParens = true;
+    } else if (
+      parent !== null &&
+      ((parentId === __node("NewExpression") &&
+        (parent as t.NewExpression).callee === node &&
+        newCalleeNeedsParens(node)) ||
+        (parentId === __node("Decorator") && decoratorNeedsParens(node)) ||
+        (needsParens !== undefined &&
+          needsParens(
+            node,
+            parent,
+            parentId!,
+            this.tokenContext,
+            flags & PRINTER_FLAGS.PRESERVE_FORMAT
+              ? this._boundGetRawIdentifier!
+              : undefined,
+          )))
+    ) {
+      shouldPrintParens = true;
+    }
+
     if (
       !shouldPrintParens &&
-      parenthesized &&
       leading?.length &&
+      node.extra?.parenthesized &&
       leading[0].type === "CommentBlock"
     ) {
       switch (parentId) {
@@ -788,7 +788,7 @@ class Printer {
         case __node("CallExpression"):
         case __node("OptionalCallExpression"):
         case __node("NewExpression"):
-          // @ts-expect-error checked by parentTypeId
+          // @ts-expect-error checked by parentId
           if (parent.callee !== node) break;
         // falls through
         default:
@@ -819,7 +819,7 @@ class Printer {
     let oldNoLineTerminatorAfterNode;
     if (!shouldPrintParens) {
       noLineTerminatorAfter ||=
-        !!parent &&
+        this._noLineTerminatorAfterNode !== null &&
         this._noLineTerminatorAfterNode === parent &&
         isLastChild(parent, node);
       if (noLineTerminatorAfter) {
@@ -835,11 +835,11 @@ class Printer {
     if (shouldPrintParens) {
       this.token("(");
       if (indentParenthesized) this.indent();
-      this._innerCommentsState = INNER_COMMENTS_STATE.DISALLOWED;
-      if (!resetTokenContext) {
-        oldTokenContext = this.tokenContext;
+      if (innerComments?.length) {
+        this._innerCommentsState = INNER_COMMENTS_STATE.DISALLOWED;
       }
-      if (oldTokenContext & TokenContext.forInOrInitHeadAccumulate) {
+      if (this.tokenContext & TokenContext.forInOrInitHeadAccumulate) {
+        oldTokenContext = this.tokenContext;
         this.tokenContext = 0;
       }
       oldNoLineTerminatorAfterNode = this._noLineTerminatorAfterNode;
@@ -851,20 +851,29 @@ class Printer {
     }
 
     const buf = this._buf;
-    const needsCatchUp =
-      (flags & (PRINTER_FLAGS.PRESERVE_FORMAT | PRINTER_FLAGS.RETAIN_LINES)) >
-      0;
     const loc =
-      (buf._map !== null || needsCatchUp) &&
-      nodeId !== __node("Program") &&
-      nodeId !== __node("File")
-        ? node.loc
-        : null;
-    if (loc != null && needsCatchUp) this._catchUp("start", loc);
-
-    if (loc == null || buf._map === null) {
+      !(
+        flags &
+        (PRINTER_FLAGS.SOURCE_MAPS |
+          PRINTER_FLAGS.PRESERVE_FORMAT |
+          PRINTER_FLAGS.RETAIN_LINES)
+      ) ||
+      nodeId === __node("Program") ||
+      nodeId === __node("File")
+        ? null
+        : node.loc;
+    if (loc == null) {
+      printMethod.call(this, node, parent);
+    } else if (!(flags & PRINTER_FLAGS.SOURCE_MAPS)) {
+      this._catchUpStart(loc);
       printMethod.call(this, node, parent);
     } else {
+      if (
+        flags &
+        (PRINTER_FLAGS.PRESERVE_FORMAT | PRINTER_FLAGS.RETAIN_LINES)
+      ) {
+        this._catchUpStart(loc);
+      }
       // Certain sourcemap usecases expect mappings to be more accurate than
       // Babel's generic sourcemap handling allows. For now, we special-case
       // identifiers to allow for the primary cases to work.
@@ -886,7 +895,7 @@ class Printer {
       //
       // With this line, there will be one mapping range over "mod" and another
       // over "();", where previously it would have been a single mapping.
-      buf.source("start", loc);
+      buf.source(loc.start, loc.filename);
       const identifierName = loc.identifierName;
       if (identifierName != null) {
         buf._canMarkIdName = false;
@@ -899,7 +908,7 @@ class Printer {
         sourcePos.identifierName = undefined;
         sourcePos.identifierNamePos = undefined;
       }
-      buf.source("end", loc);
+      buf.source(loc.end, loc.filename);
     }
 
     if (printLeadingCommentsAfterNode && leading) {
@@ -908,19 +917,30 @@ class Printer {
       this._printComments(COMMENT_TYPE.TRAILING, leading, node);
     }
 
+    if (
+      !shouldPrintParens &&
+      noLineTerminatorAfter &&
+      !this._noLineTerminator
+    ) {
+      this._noLineTerminator = true;
+      trailingCommentsLineOffset = undefined;
+    }
+    if (innerComments?.length || node.trailingComments?.length) {
+      this._printTrailingComments(
+        node,
+        parent,
+        shouldPrintParens ? undefined : trailingCommentsLineOffset,
+      );
+    } else {
+      this._lastCommentLine = 0;
+    }
     if (shouldPrintParens) {
-      this._printTrailingComments(node, parent);
       if (indentParenthesized) {
         this.dedent();
         this.newline();
       }
       this.token(")");
       this._noLineTerminator = noLineTerminatorAfter;
-    } else if (noLineTerminatorAfter && !this._noLineTerminator) {
-      this._noLineTerminator = true;
-      this._printTrailingComments(node, parent);
-    } else {
-      this._printTrailingComments(node, parent, trailingCommentsLineOffset);
     }
     if (oldTokenContext) this.tokenContext = oldTokenContext;
 
@@ -934,11 +954,14 @@ class Printer {
       this._insideAux = oldInAux!;
     }
 
-    if (oldNoLineTerminatorAfterNode != null) {
+    if (oldNoLineTerminatorAfterNode !== undefined) {
       this._noLineTerminatorAfterNode = oldNoLineTerminatorAfterNode;
     }
 
-    this._innerCommentsState = INNER_COMMENTS_STATE.DISALLOWED;
+    this._innerCommentsState =
+      prevInnerCommentsState === INNER_COMMENTS_STATE.PRINTED
+        ? INNER_COMMENTS_STATE.PRINTED
+        : INNER_COMMENTS_STATE.DISALLOWED;
   }
 
   _maybeAddAuxComment(enteredPositionlessNode?: boolean) {
@@ -1020,43 +1043,37 @@ class Printer {
     if (indent) this.indent(flags);
 
     const len = nodes.length;
+    const lineOffset = trailingCommentsLineOffset || 0;
+    const printNewlines =
+      statement &&
+      !(flags & (PRINTER_FLAGS.RETAIN_LINES | PRINTER_FLAGS.COMPACT));
+
     for (let i = 0; i < len; i++) {
       const node = nodes[i];
-      if (!node) continue;
+      if (node == null) continue;
 
       // don't add newlines at the beginning of the file
-      if (statement && i === 0 && this._buf.hasContent()) {
+      if (printNewlines && i === 0 && this._buf.hasContent()) {
         this.newline(1, flags);
       }
 
-      this.print(
-        node,
-        false,
-        resetTokenContext,
-        trailingCommentsLineOffset || 0,
-      );
+      this.print(node, false, resetTokenContext, lineOffset);
 
       if (separator != null) {
         if (i < len - 1) separator.call(this, i, false);
         else if (printTrailingSeparator) separator.call(this, i, true);
       }
 
-      if (statement) {
-        if (i + 1 === len) {
-          this.newline(1, flags);
-        } else {
-          const lastCommentLine = this._lastCommentLine;
-          if (lastCommentLine > 0) {
-            const offset =
-              (nodes[i + 1].loc?.start.line || 0) - lastCommentLine;
-            if (offset >= 0) {
-              this.newline(offset || 1, flags);
-              continue;
-            }
+      if (printNewlines) {
+        const lastCommentLine = this._lastCommentLine;
+        if (i + 1 < len && lastCommentLine > 0) {
+          const offset = (nodes[i + 1].loc?.start.line || 0) - lastCommentLine;
+          if (offset >= 0) {
+            this.newline(offset || 1, flags);
+            continue;
           }
-
-          this.newline(1, flags);
         }
+        this.newline(1, flags);
       }
     }
 
@@ -1202,18 +1219,15 @@ class Printer {
   }
 
   shouldPrintTrailingComma(listEnd: string | number): boolean | null {
-    if (!this.tokenMap) return null;
+    const tokenMap = this.tokenMap;
+    if (tokenMap === null) return null;
 
-    const listEndIndex = this.tokenMap.findLastIndex(
+    const listEndIndex = tokenMap.findLastMatchingIndex(
       this._currentNode!,
-      token =>
-        this.tokenMap!.matchesOriginal(
-          token,
-          typeof listEnd === "number" ? String.fromCharCode(listEnd) : listEnd,
-        ),
+      typeof listEnd === "number" ? String.fromCharCode(listEnd) : listEnd,
     );
     if (listEndIndex <= 0) return null;
-    return this.tokenMap.matchesOriginal(this._tokens![listEndIndex - 1], ",");
+    return tokenMap.matchesOriginal(this._tokens![listEndIndex - 1], ",");
   }
 
   // Returns `PRINT_COMMENT_HINT.DEFER` if the comment cannot be printed in this position due to
@@ -1233,15 +1247,15 @@ class Printer {
 
     if (
       this._noLineTerminator &&
-      HAS_NEWLINE_OR_BlOCK_COMMENT_END.test(comment.value)
+      HAS_NEWLINE_OR_BLOCK_COMMENT_END.test(comment.value)
     ) {
       return PRINT_COMMENT_HINT.DEFER;
     }
 
     if (nextToken && this.tokenMap) {
-      const commentTok = this.tokenMap.find(
+      const commentTok = this.tokenMap.findByValue(
         this._currentNode!,
-        token => token.value === comment.value,
+        comment.value,
       );
       if (commentTok && commentTok.start > nextToken.start) {
         return PRINT_COMMENT_HINT.DEFER;
@@ -1276,10 +1290,10 @@ class Printer {
       this.newline(1);
     }
 
-    switch (this.getLastChar(true)) {
+    switch (this._buf.getLastChar()) {
       // Avoid converting a / operator into a line comment by appending /* to it
       case charCodes.slash:
-        this._space();
+        this._buf.queue(charCodes.space);
       // falls through
       case charCodes.leftSquareBracket:
       case charCodes.leftCurlyBrace:
@@ -1293,8 +1307,9 @@ class Printer {
     let val;
     if (isBlockComment) {
       val = `/*${comment.value}*/`;
+      const flags = this._flags;
       if (
-        this.format.indent.adjustMultilineComment &&
+        !(flags & (PRINTER_FLAGS.COMPACT | PRINTER_FLAGS.PRESERVE_FORMAT)) &&
         comment.value.includes("\n")
       ) {
         const offset = comment.loc?.start.column;
@@ -1305,18 +1320,17 @@ class Printer {
           ));
           val = val.replace(newlineRegex, "\n");
         }
-        if (this._flags & PRINTER_FLAGS.CONCISE) {
-          val = val.replace(/\n(?!$)/g, `\n`);
-        } else {
-          let indentSize = this.format.retainLines
-            ? 0
-            : this._buf.getCurrentColumn();
+        if (!(flags & PRINTER_FLAGS.CONCISE)) {
+          const retainLines = (flags & PRINTER_FLAGS.RETAIN_LINES) !== 0;
+          let indentSize = retainLines ? 0 : this._buf.getCurrentColumn();
 
-          if (this._shouldIndent() || this.format.retainLines) {
+          if (retainLines || this.endsWith(charCodes.lineFeed)) {
             indentSize += this._indent;
           }
 
-          val = val.replace(/\n(?!$)/g, `\n${" ".repeat(indentSize)}`);
+          if (indentSize > 0) {
+            val = val.replace(/\n(?!$)/g, `\n${getSpaces(indentSize)}`);
+          }
         }
       }
     } else if (!noLineTerminator) {
@@ -1328,7 +1342,10 @@ class Printer {
       val = `/*${comment.value}*/`;
     }
 
-    this.source("start", comment.loc);
+    if (comment.loc) {
+      this._catchUpStart(comment.loc);
+      this._buf.source(comment.loc.start, comment.loc.filename);
+    }
     this._maybeIndent();
     this._buf.append(val, isBlockComment);
 
@@ -1444,9 +1461,9 @@ class Printer {
           const shouldSkipNewline =
             singleLine &&
             !isStatement(node) &&
-            !isClassBody(parent) &&
-            !isTSInterfaceBody(parent) &&
-            !isTSEnumMember(node);
+            parent?.type !== "ClassBody" &&
+            parent?.type !== "TSInterfaceBody" &&
+            node.type !== "TSEnumMember";
 
           if (type === COMMENT_TYPE.LEADING) {
             this._printComment(

@@ -1,0 +1,12 @@
+{
+  "version": 3,
+  "names": [],
+  "sources": [
+    "fixtures/sourcemaps/directive-literal-newline/input.js"
+  ],
+  "sourcesContent": [
+    "\"foo\\\nbar\";\n'baz\\\n\"qux\"';\nconst x = 1;"
+  ],
+  "mappings": "AAAA;AACA,IAAI,CACJ;AACA,MAAM,CACN,KAAM,EAAC,CAAG,CAAC",
+  "ignoreList": []
+}

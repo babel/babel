@@ -928,6 +928,16 @@ describe("generation", function () {
     }
   });
 
+  it("omits source map ranges without a source filename", () => {
+    const { decodedMap } = generate(parse("x()"), {
+      sourceMaps: true,
+      sourceMapRanges: true,
+    });
+
+    expect(decodedMap.mappings).toEqual([]);
+    expect(decodedMap.rangeMappings).toBeUndefined();
+  });
+
   it("source map ranges do not drop named mappings in compact mode", () => {
     const code = "var a = b;";
     const ast = parse(code, { sourceFilename: "inline" });

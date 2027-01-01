@@ -1,5 +1,4 @@
 import type Printer from "../printer.ts";
-import { isAssignmentPattern, isIdentifier } from "@babel/types";
 import type * as t from "@babel/types";
 import jsesc from "jsesc";
 import * as charCodes from "charcodes";
@@ -8,28 +7,22 @@ import { TokenContext } from "../node/index.ts";
 import { LAST_CHAR_KINDS } from "../buffer.ts";
 import { isJSXAttributeRaw, jsxAttributeString } from "./util.ts";
 
-let lastRawIdentResult: string = "";
 export function _getRawIdentifier(this: Printer, node: t.Identifier) {
-  const { name } = node;
-  const token = this.tokenMap!.find(node, tok => tok.value === name);
-  if (token) {
-    lastRawIdentResult = this._originalCode!.slice(token.start, token.end);
-    return lastRawIdentResult;
+  const { name, start, end } = node;
+  // Unicode escapes make the raw identifier longer than its name.
+  if (start != null && end != null && end - start !== name.length) {
+    const token = this.tokenMap!.findByValue(node, name);
+    if (token && token.end - token.start !== name.length) {
+      return this._originalCode!.slice(token.start, token.end);
+    }
   }
-  return (lastRawIdentResult = node.name);
+  return name;
 }
 
 export function Identifier(this: Printer, node: t.Identifier) {
-  if (
-    this._buf._map &&
-    node.loc?.identifierName &&
-    node.loc.identifierName !== node.name
-  ) {
-    this.sourceIdentifierName(node.loc.identifierName);
-  }
-
-  let name = this.tokenMap ? lastRawIdentResult : node.name;
-  if (name === "of" && this.tokenContext & TokenContext.usingForOfBinding) {
+  let name =
+    this.tokenMap !== null ? _getRawIdentifier.call(this, node) : node.name;
+  if (this.tokenContext & TokenContext.usingForOfBinding && name === "of") {
     name = "o\\u0066";
   }
   this.word(name);
@@ -87,24 +80,25 @@ export function ObjectProperty(this: Printer, node: t.ObjectProperty) {
     this.token("]");
   } else {
     // print `({ foo: foo = 5 } = {})` as `({ foo = 5 } = {});`
+    const { key, value } = node;
     if (
-      isAssignmentPattern(node.value) &&
-      isIdentifier(node.key) &&
+      value?.type === "AssignmentPattern" &&
+      key?.type === "Identifier" &&
       // @ts-expect-error todo(flow->ts) `.name` does not exist on some types in union
-      node.key.name === node.value.left.name
+      key.name === value.left.name
     ) {
-      this.print(node.value);
+      this.print(value);
       return;
     }
 
-    this.print(node.key);
+    this.print(key);
 
     // shorthand!
     if (
       node.shorthand &&
-      isIdentifier(node.key) &&
-      isIdentifier(node.value) &&
-      node.key.name === node.value.name
+      key?.type === "Identifier" &&
+      value?.type === "Identifier" &&
+      key.name === value.name
     ) {
       return;
     }
@@ -123,7 +117,7 @@ export function ArrayExpression(this: Printer, node: t.ArrayExpression) {
 
   const oldNoLineTerminatorAfterNode = this.enterDelimited();
 
-  for (let i = 0; i < elems.length; i++) {
+  for (let i = 0; i < len; i++) {
     const elem = elems[i];
     if (elem) {
       if (i > 0) this.space();
@@ -201,9 +195,8 @@ export function StringLiteral(
   node: t.StringLiteral,
   parent: t.Node,
 ) {
-  const raw = this.getPossibleRaw(node);
-
   if (parent?.type === "JSXAttribute") {
+    const raw = this.getPossibleRaw(node);
     // JSX attribute strings have no escape sequences: a backslash is a
     // literal backslash and a quote can only be written as an HTML entity,
     // so the jsesc output would change the value (or not parse at all).
@@ -220,9 +213,12 @@ export function StringLiteral(
     return;
   }
 
-  if (!this.format.minified && raw !== undefined) {
-    this.token(raw);
-    return;
+  if (!this.format.minified) {
+    const raw = this.getPossibleRaw(node);
+    if (raw !== undefined) {
+      this.token(raw, raw.length > node.value.length + 2);
+      return;
+    }
   }
 
   const val = jsesc(node.value, this.format.jsescOption);
@@ -231,10 +227,12 @@ export function StringLiteral(
 }
 
 export function BigIntLiteral(this: Printer, node: t.BigIntLiteral) {
-  const raw = this.getPossibleRaw(node);
-  if (!this.format.minified && raw !== undefined) {
-    this.word(raw);
-    return;
+  if (!this.format.minified) {
+    const raw = this.getPossibleRaw(node);
+    if (raw !== undefined) {
+      this.word(raw);
+      return;
+    }
   }
   this.word(node.value + "n");
 }

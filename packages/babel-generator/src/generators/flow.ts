@@ -1,10 +1,7 @@
 import type Printer from "../printer.ts";
-import {
-  isDeclareExportDeclaration,
-  isExportNamespaceSpecifier,
-  isStatement,
-} from "@babel/types";
+import { isStatement } from "@babel/types";
 import type * as t from "@babel/types";
+import * as charCodes from "charcodes";
 import { ExportAllDeclaration } from "./modules.ts";
 import { TokenContext } from "../node/index.ts";
 
@@ -25,23 +22,12 @@ export function BooleanTypeAnnotation(this: Printer) {
   this.word("boolean");
 }
 
-export function BooleanLiteralTypeAnnotation(
-  this: Printer,
-  node: t.BooleanLiteralTypeAnnotation,
-) {
-  this.word(node.value ? "true" : "false");
-}
-
-export function NullLiteralTypeAnnotation(this: Printer) {
-  this.word("null");
-}
-
 export function DeclareClass(
   this: Printer,
   node: t.DeclareClass,
   parent: t.Node,
 ) {
-  if (!isDeclareExportDeclaration(parent)) {
+  if (parent?.type !== "DeclareExportDeclaration") {
     this.word("declare");
     this.space();
   }
@@ -55,7 +41,7 @@ export function DeclareFunction(
   node: t.DeclareFunction,
   parent: t.Node,
 ) {
-  if (!isDeclareExportDeclaration(parent)) {
+  if (parent?.type !== "DeclareExportDeclaration") {
     this.word("declare");
     this.space();
   }
@@ -127,7 +113,7 @@ export function DeclareOpaqueType(
   node: t.DeclareOpaqueType,
   parent: t.Node,
 ) {
-  if (!isDeclareExportDeclaration(parent)) {
+  if (parent?.type !== "DeclareExportDeclaration") {
     this.word("declare");
     this.space();
   }
@@ -139,7 +125,7 @@ export function DeclareVariable(
   node: t.DeclareVariable,
   parent: t.Node,
 ) {
-  if (!isDeclareExportDeclaration(parent)) {
+  if (parent?.type !== "DeclareExportDeclaration") {
     this.word("declare");
     this.space();
   }
@@ -247,28 +233,22 @@ export function EnumDefaultedMember(
 }
 
 function enumInitializedMember(
-  context: Printer,
+  this: Printer,
   node: t.EnumBooleanMember | t.EnumNumberMember | t.EnumStringMember,
 ) {
-  context.print(node.id);
-  context.space();
-  context.token("=");
-  context.space();
-  context.print(node.init);
-  context.token(",");
+  this.print(node.id);
+  this.space();
+  this.token("=");
+  this.space();
+  this.print(node.init);
+  this.token(",");
 }
 
-export function EnumBooleanMember(this: Printer, node: t.EnumBooleanMember) {
-  enumInitializedMember(this, node);
-}
-
-export function EnumNumberMember(this: Printer, node: t.EnumNumberMember) {
-  enumInitializedMember(this, node);
-}
-
-export function EnumStringMember(this: Printer, node: t.EnumStringMember) {
-  enumInitializedMember(this, node);
-}
+export {
+  enumInitializedMember as EnumBooleanMember,
+  enumInitializedMember as EnumNumberMember,
+  enumInitializedMember as EnumStringMember,
+};
 
 function FlowExportDeclaration(
   this: Printer,
@@ -280,7 +260,10 @@ function FlowExportDeclaration(
     if (!isStatement(declar)) this.semicolon();
   } else {
     const specifiers = node.specifiers!;
-    if (specifiers.length === 1 && isExportNamespaceSpecifier(specifiers[0])) {
+    if (
+      specifiers.length === 1 &&
+      specifiers[0]?.type === "ExportNamespaceSpecifier"
+    ) {
       // declare export * as ns from "a";
       // declare export { x } as ns from "a";
       this.print(specifiers[0]);
@@ -437,7 +420,7 @@ export function InterfaceDeclaration(
 
 function andSeparator(this: Printer, occurrenceCount: number) {
   this.space();
-  this.token("&", false, occurrenceCount);
+  this.tokenChar(charCodes.ampersand, occurrenceCount);
   this.space();
 }
 
@@ -481,6 +464,8 @@ export function NullableTypeAnnotation(
 
 export {
   BigIntLiteral as BigIntLiteralTypeAnnotation,
+  BooleanLiteral as BooleanLiteralTypeAnnotation,
+  NullLiteral as NullLiteralTypeAnnotation,
   NumericLiteral as NumberLiteralTypeAnnotation,
   StringLiteral as StringLiteralTypeAnnotation,
 } from "./types.ts";
@@ -601,6 +586,11 @@ export function OpaqueType(
   this.semicolon();
 }
 
+function flowObjectTypeSeparator(this: Printer) {
+  this.token(",");
+  this.space();
+}
+
 export function ObjectTypeAnnotation(
   this: Printer,
   node: t.ObjectTypeAnnotation,
@@ -612,12 +602,17 @@ export function ObjectTypeAnnotation(
   }
 
   // TODO: remove the array fallbacks and instead enforce the types to require an array
-  const props = [
-    ...node.properties,
-    ...(node.callProperties || []),
-    ...(node.indexers || []),
-    ...(node.internalSlots || []),
-  ];
+  const props =
+    !node.callProperties?.length &&
+    !node.indexers?.length &&
+    !node.internalSlots?.length
+      ? node.properties
+      : [
+          ...node.properties,
+          ...(node.callProperties || []),
+          ...(node.indexers || []),
+          ...(node.internalSlots || []),
+        ];
 
   if (props.length) {
     this.newline();
@@ -628,12 +623,7 @@ export function ObjectTypeAnnotation(
       props,
       true,
       true,
-      () => {
-        if (props.length !== 1 || node.inexact) {
-          this.token(",");
-          this.space();
-        }
-      },
+      props.length !== 1 || node.inexact ? flowObjectTypeSeparator : undefined,
       true,
     );
 
@@ -753,7 +743,7 @@ export function SymbolTypeAnnotation(this: Printer) {
 
 function orSeparator(this: Printer, occurrenceCount: number) {
   this.space();
-  this.token("|", false, occurrenceCount);
+  this.tokenChar(charCodes.verticalBar, occurrenceCount);
   this.space();
 }
 

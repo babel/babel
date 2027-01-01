@@ -25,7 +25,7 @@ try {
   // Creates a buffer that records, for every chunk moved to `_buf`, whether
   // the chunk was flat at that point.
   function createBuffer(flatness) {
-    const buf = new Buffer(null, " ");
+    const buf = new Buffer(null);
     let value = buf._buf;
     Object.defineProperty(buf, "_buf", {
       get: () => value,

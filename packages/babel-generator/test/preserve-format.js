@@ -383,5 +383,94 @@ describe("experimental_preserveFormat", () => {
 
       expect(out.code.trimEnd()).toBe(expected.trimEnd());
     });
+
+    it("keeps `accessor` on the same line as a reused property key", () => {
+      const input = `
+        class A {
+          x = 1;
+          static y = 2;
+          #z = 3;
+        }
+      `;
+      const expected = `
+        class A {
+accessor  x=  1;
+static accessor  y=  2;
+accessor  #z=  3;
+        }
+      `;
+
+      const out = babel.transformSync(input, {
+        configFile: false,
+        plugins: [
+          ({ types: t }) => ({
+            visitor: {
+              "ClassProperty|ClassPrivateProperty"(path) {
+                const { key, value, computed, static: isStatic } = path.node;
+                path.replaceWith(
+                  t.classAccessorProperty(
+                    key,
+                    value,
+                    null,
+                    null,
+                    computed,
+                    isStatic,
+                  ),
+                );
+              },
+            },
+          }),
+        ],
+        parserOpts: {
+          createParenthesizedExpressions: true,
+          tokens: true,
+        },
+        generatorOpts: {
+          retainLines: true,
+          experimental_preserveFormat: true,
+        },
+      });
+
+      expect(out.code.trimEnd()).toBe(expected.trimEnd());
+    });
+  });
+
+  describe("edge cases", () => {
+    it("preserves columns when removing a comment with an emoji", () => {
+      const input = "x\t/*😀*/\t+ y;";
+      const ast = parse(input, {
+        createParenthesizedExpressions: true,
+        tokens: true,
+      });
+      const out = generate(
+        ast,
+        {
+          retainLines: true,
+          experimental_preserveFormat: true,
+          comments: false,
+        },
+        input,
+      );
+
+      expect(out.code).toBe("x\t      \t+ y;");
+    });
+
+    it("preserves formatting when loc is stripped but start/end remain", () => {
+      const input = "const a =    foo;\nconst b =    true;\nconst c =    null;";
+      const ast = parse(input, {
+        createParenthesizedExpressions: true,
+        tokens: true,
+      });
+      for (const stmt of ast.program.body) {
+        delete stmt.declarations[0].init.loc;
+      }
+      const out = generate(
+        ast,
+        { retainLines: true, experimental_preserveFormat: true },
+        input,
+      );
+
+      expect(out.code).toBe(input);
+    });
   });
 });

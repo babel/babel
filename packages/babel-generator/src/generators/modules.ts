@@ -1,12 +1,5 @@
 import type Printer from "../printer.ts";
-import {
-  isClassDeclaration,
-  isExportDefaultSpecifier,
-  isExportNamespaceSpecifier,
-  isImportDefaultSpecifier,
-  isImportNamespaceSpecifier,
-  isStatement,
-} from "@babel/types";
+import { isStatement } from "@babel/types";
 import type * as t from "@babel/types";
 import { TokenContext } from "../node/index.ts";
 import { _shouldPrintDecoratorsBeforeExport } from "./expressions.ts";
@@ -165,7 +158,7 @@ function maybePrintDecoratorsBeforeExport(
   node: t.ExportNamedDeclaration | t.ExportDefaultDeclaration,
 ) {
   if (
-    isClassDeclaration(node.declaration) &&
+    node.declaration?.type === "ClassDeclaration" &&
     _shouldPrintDecoratorsBeforeExport.call(
       printer,
       node as t.ExportNamedDeclaration & { declaration: t.ClassDeclaration },
@@ -197,19 +190,22 @@ export function ExportNamedDeclaration(
       this.space();
     }
 
-    const specifiers = node.specifiers.slice(0);
+    const specifiers = node.specifiers;
+    const len = specifiers.length;
+    let i = 0;
 
     // print "special" specifiers first
     let hasSpecial = false;
-    for (;;) {
-      const first = specifiers[0];
+    while (i < len) {
+      const spec = specifiers[i];
       if (
-        isExportDefaultSpecifier(first) ||
-        isExportNamespaceSpecifier(first)
+        spec?.type === "ExportDefaultSpecifier" ||
+        spec?.type === "ExportNamespaceSpecifier"
       ) {
         hasSpecial = true;
-        this.print(specifiers.shift());
-        if (specifiers.length) {
+        this.print(spec);
+        i++;
+        if (i < len) {
           this.token(",");
           this.space();
         }
@@ -219,12 +215,15 @@ export function ExportNamedDeclaration(
     }
 
     let hasBrace = false;
-    if (specifiers.length || (!specifiers.length && !hasSpecial)) {
+    if (i < len || !hasSpecial) {
       hasBrace = true;
       this.token("{");
-      if (specifiers.length) {
+      if (i < len) {
         this.space();
-        this.printList(specifiers, this.shouldPrintTrailingComma("}"));
+        this.printList(
+          i === 0 ? specifiers : specifiers.slice(i),
+          this.shouldPrintTrailingComma("}"),
+        );
         this.space();
       }
       this.token("}");
@@ -281,15 +280,20 @@ export function ImportDeclaration(this: Printer, node: t.ImportDeclaration) {
     this.space();
   }
 
-  const specifiers = node.specifiers.slice(0);
-  const hasSpecifiers = !!specifiers.length;
-  // print "special" specifiers first. The loop condition is constant,
-  // but there is a "break" in the body.
-  while (hasSpecifiers) {
-    const first = specifiers[0];
-    if (isImportDefaultSpecifier(first) || isImportNamespaceSpecifier(first)) {
-      this.print(specifiers.shift());
-      if (specifiers.length) {
+  const specifiers = node.specifiers;
+  const len = specifiers.length;
+  const hasSpecifiers = len > 0;
+  let i = 0;
+  // print "special" specifiers first.
+  while (i < len) {
+    const spec = specifiers[i];
+    if (
+      spec?.type === "ImportDefaultSpecifier" ||
+      spec?.type === "ImportNamespaceSpecifier"
+    ) {
+      this.print(spec);
+      i++;
+      if (i < len) {
         this.token(",");
         this.space();
       }
@@ -299,11 +303,14 @@ export function ImportDeclaration(this: Printer, node: t.ImportDeclaration) {
   }
 
   let hasBrace = false;
-  if (specifiers.length) {
+  if (i < len) {
     hasBrace = true;
     this.token("{");
     this.space();
-    this.printList(specifiers, this.shouldPrintTrailingComma("}"));
+    this.printList(
+      i === 0 ? specifiers : specifiers.slice(i),
+      this.shouldPrintTrailingComma("}"),
+    );
     this.space();
     this.token("}");
   } else if (isTypeKind && !hasSpecifiers) {
