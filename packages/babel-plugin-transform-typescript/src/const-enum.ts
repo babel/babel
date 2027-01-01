@@ -1,6 +1,10 @@
 import type { NodePath, Scope, types as t } from "@babel/core";
 
-import { translateEnumValues, type PreviousEnumMembers } from "./enum.ts";
+import {
+  getEnumMemberKey,
+  translateEnumValues,
+  type PreviousEnumMembers,
+} from "./enum.ts";
 
 const CONST_ENUMS = new WeakMap<Scope, Map<string, PreviousEnumMembers>>();
 
@@ -85,21 +89,11 @@ export default function transpileConstEnum(
     MemberExpression(path) {
       if (!t.isIdentifier(path.node.object, { name })) return;
 
-      let key: string;
-      if (path.node.computed) {
-        if (t.isStringLiteral(path.node.property)) {
-          key = path.node.property.value;
-        } else {
-          return;
-        }
-      } else if (t.isIdentifier(path.node.property)) {
-        key = path.node.property.name;
-      } else {
-        return;
-      }
-      if (!entriesMap.has(key)) return;
+      const key = getEnumMemberKey(path.node);
+      if (key === undefined) return;
 
-      path.replaceWith(t.cloneNode(entriesMap.get(key)!));
+      const value = entriesMap.get(key);
+      if (value) path.replaceWith(t.cloneNode(value));
     },
   });
 
