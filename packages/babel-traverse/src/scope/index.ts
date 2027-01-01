@@ -1395,7 +1395,7 @@ class Scope {
 
   /**
    * Hoist all the `var` variable to the beginning of the function/program
-   * scope where their binding will be actually defined. For exmaple,
+   * scope where their binding will be actually defined. For example,
    *     { var x = 2 }
    * will be transformed to
    *     var x; { x = 2 }

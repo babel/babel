@@ -344,7 +344,7 @@ function prependExpressionsToComputedKey(
  * Append expressions to the computed key of the given field path.
  *
  * If the computed key is a constant expression or uid reference, it
- * will prepend expressions before the comptued key. Otherwise it will
+ * will prepend expressions before the computed key. Otherwise it will
  * memoise the computed key to preserve its completion result.
  *
  * @param {t.Expression[]} expressions
@@ -1510,7 +1510,7 @@ function transformClass(
           // If the class is decorated, we don't insert computedKeyAssignments here
           // because any non-static computed elements defined after it will be moved
           // into the non-static class, so they will be evaluated before the key of
-          // this field. At this momemnt, its key must be either a constant expression
+          // this field. At this moment, its key must be either a constant expression
           // or a uid reference which has been assigned _within_ the non-static class.
         } else {
           prependExpressionsToComputedKey(

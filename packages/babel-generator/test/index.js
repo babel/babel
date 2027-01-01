@@ -1093,7 +1093,7 @@ describe("programmatic generation", function () {
     expect(output).toBe(`(a || b) ?? c`);
   });
 
-  it("should add parenthesis when NullishCoalesing is used with &&", function () {
+  it("should add parenthesis when NullishCoalescing is used with &&", function () {
     const nullishCoalesce = t.logicalExpression(
       "??",
       t.identifier("a"),

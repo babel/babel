@@ -148,7 +148,7 @@ export default function normalizeModuleAndLoadMetadata(
   // Reuse the imported namespace name if there is one.
   for (const [source, metadata] of sources) {
     const { importsNamespace, imports } = metadata;
-    // If there is at least one namespace import and other imports, it may collipse with local ident, can be seen in issue 15879.
+    // If there is at least one namespace import and other imports, it may collide with local ident, can be seen in issue 15879.
     if (importsNamespace.size > 0 && imports.size === 0) {
       const [nameOfnamespace] = importsNamespace;
       metadata.name = nameOfnamespace;

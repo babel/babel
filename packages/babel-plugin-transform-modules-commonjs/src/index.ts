@@ -47,7 +47,7 @@ export default declare((api, options: Options) => {
     // 'true' for imports to strictly have .default, instead of having
     // destructuring-like behavior for their properties. This matches the behavior
     // of the initial Node.js (v12) behavior when importing a CommonJS without
-    // the __esMoule property.
+    // the __esModule property.
     // .strictNamespace is for non-mjs files, mjsStrictNamespace if for mjs files.
     strictNamespace = false,
     mjsStrictNamespace = strictNamespace,

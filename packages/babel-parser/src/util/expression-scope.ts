@@ -8,7 +8,7 @@ import type Tokenizer from "../tokenizer/index.ts";
 ExpressionScope is used to track declaration errors in these ambiguous patterns:
 
 - CoverParenthesizedExpressionAndArrowParameterList
-  e.g. we don't know if `({ x })` is an parenthesized expression or an
+  e.g. we don't know if `({ x })` is a parenthesized expression or an
   arrow function parameters until we see an `=>` after `)`.
 
 - CoverCallExpressionAndAsyncArrowHead
