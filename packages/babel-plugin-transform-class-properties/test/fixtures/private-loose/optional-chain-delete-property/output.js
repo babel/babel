@@ -6,7 +6,7 @@ class Foo {
     return this;
   }
   static test() {
-    var _deep$very$o, _babelHelpers$classPr, _babelHelpers$classPr2, _fnDeep$very$o, _babelHelpers$classPr3, _babelHelpers$classPr4;
+    var _deep$very$o, _fnDeep$very$o;
     const o = {
       Foo: Foo
     };
@@ -21,36 +21,36 @@ class Foo {
     function fnDeep() {
       return deep;
     }
-    Foo === null || Foo === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(Foo, _self)[_self].unicorn;
-    (_deep$very$o = deep?.very.o) === null || _deep$very$o === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(_deep$very$o.Foo, _self)[_self].unicorn;
-    o === null || o === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].unicorn;
-    o === null || o === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].self.unicorn;
-    delete (o === null || o === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self])?.self.unicorn;
-    delete (o === null || o === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].self)?.self.unicorn;
-    delete (o === null || o === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self])?.self?.self.unicorn;
-    o === null || o === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf().unicorn;
-    delete (o === null || o === void 0 ? void 0 : (_babelHelpers$classPr = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]).getSelf)?.call(_babelHelpers$classPr).unicorn;
-    delete (o === null || o === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self])?.getSelf().unicorn;
-    delete (o === null || o === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self])?.getSelf?.().unicorn;
-    delete (o === null || o === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf())?.self.unicorn;
-    delete (o === null || o === void 0 ? void 0 : (_babelHelpers$classPr2 = babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]).getSelf)?.call(_babelHelpers$classPr2)?.self.unicorn;
-    delete (o === null || o === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self])?.getSelf()?.self.unicorn;
-    delete (o === null || o === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self])?.getSelf?.()?.self.unicorn;
-    fn === null || fn === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].unicorn;
-    (_fnDeep$very$o = fnDeep?.().very.o) === null || _fnDeep$very$o === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o.Foo, _self)[_self].unicorn;
-    fn === null || fn === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].unicorn;
-    fn === null || fn === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].self.unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self])?.self.unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].self)?.self.unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self])?.self?.self.unicorn;
-    fn === null || fn === void 0 ? true : delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf().unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : (_babelHelpers$classPr3 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]).getSelf)?.call(_babelHelpers$classPr3).unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self])?.getSelf().unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self])?.getSelf?.().unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf())?.self.unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : (_babelHelpers$classPr4 = babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]).getSelf)?.call(_babelHelpers$classPr4)?.self.unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self])?.getSelf()?.self.unicorn;
-    delete (fn === null || fn === void 0 ? void 0 : babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self])?.getSelf?.()?.self.unicorn;
+    Foo === null || Foo === void 0 || delete babelHelpers.classPrivateFieldLooseBase(Foo, _self)[_self].unicorn;
+    (_deep$very$o = deep?.very.o) === null || _deep$very$o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(_deep$very$o.Foo, _self)[_self].unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].self.unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]?.self.unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].self?.self.unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]?.self?.self.unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf().unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf?.().unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]?.getSelf().unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]?.getSelf?.().unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf()?.self.unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self].getSelf?.()?.self.unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]?.getSelf()?.self.unicorn;
+    o === null || o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(o.Foo, _self)[_self]?.getSelf?.()?.self.unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].unicorn;
+    (_fnDeep$very$o = fnDeep?.().very.o) === null || _fnDeep$very$o === void 0 || delete babelHelpers.classPrivateFieldLooseBase(_fnDeep$very$o.Foo, _self)[_self].unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].self.unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]?.self.unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].self?.self.unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]?.self?.self.unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf().unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf?.().unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]?.getSelf().unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]?.getSelf?.().unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf()?.self.unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self].getSelf?.()?.self.unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]?.getSelf()?.self.unicorn;
+    fn === null || fn === void 0 || delete babelHelpers.classPrivateFieldLooseBase(fn().Foo, _self)[_self]?.getSelf?.()?.self.unicorn;
   }
 }
 _Foo = Foo;

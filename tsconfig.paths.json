@@ -62,6 +62,9 @@
       "@babel/helper-optimise-call-expression": [
         "./packages/babel-helper-optimise-call-expression/src"
       ],
+      "@babel/helper-optional-chaining": [
+        "./packages/babel-helper-optional-chaining/src"
+      ],
       "@babel/helper-plugin-test-runner": [
         "./packages/babel-helper-plugin-test-runner/src"
       ],

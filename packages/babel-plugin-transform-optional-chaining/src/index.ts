@@ -1,5 +1,9 @@
 import { declare } from "@babel/helper-plugin-utils";
-import { transform, transformOptionalChain } from "./transform.ts";
+import {
+  transformOptionalChain as transformOptionalChainHelper,
+  type OptionalChain,
+  type OptionalChainAssumptions,
+} from "@babel/helper-optional-chaining";
 import type { NodePath, types as t } from "@babel/core";
 
 export interface Options {
@@ -17,20 +21,47 @@ export default declare((api, options: Options) => {
   }
 
   const { loose = false } = options;
-  const noDocumentAll = api.assumption("noDocumentAll") ?? loose;
-  const pureGetters = api.assumption("pureGetters") ?? loose;
+  const assumptions: OptionalChainAssumptions = {
+    noDocumentAll: api.assumption("noDocumentAll") ?? loose,
+    pureGetters: api.assumption("pureGetters") ?? loose,
+  };
 
   return {
     name: "transform-optional-chaining",
     manipulateOptions: undefined,
     visitor: api.traverse.explode({
       "OptionalCallExpression|OptionalMemberExpression"(
-        path: NodePath<t.OptionalCallExpression | t.OptionalMemberExpression>,
+        path: NodePath<OptionalChain>,
       ) {
-        transform(path, { noDocumentAll, pureGetters });
+        transformOptionalChainHelper(path, assumptions);
       },
     }),
   };
 });
 
-export { transform, transformOptionalChain };
+/**
+ * @deprecated Use `transformOptionalChain` from `@babel/helper-optional-chaining`
+ */
+export function transform(
+  path: NodePath<OptionalChain>,
+  assumptions: OptionalChainAssumptions,
+) {
+  transformOptionalChainHelper(path, assumptions);
+}
+
+/**
+ * @deprecated Use `transformOptionalChain` from `@babel/helper-optional-chaining`
+ */
+export function transformOptionalChain(
+  path: NodePath<OptionalChain>,
+  assumptions: OptionalChainAssumptions,
+  replacementPath: NodePath<t.Expression>,
+  ifNullish: t.Expression,
+  wrapLast?: (value: t.Expression) => t.Expression,
+) {
+  transformOptionalChainHelper(path, assumptions, {
+    replacementPath,
+    ifNullish,
+    wrapLast,
+  });
+}
