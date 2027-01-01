@@ -1824,7 +1824,7 @@ export default abstract class StatementParser extends ExpressionParser {
     const key = this.parseClassElementName(member);
     const maybeContextualKw = isContextual ? (key as N.Identifier).name : null;
     const isPrivate = this.isPrivateName(key);
-    const maybeQuestionTokenStartLoc = this.state.startLoc;
+    const maybeSuffixStartLoc = this.state.startLoc;
 
     this.parsePostMemberNameModifiers(publicMember);
 
@@ -1878,8 +1878,8 @@ export default abstract class StatementParser extends ExpressionParser {
       this.resetPreviousNodeTrailingComments(key);
       const isGenerator = this.eat(tt.star);
 
-      if (publicMember.optional) {
-        this.unexpected(maybeQuestionTokenStartLoc);
+      if (this.memberHasSuffix(publicMember)) {
+        this.unexpected(maybeSuffixStartLoc);
       }
 
       method.kind = "method";
@@ -1912,7 +1912,7 @@ export default abstract class StatementParser extends ExpressionParser {
       }
     } else if (
       (maybeContextualKw === "get" || maybeContextualKw === "set") &&
-      !publicMember.optional &&
+      !this.memberHasSuffix(publicMember) &&
       !(this.match(tt.star) && this.isLineTerminator())
     ) {
       // `get\n*` is an uninitialized property named 'get' followed by a generator.
@@ -2141,6 +2141,10 @@ export default abstract class StatementParser extends ExpressionParser {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     methodOrProp: Undone<N.ClassMethod | N.ClassProperty>,
   ): void {}
+
+  memberHasSuffix(_member: Undone<N.ClassMethod | N.ClassProperty>): boolean {
+    return false;
+  }
 
   // https://tc39.es/ecma262/#prod-FieldDefinition
   parseClassPrivateProperty(

@@ -3572,6 +3572,10 @@ export default function typescript(
       }
     }
 
+    memberHasSuffix(member: Undone<N.ClassMethod | N.ClassProperty>): boolean {
+      return !!member.optional;
+    }
+
     // export type
     // Should be true for anything parsed by `tsTryParseExportDeclaration`.
     shouldParseExportDeclaration(): boolean {
