@@ -301,6 +301,14 @@ export function translateEnumValues(
   };
 }
 
+export function getEnumMemberKey({ computed, property }: t.MemberExpression) {
+  if (!computed) return t.isIdentifier(property) ? property.name : undefined;
+  if (t.isStringLiteral(property)) return property.value;
+  if (t.isTemplateLiteral(property) && property.expressions.length === 0) {
+    return property.quasis[0].value.cooked ?? undefined;
+  }
+}
+
 // Based on the TypeScript repository's `computeConstantValue` in `checker.ts`.
 function computeConstantValue(
   path: NodePath,
@@ -342,7 +350,7 @@ function computeConstantValue(
           str += quasis[i].value.cooked;
 
           if (i + 1 < quasis.length) {
-            const value = evaluateRef(paths[i], prevMembers, seen);
+            const value = evaluate(paths[i]);
             if (value === undefined) return undefined;
             str += value;
           }
@@ -360,23 +368,17 @@ function computeConstantValue(
     seen: Set<t.Identifier>,
   ): number | string | undefined {
     if (path.isMemberExpression()) {
-      const expr = path.node;
+      const obj = path.node.object;
+      if (!t.isIdentifier(obj)) return;
 
-      const obj = expr.object;
-      const prop = expr.property;
-      if (
-        !t.isIdentifier(obj) ||
-        (expr.computed ? !t.isStringLiteral(prop) : !t.isIdentifier(prop))
-      ) {
-        return;
-      }
+      const key = getEnumMemberKey(path.node);
+      if (key === undefined) return;
+
       const data =
         obj.name === enumPath.node.id.name && enumPath.isAncestor(path)
           ? prevMembers
           : ENUMS.get(path.scope.getBindingIdentifier(obj.name)!);
-      if (!data) return;
-      // @ts-expect-error checked above
-      return data.get(prop.computed ? prop.value : prop.name);
+      return data?.get(key);
     } else if (path.isIdentifier()) {
       const name = path.node.name;
 
@@ -411,7 +413,7 @@ function computeConstantValue(
 
     switch (path.node.operator) {
       case "+":
-        return value;
+        return +value;
       case "-":
         // eslint-disable-next-line @typescript-eslint/no-unsafe-unary-minus
         return -value;
