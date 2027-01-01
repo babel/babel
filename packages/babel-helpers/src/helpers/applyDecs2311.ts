@@ -292,7 +292,7 @@ export default /* @no-mangle */ function applyDecs2311(
       return function (_this: any, value?: any) {
         if (useStaticThis) {
           value = _this;
-          _this = Class;
+          _this = targetClass;
         }
         if (before) {
           before(_this);

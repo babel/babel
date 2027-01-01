@@ -36,71 +36,71 @@ function applyDecs2311(n, o, i, a, c, u) {
     if ("function" != typeof e && (n || void 0 !== e)) throw new TypeError(t + " must " + (r || "be") + " a function" + (n ? "" : " or undefined"));
     return e;
   }
-  function applyDec(e, r, n, o, i, a, c, u, l, p, d) {
+  function applyDec(e, r, o, i, a, c, u, l, p, d, m) {
     var _context, _context3;
-    function m(e) {
-      if (!d(e)) throw new TypeError("Attempted to access private element on non-instance");
+    function h(e) {
+      if (!m(e)) throw new TypeError("Attempted to access private element on non-instance");
     }
-    var h = _concatInstanceProperty(_context = []).call(_context, r[0]),
-      v = r[3],
-      y = !c,
-      w = 1 === i,
-      E = 3 === i,
-      O = 4 === i,
-      S = 2 === i;
-    function T(t, r, n) {
+    var v = _concatInstanceProperty(_context = []).call(_context, r[0]),
+      y = r[3],
+      w = !u,
+      E = 1 === a,
+      O = 3 === a,
+      S = 4 === a,
+      T = 2 === a;
+    function z(e, t, r) {
       return function (o, i) {
-        return r && (i = o, o = e), n && n(o), z[t].call(o, i);
+        return t && (i = o, o = n), r && r(o), A[e].call(o, i);
       };
     }
-    if (!y) {
-      var z = {},
-        A = [],
-        I = E ? "get" : O || w ? "set" : "value";
-      if (l ? (p || w ? z = {
+    if (!w) {
+      var A = {},
+        I = [],
+        P = O ? "get" : S || E ? "set" : "value";
+      if (p ? (d || E ? A = {
         get: setFunctionName(function () {
-          return v(this);
-        }, o, "get"),
+          return y(this);
+        }, i, "get"),
         set: function set(e) {
           r[4](this, e);
         }
-      } : z[I] = v, p || setFunctionName(z[I], o, S ? "" : I)) : p || (z = _Object$getOwnPropertyDescriptor(e, o)), !p && !l) {
-        if ((f = b[+u][o]) && 7 !== (f ^ i)) throw Error("Decorating two elements with the same name (" + z[I].name + ") is not supported yet");
-        b[+u][o] = i < 3 ? 1 : i;
+      } : A[P] = y, d || setFunctionName(A[P], i, T ? "" : P)) : d || (A = _Object$getOwnPropertyDescriptor(e, i)), !d && !p) {
+        if ((f = b[+l][i]) && 7 !== (f ^ a)) throw Error("Decorating two elements with the same name (" + A[P].name + ") is not supported yet");
+        b[+l][i] = a < 3 ? 1 : a;
       }
     }
-    for (var P = e, k = h.length - 1; k >= 0; k -= n ? 2 : 1) {
+    for (var k = e, x = v.length - 1; x >= 0; x -= o ? 2 : 1) {
       var _context2;
-      var x = j(h[k], "A decorator", "be", !0),
-        F = n ? h[k - 1] : void 0,
-        H = {},
-        K = {
-          kind: ["field", "accessor", "method", "getter", "setter", "class"][i],
-          name: o,
+      var F = j(v[x], "A decorator", "be", !0),
+        H = o ? v[x - 1] : void 0,
+        K = {},
+        N = {
+          kind: ["field", "accessor", "method", "getter", "setter", "class"][a],
+          name: i,
           metadata: s,
           addInitializer: _bindInstanceProperty(_context2 = function _context2(e, t) {
             if (e.v) throw new TypeError("attempted to call addInitializer after decoration was finished");
-            j(t, "An initializer", "be", !0), _pushInstanceProperty(a).call(a, t);
-          }).call(_context2, null, H)
+            j(t, "An initializer", "be", !0), _pushInstanceProperty(c).call(c, t);
+          }).call(_context2, null, K)
         };
-      if (y) f = x.call(F, P, K), H.v = 1, j(f, "class decorators", "return") && (P = f);else if (K["static"] = u, K["private"] = l, f = K.access = {
-        has: l ? _bindInstanceProperty(d).call(d) : function (e) {
-          return o in e;
+      if (w) f = F.call(H, k, N), K.v = 1, j(f, "class decorators", "return") && (k = f);else if (N["static"] = l, N["private"] = p, f = N.access = {
+        has: p ? _bindInstanceProperty(m).call(m) : function (e) {
+          return i in e;
         }
-      }, O || (f.get = l ? S ? function (e) {
-        return m(e), z.value;
-      } : T("get", 0, m) : function (e) {
-        return e[o];
-      }), S || E || (f.set = l ? T("set", 0, m) : function (e, t) {
-        e[o] = t;
-      }), P = x.call(F, w ? {
-        get: z.get,
-        set: z.set
-      } : z[I], K), H.v = 1, w) {
-        if ("object" == _typeof(P) && P) (f = j(P.get, "accessor.get")) && (z.get = f), (f = j(P.set, "accessor.set")) && (z.set = f), (f = j(P.init, "accessor.init")) && _unshiftInstanceProperty(A).call(A, f);else if (void 0 !== P) throw new TypeError("accessor decorators must return an object with get, set, or init properties or undefined");
-      } else j(P, (p ? "field" : "method") + " decorators", "return") && (p ? _unshiftInstanceProperty(A).call(A, P) : z[I] = P);
+      }, S || (f.get = p ? T ? function (e) {
+        return h(e), A.value;
+      } : z("get", 0, h) : function (e) {
+        return e[i];
+      }), T || O || (f.set = p ? z("set", 0, h) : function (e, t) {
+        e[i] = t;
+      }), k = F.call(H, E ? {
+        get: A.get,
+        set: A.set
+      } : A[P], N), K.v = 1, E) {
+        if ("object" == _typeof(k) && k) (f = j(k.get, "accessor.get")) && (A.get = f), (f = j(k.set, "accessor.set")) && (A.set = f), (f = j(k.init, "accessor.init")) && _unshiftInstanceProperty(I).call(I, f);else if (void 0 !== k) throw new TypeError("accessor decorators must return an object with get, set, or init properties or undefined");
+      } else j(k, (d ? "field" : "method") + " decorators", "return") && (d ? _unshiftInstanceProperty(I).call(I, k) : A[P] = k);
     }
-    return i < 2 && _pushInstanceProperty(c).call(c, D(A, u, 1), D(a, u, 0)), p || y || (l ? w ? _spliceInstanceProperty(c).call(c, -1, 0, T("get", u), T("set", u)) : _pushInstanceProperty(c).call(c, S ? z[I] : _bindInstanceProperty(_context3 = j.call).call(_context3, z[I])) : g(e, o, z)), P;
+    return a < 2 && _pushInstanceProperty(u).call(u, D(I, l, 1), D(c, l, 0)), d || w || (p ? E ? _spliceInstanceProperty(u).call(u, -1, 0, z("get", l), z("set", l)) : _pushInstanceProperty(u).call(u, T ? A[P] : _bindInstanceProperty(_context3 = j.call).call(_context3, A[P])) : g(e, i, A)), k;
   }
   function E(e) {
     return g(e, v, {
