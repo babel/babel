@@ -1297,76 +1297,61 @@ export default function typescript(
       const rest = this.eat(tt.ellipsis);
       const { startLoc } = this.state;
 
-      let labeled: boolean;
-      let label: N.Identifier;
-      let optional: boolean;
+      let labeled = false;
+      let optional = false;
       let type: N.TSNamedTupleMember | N.TSType;
 
-      const isWord = tokenIsKeywordOrIdentifier(this.state.type);
-      const chAfterWord = isWord ? this.lookaheadCharCode() : null;
-      if (chAfterWord === charCodes.colon) {
-        labeled = true;
-        optional = false;
-        label = this.parseIdentifier(true);
-        this.expect(tt.colon);
-        type = this.tsParseType();
-      } else if (chAfterWord === charCodes.questionMark) {
-        optional = true;
-        const wordName = this.state.value;
-        const typeOrLabel = this.tsParseNonArrayType();
-
-        if (this.lookaheadCharCode() === charCodes.colon) {
-          labeled = true;
-          label = this.createIdentifier(
-            this.startNodeAt<N.Identifier>(startLoc),
-            wordName,
-          );
-          this.expect(tt.question);
-          this.expect(tt.colon);
-          type = this.tsParseType();
-        } else {
-          labeled = false;
-          type = typeOrLabel;
-          this.expect(tt.question);
-        }
-      } else {
-        type = this.tsParseType();
-        optional = this.eat(tt.question);
-        // In this case (labeled === true) could be only in invalid label.
-        // E.g. [x.y:type]
-        // An error is raised while processing node.
-        labeled = this.eat(tt.colon);
+      // A keyword such as `function` can be a label even when it can't be a type.
+      if (tokenIsKeywordOrIdentifier(this.state.type)) {
+        const next = this.nextTokenStart();
+        const ch = this.input.charCodeAt(next);
+        optional = ch === charCodes.questionMark;
+        labeled =
+          ch === charCodes.colon ||
+          (optional &&
+            this.lookaheadCharCodeSince(next + 1) === charCodes.colon);
       }
 
       if (labeled) {
-        let labeledNode: Undone<N.TSNamedTupleMember>;
-        if (label!) {
-          labeledNode = this.startNodeAt<N.TSNamedTupleMember>(startLoc);
-          labeledNode.optional = optional;
-          labeledNode.label = label;
-          labeledNode.elementType = type;
+        const labeledNode = this.startNode<N.TSNamedTupleMember>();
+        labeledNode.optional = optional;
+        labeledNode.label = this.parseIdentifier(true);
+        if (optional) this.next(); // eat `?`
+        this.expect(tt.colon);
+        labeledNode.elementType = this.tsParseType();
 
-          if (this.eat(tt.question)) {
-            labeledNode.optional = true;
-            this.raise(
-              TSErrors.TupleOptionalAfterType,
-              this.state.lastTokStartLoc!,
-            );
-          }
+        if (this.eat(tt.question)) {
+          labeledNode.optional = true;
+          this.raise(
+            TSErrors.TupleOptionalAfterType,
+            this.state.lastTokStartLoc!,
+          );
+        }
+        type = this.finishNode(labeledNode, "TSNamedTupleMember");
+      } else {
+        if (optional) {
+          type = this.tsParseNonArrayType();
+          this.expect(tt.question);
         } else {
-          labeledNode = this.startNodeAt<N.TSNamedTupleMember>(startLoc);
-          labeledNode.optional = optional;
+          type = this.tsParseType();
+          optional = this.eat(tt.question);
+        }
+
+        if (this.eat(tt.colon)) {
+          // Invalid label, e.g. [x.y: type]
           this.raise(TSErrors.InvalidTupleMemberLabel, type);
+          const labeledNode = this.startNodeAt<N.TSNamedTupleMember>(startLoc);
+          labeledNode.optional = optional;
           // @ts-expect-error This produces an invalid AST, but at least we don't drop
           // nodes representing the invalid source.
           labeledNode.label = type;
           labeledNode.elementType = this.tsParseType();
+          type = this.finishNode(labeledNode, "TSNamedTupleMember");
+        } else if (optional) {
+          const optionalTypeNode = this.startNodeAt<N.TSOptionalType>(startLoc);
+          optionalTypeNode.typeAnnotation = type;
+          type = this.finishNode(optionalTypeNode, "TSOptionalType");
         }
-        type = this.finishNode(labeledNode, "TSNamedTupleMember");
-      } else if (optional) {
-        const optionalTypeNode = this.startNodeAt<N.TSOptionalType>(startLoc);
-        optionalTypeNode.typeAnnotation = type;
-        type = this.finishNode(optionalTypeNode, "TSOptionalType");
       }
 
       if (rest) {
