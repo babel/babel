@@ -183,14 +183,16 @@ function handleNested(
     // declarations require further transformation.
     switch (subNode.type) {
       case "TSModuleDeclaration": {
-        if (!t.isIdentifier(subNode.id)) {
+        if (t.isStringLiteral(subNode.id)) {
           throw buildNestedAmbientModuleError(path, subNode);
         }
+
+        if (subNode.declare) continue;
 
         const transformed = handleNested(path, subNode);
         if (transformed !== null) {
           isEmpty = false;
-          const moduleName = subNode.id.name;
+          const moduleName = getFirstIdentifier(subNode.id).name;
           if (names.has(moduleName)) {
             namespaceTopLevel[i] = transformed;
           } else {
@@ -268,7 +270,7 @@ function handleNested(
         break;
       }
       case "TSModuleDeclaration": {
-        if (!t.isIdentifier(subNode.declaration.id)) {
+        if (t.isStringLiteral(subNode.declaration.id)) {
           throw buildNestedAmbientModuleError(path, subNode.declaration);
         }
 
@@ -279,7 +281,7 @@ function handleNested(
         );
         if (transformed !== null) {
           isEmpty = false;
-          const moduleName = subNode.declaration.id.name;
+          const moduleName = getFirstIdentifier(subNode.declaration.id).name;
           if (names.has(moduleName)) {
             namespaceTopLevel[i] = transformed;
           } else {
