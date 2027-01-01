@@ -1912,6 +1912,7 @@ export default abstract class StatementParser extends ExpressionParser {
       }
     } else if (
       (maybeContextualKw === "get" || maybeContextualKw === "set") &&
+      !publicMember.optional &&
       !(this.match(tt.star) && this.isLineTerminator())
     ) {
       // `get\n*` is an uninitialized property named 'get' followed by a generator.
