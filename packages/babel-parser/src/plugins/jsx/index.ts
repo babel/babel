@@ -257,16 +257,16 @@ export default (superClass: typeof Parser) =>
 
     // Read a JSX identifier (valid tag or attribute name).
     //
-    // Optimized version since JSX identifiers can"t contain
+    // Optimized version since JSX identifiers can't contain
     // escape characters and so can be read as single slice.
     // Also assumes that first character was already checked
-    // by isIdentifierStart in readToken.
+    // by isIdentifierStart in getTokenFromCode.
 
-    jsxReadWord(): void {
-      let ch;
+    jsxReadWord(ch: number): void {
       const start = this.state.pos;
       do {
-        ch = this.input.charCodeAt(++this.state.pos);
+        this.state.pos += ch <= 0xffff ? 1 : 2;
+        ch = this.codePointAtPos(this.state.pos);
       } while (isIdentifierChar(ch) || ch === charCodes.dash);
       this.finishToken(tt.jsxName, this.input.slice(start, this.state.pos));
     }
@@ -601,7 +601,7 @@ export default (superClass: typeof Parser) =>
 
       if (context === tc.j_oTag || context === tc.j_cTag) {
         if (isIdentifierStart(code)) {
-          this.jsxReadWord();
+          this.jsxReadWord(code);
           return;
         }
 
