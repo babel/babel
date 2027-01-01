@@ -187,6 +187,8 @@ function handleNested(
           throw buildNestedAmbientModuleError(path, subNode);
         }
 
+        if (subNode.declare) continue;
+
         const transformed = handleNested(path, subNode);
         if (transformed !== null) {
           isEmpty = false;
