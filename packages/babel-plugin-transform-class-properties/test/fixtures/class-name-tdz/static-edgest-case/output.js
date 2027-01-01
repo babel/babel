@@ -1,4 +1,4 @@
-let _x$x;
+var _x$x;
 _x$x = {
   x: (babelHelpers.classNameTDZError("A"), A) || 0
 }.x;

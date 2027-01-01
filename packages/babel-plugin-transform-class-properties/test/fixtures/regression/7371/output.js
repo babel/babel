@@ -56,7 +56,7 @@ new ComputedMethod();
 // ensure ComputedKey Field is still transformed
 class ComputedField extends Obj {
   constructor() {
-    let _ref;
+    var _ref;
     _ref = (super(), babelHelpers.defineProperty(this, "field", 1));
     class B extends Obj {
       constructor() {

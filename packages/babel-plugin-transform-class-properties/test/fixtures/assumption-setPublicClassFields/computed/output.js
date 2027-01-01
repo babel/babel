@@ -1,4 +1,4 @@
-let _one, _ref, _undefined, _computed, _computed2, _ref2, _ref3, _baz, _ref4;
+var _one, _ref, _undefined, _computed, _computed2, _ref2, _ref3, _baz, _ref4;
 const foo = "foo";
 const bar = () => {};
 const four = 4;

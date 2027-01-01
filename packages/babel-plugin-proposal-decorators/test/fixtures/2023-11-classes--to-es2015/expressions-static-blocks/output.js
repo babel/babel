@@ -1,5 +1,5 @@
-var _Class, _A3, _Class2, _C3, _Class3, _D3, _Class4, _Class5, _Class6, _G3, _Class7, _Class8, _I, _Class9, _H3, _L, _Class0, _K3;
-let _initClass, _A, _A2, _initClass2, _C, _C2, _initClass3, _D, _D2, _initClass4, _decorated_class, _ref, _initClass5, _G, _G2, _initClass6, _decorated_class2, _ref2, _initClass7, _H, _H2, _initClass8, _K, _K2;
+var _A2, _Class, _A3, _C2, _Class2, _C3, _D2, _Class3, _D3, _ref, _Class4, _Class5, _G2, _Class6, _G3, _ref2, _Class7, _Class8, _I, _H2, _Class9, _H3, _L, _K2, _Class0, _K3;
+let _initClass, _A, _initClass2, _C, _initClass3, _D, _initClass4, _decorated_class, _initClass5, _G, _initClass6, _decorated_class2, _initClass7, _H, _initClass8, _K;
 const dec = () => {};
 const A = (new (_A2 = (_A3 = class A {}, [_A, _initClass] = babelHelpers.applyDecs2311(_A3, [dec], []).c, _A3), _Class = class extends babelHelpers.identity {
   constructor() {
@@ -41,8 +41,8 @@ const J = (new (_K2 = (_K3 = class K extends (_L = L) {}, [_K, _initClass8] = ba
   }
 }, babelHelpers.defineProperty(_Class0, _K2, void 0), _Class0)(), _K);
 function classFactory() {
-  var _Class1, _Class10;
-  let _initClass9, _decorated_class3, _ref3;
+  var _ref3, _Class1, _Class10;
+  let _initClass9, _decorated_class3;
   return new (_ref3 = (_Class10 = class _ref3 {}, [_decorated_class3, _initClass9] = babelHelpers.applyDecs2311(_Class10, [dec], []).c, _Class10), _Class1 = class extends babelHelpers.identity {
     constructor() {
       super(_decorated_class3), (() => {})(), _initClass9();

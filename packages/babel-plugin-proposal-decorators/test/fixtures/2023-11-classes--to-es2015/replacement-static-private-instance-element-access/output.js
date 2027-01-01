@@ -1,5 +1,5 @@
-var _Class;
-let _initClass, _staticBlock, _Foo2;
+var _Foo2, _Class;
+let _initClass, _staticBlock;
 const dec = () => {};
 let hasX, hasA, hasM;
 let _Foo;

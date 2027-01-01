@@ -1,4 +1,4 @@
-let _bar, _name;
+var _bar, _name;
 _bar = bar;
 _name = name;
 class A {

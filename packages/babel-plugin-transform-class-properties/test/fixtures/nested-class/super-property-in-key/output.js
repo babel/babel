@@ -13,7 +13,7 @@ let Hello = /*#__PURE__*/function () {
 }();
 let Outer = /*#__PURE__*/function (_Hello) {
   function Outer() {
-    let _babelHelpers$superPr;
+    var _babelHelpers$superPr;
     var _this;
     babelHelpers.classCallCheck(this, Outer);
     _this = babelHelpers.callSuper(this, Outer);

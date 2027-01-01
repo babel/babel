@@ -1,4 +1,5 @@
-let _initClass, _method, _Foo2;
+var _Foo2;
+let _initClass, _method;
 const dec = () => {};
 let hasX, hasA, hasM;
 class Base {

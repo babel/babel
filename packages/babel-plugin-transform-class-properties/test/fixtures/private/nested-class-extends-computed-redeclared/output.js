@@ -9,8 +9,7 @@ let Foo = /*#__PURE__*/function () {
   return babelHelpers.createClass(Foo, [{
     key: "test",
     value: function test() {
-      var _foo3;
-      let _babelHelpers$classPr;
+      var _babelHelpers$classPr, _foo3;
       var _foo2 = /*#__PURE__*/new WeakMap();
       let Nested = /*#__PURE__*/function (_ref) {
         function Nested(...args) {

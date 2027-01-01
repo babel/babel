@@ -9,8 +9,8 @@ const classDec2 = log => (cls, ctxClass) => {
   ctxClass.addInitializer(() => log.push("c4"));
 };
 {
-  var _C2;
-  let _initClass, _classDecs, _log$push, _log$push2, _log$push3;
+  var _log$push, _log$push2, _log$push3, _C2;
+  let _initClass, _classDecs;
   const log = [];
   _classDecs = [classDec1(log), classDec2(log)];
   let _C;
@@ -35,8 +35,8 @@ const classDec2 = log => (cls, ctxClass) => {
   );
 }
 {
-  var _Class, _C5;
-  let _initClass2, _classDecs2, _computedKey, _C4, _ref, _log$push4;
+  var _C4, _Class, _ref, _log$push4, _C5;
+  let _initClass2, _classDecs2, _computedKey;
   const log = [];
   _classDecs2 = [classDec1(log), classDec2(log)];
   let _C3;
@@ -58,8 +58,8 @@ const classDec2 = log => (cls, ctxClass) => {
   );
 }
 {
-  var _Class2, _C8;
-  let _initClass3, _classDecs3, _computedKey3, _C7, _log$push5, _ref2;
+  var _C7, _Class2, _log$push5, _ref2, _C8;
+  let _initClass3, _classDecs3, _computedKey3;
   const log = [];
   _classDecs3 = [classDec1(log), classDec2(log)];
   let _C6;
@@ -81,8 +81,8 @@ const classDec2 = log => (cls, ctxClass) => {
   );
 }
 {
-  var _Class3, _C1, _A;
-  let _computedKey5, _initClass4, _classDecs4, _computedKey6, _C0, _log$push6, _ref3;
+  var _C0, _Class3, _log$push6, _ref3, _C1, _A;
+  let _computedKey5, _initClass4, _classDecs4, _computedKey6;
   const log = [];
   _classDecs4 = [classDec1(log), classDec2(log)];
   let _C9;
@@ -110,8 +110,8 @@ const classDec2 = log => (cls, ctxClass) => {
   );
 }
 {
-  var _Class4, _C12;
-  let _initClass5, _classDecs5, _computedKey0, _computedKey1, _C11, _log$push7, _ref4;
+  var _C11, _Class4, _log$push7, _ref4, _C12;
+  let _initClass5, _classDecs5, _computedKey0, _computedKey1;
   const log = [];
   _classDecs5 = [classDec1(log), classDec2(log)];
   let _C10;
@@ -133,8 +133,8 @@ const classDec2 = log => (cls, ctxClass) => {
   );
 }
 {
-  var _Class5;
-  let _initClass6, _classDecs6, _computedKey11, _computedKey12, _computedKey13, _C14, _ref5;
+  var _C14, _Class5, _ref5;
+  let _initClass6, _classDecs6, _computedKey11, _computedKey12, _computedKey13;
   const log = [];
   _classDecs6 = [classDec1(log), classDec2(log)];
   let _C13;

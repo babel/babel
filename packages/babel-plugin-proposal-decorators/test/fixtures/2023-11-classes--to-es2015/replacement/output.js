@@ -1,5 +1,5 @@
-var _Class, _Foo3;
-let _initClass, _Foo2;
+var _Foo2, _Class, _Foo3;
+let _initClass;
 const dec = () => {};
 let _Foo;
 new (_Foo2 = (_Foo3 = class Foo {}, [_Foo, _initClass] = babelHelpers.applyDecs2311(_Foo3, [dec], []).c, _Foo3), _Class = class extends babelHelpers.identity {

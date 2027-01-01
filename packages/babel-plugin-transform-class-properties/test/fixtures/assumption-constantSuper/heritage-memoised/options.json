@@ -1,0 +1,10 @@
+{
+  "assumptions": {
+    "constantSuper": true
+  },
+  "plugins": [
+    "transform-class-properties",
+    "transform-classes",
+    "transform-block-scoping"
+  ]
+}

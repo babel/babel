@@ -93,8 +93,8 @@
     const noop = () => fn => fn;
     new class extends B {
       constructor() {
-        var _A4;
-        let _initProto4, _noopDecs, _ref;
+        var _ref, _A4;
+        let _initProto4, _noopDecs;
         _ref = (_noopDecs = noop(log.push(super(7).method())), "method");
         class A extends B {
           constructor() {
@@ -119,7 +119,7 @@
     let log = [];
     class A extends B {
       constructor() {
-        let _ref2;
+        var _ref2;
         let key;
         new (_ref2 = (key = _initProto5(super(9)).method(), log.push(key), key), class Dummy extends B {
           constructor() {
@@ -144,8 +144,8 @@
     const noop = () => fn => fn;
     class A extends B {
       constructor() {
-        var _Dummy2;
-        let _initProto7, _noopDecs2, _ref3;
+        var _ref3, _Dummy2;
+        let _initProto7, _noopDecs2;
         new (_ref3 = (_noopDecs2 = noop(log.push(_initProto6(super(11)).method())), "noop"), _Dummy2 = class Dummy extends B {
           constructor() {
             log.push(_initProto7(super(12)).method());

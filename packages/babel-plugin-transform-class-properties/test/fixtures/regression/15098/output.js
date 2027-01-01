@@ -1,4 +1,4 @@
-let _ref, _ref2;
+var _ref, _ref2;
 _ref = 0 in 0;
 _ref2 = 0 instanceof 0;
 class X {

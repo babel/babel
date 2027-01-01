@@ -10,7 +10,7 @@ import {
   privateNameVisitorFactory,
   type PrivateNameVisitorState,
 } from "./fields.ts";
-import { memoiseComputedKey } from "./misc.ts";
+import { helperHeritages, memoiseComputedKey } from "./misc.ts";
 
 export function hasOwnDecorators(node: t.Class | t.ClassBody["body"][number]) {
   // @ts-expect-error: 'decorators' not in TSIndexSignature
@@ -1788,6 +1788,7 @@ function transformClass(
       const staticsClass = template.expression.ast`
         class extends ${state.addHelper("identity")} {}
       ` as t.ClassExpression;
+      helperHeritages.add(staticsClass.superClass!);
       staticsClass.body.body = [
         // Insert the original class to a computed key of the wrapper so that
         // 1) they share the same function context with the wrapper class

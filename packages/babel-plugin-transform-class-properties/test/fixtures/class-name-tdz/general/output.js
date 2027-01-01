@@ -1,4 +1,4 @@
-let _ref;
+var _ref;
 _ref = (babelHelpers.classNameTDZError("Foo"), Foo) + 1;
 class Foo {
   constructor() {

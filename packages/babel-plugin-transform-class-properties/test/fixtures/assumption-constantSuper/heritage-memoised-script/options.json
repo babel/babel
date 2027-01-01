@@ -1,0 +1,7 @@
+{
+  "sourceType": "script",
+  "assumptions": {
+    "constantSuper": true
+  },
+  "plugins": ["transform-class-properties", "transform-classes"]
+}

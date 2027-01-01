@@ -1,7 +1,7 @@
 class A extends B {
   m() {
-    var _C2;
-    let _initProto, _initClass, _classDecs, _m2Decs, _ref;
+    var _ref, _C2;
+    let _initProto, _initClass, _classDecs, _m2Decs;
     _classDecs = [this, super.dec1];
     let _C;
     _ref = (_m2Decs = [this, super.dec2], "m2");

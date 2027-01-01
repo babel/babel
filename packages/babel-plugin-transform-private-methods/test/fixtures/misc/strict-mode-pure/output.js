@@ -1,4 +1,4 @@
-let _ref;
+var _ref;
 // Only classes whose definition has no effects are pure
 let Pure = /*#__PURE__*/(() => {
   "use strict";

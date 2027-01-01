@@ -1,5 +1,5 @@
-var _Class, _Derived3;
-let _initClass, _Derived2;
+var _Derived2, _Class, _Derived3;
+let _initClass;
 function customElement(tag) {
   return (cls, ctx) => {
     ctx.addInitializer(() => {});

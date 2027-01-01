@@ -1,0 +1,8 @@
+{
+  "sourceType": "script",
+  "plugins": [
+    "transform-class-properties",
+    "transform-classes",
+    "transform-arrow-functions"
+  ]
+}

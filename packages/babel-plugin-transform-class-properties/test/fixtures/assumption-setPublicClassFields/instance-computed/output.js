@@ -1,5 +1,5 @@
 function test(x) {
-  let _x;
+  var _x;
   _x = x;
   class F {
     constructor() {
