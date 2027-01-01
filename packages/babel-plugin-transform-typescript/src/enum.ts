@@ -302,8 +302,11 @@ export function translateEnumValues(
 }
 
 export function getEnumMemberKey({ computed, property }: t.MemberExpression) {
-  if (computed) return t.isStringLiteral(property) ? property.value : undefined;
-  return t.isIdentifier(property) ? property.name : undefined;
+  if (!computed) return t.isIdentifier(property) ? property.name : undefined;
+  if (t.isStringLiteral(property)) return property.value;
+  if (t.isTemplateLiteral(property) && property.expressions.length === 0) {
+    return property.quasis[0].value.cooked ?? undefined;
+  }
 }
 
 // Based on the TypeScript repository's `computeConstantValue` in `checker.ts`.
@@ -347,7 +350,7 @@ function computeConstantValue(
           str += quasis[i].value.cooked;
 
           if (i + 1 < quasis.length) {
-            const value = evaluateRef(paths[i], prevMembers, seen);
+            const value = evaluate(paths[i]);
             if (value === undefined) return undefined;
             str += value;
           }
