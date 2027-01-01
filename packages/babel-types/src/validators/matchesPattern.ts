@@ -31,17 +31,11 @@ export default function matchesPattern(
   if (!isMemberExpressionLike(member)) return false;
 
   const parts = Array.isArray(match) ? match : match.split(".");
-  const nodes = [];
-
-  let node;
-  for (
-    node = member;
-    isMemberExpressionLike(node);
-    node = (node as t.MemberExpression).object ?? (node as t.MetaProperty).meta
-  ) {
-    nodes.push(node.property);
-  }
-  nodes.push(node);
+  const nodes: t.Node[] = [member];
+  do {
+    member = isMetaProperty(member) ? member.meta : member.object;
+    nodes.push(member);
+  } while (isMemberExpressionLike(member));
 
   if (nodes.length < parts.length) return false;
   if (!allowPartial && nodes.length > parts.length) return false;
@@ -49,16 +43,24 @@ export default function matchesPattern(
   for (let i = 0, j = nodes.length - 1; i < parts.length; i++, j--) {
     const node = nodes[j];
     let value;
-    if (isIdentifier(node)) {
+    if (isMemberExpression(node)) {
+      const { computed, property } = node;
+      if (computed) {
+        if (!isStringLiteral(property)) return false;
+        value = property.value;
+      } else if (isPrivateName(property)) {
+        value = "#" + property.id.name;
+      } else {
+        value = property.name;
+      }
+    } else if (isMetaProperty(node)) {
+      value = node.property.name;
+    } else if (isIdentifier(node)) {
       value = node.name;
-    } else if (isStringLiteral(node)) {
-      value = node.value;
     } else if (isThisExpression(node)) {
       value = "this";
     } else if (isSuper(node)) {
       value = "super";
-    } else if (isPrivateName(node)) {
-      value = "#" + node.id.name;
     } else {
       return false;
     }

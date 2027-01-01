@@ -44,6 +44,21 @@ describe("misc helpers", function () {
       expect(t.matchesPattern(ast, "a.b.c.d.e", true)).toBe(false);
     });
 
+    it.each([
+      ["React[createClass]", "React.createClass"],
+      ["String[raw]", "String.raw"],
+      ['"React".createClass', "React.createClass"],
+      ["a[this]", "a.this"],
+    ])("does not match %s against %s", (code, pattern) => {
+      expect(t.matchesPattern(parseCode(code), pattern)).toBe(false);
+    });
+
+    it("only checks computed properties within the matched prefix", function () {
+      const ast = parseCode("a.b[c].d");
+      expect(t.matchesPattern(ast, "a.b", true)).toBe(true);
+      expect(t.matchesPattern(ast, "a.b.c", true)).toBe(false);
+    });
+
     it("matches this expressions", function () {
       const ast = parseCode("this.a.b.c.d");
       expect(t.matchesPattern(ast, "this.a.b.c.d")).toBeTruthy();
