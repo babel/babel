@@ -70,6 +70,34 @@ function isInAmbientDeclaration(path: NodePath) {
 const NEEDS_EXPLICIT_ESM = new WeakMap();
 const PARSED_PARAMS = new WeakSet();
 
+type DeferredExport = t.ExportNamedDeclaration | t.ExportDefaultDeclaration;
+
+interface State extends PluginPass {
+  lastNamespaceOrEnum?: t.TSEnumDeclaration | t.TSModuleDeclaration;
+  pendingExports?: NodePath<DeferredExport>[];
+}
+
+function deferExport(path: NodePath<DeferredExport>, state: State) {
+  path.skip();
+  (state.pendingExports ??= []).push(path);
+}
+
+function getModuleExportName(node: t.Identifier | t.StringLiteral) {
+  return node.type === "Identifier" ? node.name : node.value;
+}
+
+function shouldRemoveLocalExport(path: NodePath, specifier: t.ExportSpecifier) {
+  const name = getModuleExportName(specifier.local);
+  const binding = path.scope.getBinding(name);
+  if (!binding) return isGlobalType(path, name);
+
+  // A merged namespace or enum may already export its own binding.
+  return (
+    name === getModuleExportName(specifier.exported) &&
+    binding.path.getStatementParent().isExportNamedDeclaration()
+  );
+}
+
 // A hack to avoid removing the impl Binding when we remove the declare NodePath
 function safeRemove(path: NodePath) {
   const ids = path.getBindingIdentifiers();
@@ -194,8 +222,7 @@ export default declare((api, opts: Options) => {
       const { scope } = path;
       for (const paramPath of path.get("params")) {
         if (paramPath.isTSParameterProperty()) {
-          const param = paramPath.node;
-          const parameter = param.parameter;
+          const { parameter } = paramPath.node;
           if (PARSED_PARAMS.has(parameter)) continue;
           PARSED_PARAMS.add(parameter);
           let id;
@@ -217,13 +244,33 @@ export default declare((api, opts: Options) => {
             ` as t.ExpressionStatement,
           );
 
-          paramPath.replaceWith(param.parameter);
+          paramPath.replaceWith(parameter);
           scope.registerBinding("param", paramPath);
         }
       }
       injectInitialization(classPath, path, assigns);
     },
   };
+
+  // Check forward exports once the last namespace or enum has registered
+  // its actual binding, before module transforms run at Program.exit.
+  function maybeFlushPendingExports(node: t.Node, state: State) {
+    if (node !== state.lastNamespaceOrEnum) return;
+    state.lastNamespaceOrEnum = undefined;
+    for (const path of state.pendingExports ?? []) {
+      if (path.isExportDefaultDeclaration()) {
+        // Export the binding without reading it before initialization.
+        const id = path.node.declaration as t.Identifier;
+        path.replaceWith(
+          t.exportNamedDeclaration(null, [
+            t.exportSpecifier(id, t.identifier("default")),
+          ]),
+        );
+      } else {
+        path.requeue();
+      }
+    }
+  }
 
   return {
     name: "transform-typescript",
@@ -275,8 +322,8 @@ export default declare((api, opts: Options) => {
             NodePath<t.Statement | t.Expression>
           >) {
             if (stmt.isImportDeclaration()) {
-              if (!NEEDS_EXPLICIT_ESM.has(state.file.ast.program)) {
-                NEEDS_EXPLICIT_ESM.set(state.file.ast.program, true);
+              if (!NEEDS_EXPLICIT_ESM.has(file.ast.program)) {
+                NEEDS_EXPLICIT_ESM.set(file.ast.program, true);
               }
 
               if (stmt.node.importKind === "type") {
@@ -313,7 +360,7 @@ export default declare((api, opts: Options) => {
               } else {
                 // Note: this will allow both `import { } from "m"` and `import "m";`.
                 // In TypeScript, the former would be elided.
-                if (stmt.node.specifiers.length === 0) {
+                if (specifiersLength === 0) {
                   NEEDS_EXPLICIT_ESM.set(path.node, false);
                   continue;
                 }
@@ -379,6 +426,22 @@ export default declare((api, opts: Options) => {
             if (stmt.isVariableDeclaration({ declare: true })) {
               for (const name of Object.keys(stmt.getBindingIdentifiers())) {
                 registerGlobalType(programScope, name);
+                const binding = programScope.getOwnBinding(name);
+                if (binding?.path.parent !== stmt.node) continue;
+
+                // A later `var` is recorded as a reassignment of the ambient binding.
+                const runtimeVar = binding.constantViolations.find(
+                  path =>
+                    path.isVariableDeclarator() &&
+                    !path.parentPath.isVariableDeclaration({ declare: true }),
+                );
+                if (runtimeVar) {
+                  // Keep the binding's references and reassignments.
+                  binding.identifier = runtimeVar.getBindingIdentifiers()[name];
+                  binding.path = runtimeVar;
+                } else {
+                  programScope.removeBinding(name);
+                }
               }
             } else if (
               stmt.isTSTypeAliasDeclaration() ||
@@ -387,9 +450,14 @@ export default declare((api, opts: Options) => {
               isAmbientDeclaration(stmt.node)
             ) {
               const { id } = stmt.node as t.Node & { id?: t.Node | null };
-              if (t.isIdentifier(id)) {
-                registerGlobalType(programScope, id.name);
+              if (t.isIdentifier(id) || t.isTSQualifiedName(id)) {
+                registerGlobalType(programScope, getFirstIdentifier(id).name);
               }
+            } else if (
+              stmt.isTSEnumDeclaration() ||
+              stmt.isTSModuleDeclaration()
+            ) {
+              state.lastNamespaceOrEnum = stmt.node;
             }
           }
         },
@@ -412,7 +480,7 @@ export default declare((api, opts: Options) => {
         }
 
         if (path.node.exportKind === "type") {
-          path.remove();
+          safeRemove(path);
           return;
         }
 
@@ -420,39 +488,33 @@ export default declare((api, opts: Options) => {
           return;
         }
 
-        // remove export declaration that is filled with type-only specifiers
-        //   export { type A1, type A2 } from "a";
-        if (
-          path.node.source &&
-          path.node.specifiers.length > 0 &&
-          path.node.specifiers.every(
-            specifier =>
-              specifier.type === "ExportSpecifier" &&
-              specifier.exportKind === "type",
-          )
-        ) {
-          path.remove();
-          return;
-        }
+        const { source, specifiers } = path.node;
+        if (specifiers.length > 0) {
+          if (
+            !source &&
+            state.lastNamespaceOrEnum &&
+            specifiers.some(
+              specifier =>
+                t.isExportSpecifier(specifier) &&
+                !path.scope.hasOwnBinding(getModuleExportName(specifier.local)),
+            )
+          ) {
+            deferExport(path, state);
+            return;
+          }
 
-        // remove export declaration if it's exporting only types
-        // This logic is needed when exportKind is "value", because
-        // currently the "type" keyword is optional.
-        // TODO:
-        // Also, currently @babel/parser sets exportKind to "value" for
-        //   export interface A {}
-        //   etc.
-        if (
-          !path.node.source &&
-          path.node.specifiers.length > 0 &&
-          path.node.specifiers.every(
-            specifier =>
-              t.isExportSpecifier(specifier) &&
-              isGlobalType(path, (specifier.local as t.Identifier).name),
-          )
-        ) {
-          path.remove();
-          return;
+          if (
+            specifiers.every(
+              specifier =>
+                t.isExportSpecifier(specifier) &&
+                (source
+                  ? specifier.exportKind === "type"
+                  : shouldRemoveLocalExport(path, specifier)),
+            )
+          ) {
+            path.remove();
+            return;
+          }
         }
 
         // Convert `export namespace X {}` into `export let X; namespace X {}`,
@@ -487,14 +549,12 @@ export default declare((api, opts: Options) => {
 
       ExportSpecifier(path) {
         // remove type exports
-        type Parent = t.ExportDeclaration & { source?: t.StringLiteral };
-        const parent = path.parent as Parent;
+        const parent = path.parent as t.ExportNamedDeclaration;
         if (
-          (!parent.source &&
-            isGlobalType(path, (path.node.local as t.Identifier).name)) ||
+          (!parent.source && shouldRemoveLocalExport(path, path.node)) ||
           path.node.exportKind === "type"
         ) {
-          path.remove();
+          safeRemove(path);
         }
       },
 
@@ -503,13 +563,16 @@ export default declare((api, opts: Options) => {
           NEEDS_EXPLICIT_ESM.set(state.file.ast.program, true);
         }
 
-        // remove whole declaration if it's exporting a TS type
+        const { declaration } = path.node;
         if (
-          t.isIdentifier(path.node.declaration) &&
-          isGlobalType(path, path.node.declaration.name)
+          t.isIdentifier(declaration) &&
+          isGlobalType(path, declaration.name)
         ) {
-          path.remove();
-
+          if (state.lastNamespaceOrEnum) {
+            deferExport(path, state);
+          } else {
+            path.remove();
+          }
           return;
         }
 
@@ -539,8 +602,7 @@ export default declare((api, opts: Options) => {
       },
 
       ClassDeclaration(path) {
-        const { node } = path;
-        if (node.declare) {
+        if (path.node.declare) {
           safeRemove(path);
         }
       },
@@ -590,8 +652,10 @@ export default declare((api, opts: Options) => {
         }
       },
 
-      TSModuleDeclaration(path) {
+      TSModuleDeclaration(path, state) {
+        const original = path.node;
         transpileNamespace(path, allowNamespaces);
+        maybeFlushPendingExports(original, state);
       },
 
       TSInterfaceDeclaration(path) {
@@ -602,12 +666,14 @@ export default declare((api, opts: Options) => {
         path.remove();
       },
 
-      TSEnumDeclaration(path) {
-        if (optimizeConstEnums && path.node.const && !path.node.declare) {
+      TSEnumDeclaration(path, state) {
+        const { node } = path;
+        if (optimizeConstEnums && node.const && !node.declare) {
           transpileConstEnum(path as NodePathConstEnum, t);
         } else {
           transpileEnum(path, t);
         }
+        maybeFlushPendingExports(node, state);
       },
 
       TSImportEqualsDeclaration(
@@ -695,7 +761,7 @@ export default declare((api, opts: Options) => {
       TaggedTemplateExpression(path) {
         path.node.typeArguments = null;
       },
-    }) satisfies Visitor<PluginPass>,
+    }) satisfies Visitor<State>,
   };
 
   function entityNameToExpr(node: t.TSEntityName): t.Expression {
