@@ -1,0 +1,124 @@
+{
+  "type": "File",
+  "start":0,"end":70,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":7,"column":4,"index":70}},
+  "errors": [
+    "SyntaxError: Legacy octal literals are not allowed in strict mode. (2:2)",
+    "SyntaxError: 'with' in strict mode. (3:2)",
+    "SyntaxError: Deleting local variable in strict mode. (4:2)",
+    "SyntaxError: Argument name clash. (5:16)"
+  ],
+  "program": {
+    "type": "Program",
+    "start":0,"end":70,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":7,"column":4,"index":70}},
+    "sourceType": "script",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "ExpressionStatement",
+        "start":0,"end":65,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":6,"column":1,"index":65}},
+        "expression": {
+          "type": "ModuleExpression",
+          "start":0,"end":65,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":6,"column":1,"index":65}},
+          "body": {
+            "type": "Program",
+            "start":8,"end":64,"loc":{"start":{"line":1,"column":8,"index":8},"end":{"line":6,"column":0,"index":64}},
+            "sourceType": "module",
+            "interpreter": null,
+            "body": [
+              {
+                "type": "ExpressionStatement",
+                "start":11,"end":15,"loc":{"start":{"line":2,"column":2,"index":11},"end":{"line":2,"column":6,"index":15}},
+                "expression": {
+                  "type": "NumericLiteral",
+                  "start":11,"end":14,"loc":{"start":{"line":2,"column":2,"index":11},"end":{"line":2,"column":5,"index":14}},
+                  "extra": {
+                    "rawValue": 8,
+                    "raw": "010"
+                  },
+                  "value": 8
+                }
+              },
+              {
+                "type": "WithStatement",
+                "start":18,"end":29,"loc":{"start":{"line":3,"column":2,"index":18},"end":{"line":3,"column":13,"index":29}},
+                "object": {
+                  "type": "Identifier",
+                  "start":24,"end":25,"loc":{"start":{"line":3,"column":8,"index":24},"end":{"line":3,"column":9,"index":25},"identifierName":"x"},
+                  "name": "x"
+                },
+                "body": {
+                  "type": "BlockStatement",
+                  "start":27,"end":29,"loc":{"start":{"line":3,"column":11,"index":27},"end":{"line":3,"column":13,"index":29}},
+                  "body": [],
+                  "directives": []
+                }
+              },
+              {
+                "type": "ExpressionStatement",
+                "start":32,"end":41,"loc":{"start":{"line":4,"column":2,"index":32},"end":{"line":4,"column":11,"index":41}},
+                "expression": {
+                  "type": "UnaryExpression",
+                  "start":32,"end":40,"loc":{"start":{"line":4,"column":2,"index":32},"end":{"line":4,"column":10,"index":40}},
+                  "operator": "delete",
+                  "prefix": true,
+                  "argument": {
+                    "type": "Identifier",
+                    "start":39,"end":40,"loc":{"start":{"line":4,"column":9,"index":39},"end":{"line":4,"column":10,"index":40},"identifierName":"a"},
+                    "name": "a"
+                  }
+                }
+              },
+              {
+                "type": "FunctionDeclaration",
+                "start":44,"end":63,"loc":{"start":{"line":5,"column":2,"index":44},"end":{"line":5,"column":21,"index":63}},
+                "id": {
+                  "type": "Identifier",
+                  "start":53,"end":54,"loc":{"start":{"line":5,"column":11,"index":53},"end":{"line":5,"column":12,"index":54},"identifierName":"f"},
+                  "name": "f"
+                },
+                "generator": false,
+                "async": false,
+                "params": [
+                  {
+                    "type": "Identifier",
+                    "start":55,"end":56,"loc":{"start":{"line":5,"column":13,"index":55},"end":{"line":5,"column":14,"index":56},"identifierName":"a"},
+                    "name": "a"
+                  },
+                  {
+                    "type": "Identifier",
+                    "start":58,"end":59,"loc":{"start":{"line":5,"column":16,"index":58},"end":{"line":5,"column":17,"index":59},"identifierName":"a"},
+                    "name": "a"
+                  }
+                ],
+                "body": {
+                  "type": "BlockStatement",
+                  "start":61,"end":63,"loc":{"start":{"line":5,"column":19,"index":61},"end":{"line":5,"column":21,"index":63}},
+                  "body": [],
+                  "directives": []
+                }
+              }
+            ],
+            "directives": [],
+            "extra": {
+              "topLevelAwait": false
+            }
+          }
+        }
+      },
+      {
+        "type": "ExpressionStatement",
+        "start":66,"end":70,"loc":{"start":{"line":7,"column":0,"index":66},"end":{"line":7,"column":4,"index":70}},
+        "expression": {
+          "type": "NumericLiteral",
+          "start":66,"end":69,"loc":{"start":{"line":7,"column":0,"index":66},"end":{"line":7,"column":3,"index":69}},
+          "extra": {
+            "rawValue": 8,
+            "raw": "010"
+          },
+          "value": 8
+        }
+      }
+    ],
+    "directives": []
+  }
+}
