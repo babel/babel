@@ -1,0 +1,11 @@
+type Direct<T> = T extends infer U ? U : never;
+type GenericArg<T> = T extends Array<infer U> ? U : never;
+type Tuple<T> = T extends [infer U, infer V] ? U | V : never;
+type Fn<T> = T extends ((x: infer U) => infer R) ? R : never;
+type ConstrainedTuple<T> = T extends [infer U extends number] ? U : never;
+type NestedBranches<T> = T extends (string extends string ? infer U : infer V) ? unknown : never;
+type NestedCheck<T> = T extends ([infer U] extends [string] ? 1 : 0) ? unknown : never;
+type NestedAll<T> = T extends (infer A extends infer B ? infer C : infer D) ? string : number;
+type NestedConstrained<T> = T extends (infer U extends infer V) ? U : never;
+type NestedCondInConstraint<T> = T extends (infer U extends (string extends infer V ? infer W : never)) ? U : never;
+type TemplateInExtends<T> = T extends `foo-${infer bar}` ? bar : never;

@@ -1,0 +1,564 @@
+{
+  "type": "File",
+  "start":0,"end":510,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":6,"column":64,"index":510}},
+  "errors": [
+    "SyntaxError: 'infer' declarations are only permitted in the 'extends' clause of a conditional type. (1:41)",
+    "SyntaxError: 'infer' declarations are only permitted in the 'extends' clause of a conditional type. (1:68)",
+    "SyntaxError: 'infer' declarations are only permitted in the 'extends' clause of a conditional type. (1:78)",
+    "SyntaxError: 'infer' declarations are only permitted in the 'extends' clause of a conditional type. (2:69)",
+    "SyntaxError: 'infer' declarations are only permitted in the 'extends' clause of a conditional type. (3:30)",
+    "SyntaxError: 'infer' declarations are only permitted in the 'extends' clause of a conditional type. (4:75)",
+    "SyntaxError: 'infer' declarations are only permitted in the 'extends' clause of a conditional type. (6:25)"
+  ],
+  "program": {
+    "type": "Program",
+    "start":0,"end":510,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":6,"column":64,"index":510}},
+    "sourceType": "module",
+    "interpreter": null,
+    "body": [
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start":0,"end":95,"loc":{"start":{"line":1,"column":0,"index":0},"end":{"line":1,"column":95,"index":95}},
+        "id": {
+          "type": "Identifier",
+          "start":5,"end":14,"loc":{"start":{"line":1,"column":5,"index":5},"end":{"line":1,"column":14,"index":14},"identifierName":"OuterTrue"},
+          "name": "OuterTrue"
+        },
+        "typeParameters": {
+          "type": "TSTypeParameterDeclaration",
+          "start":14,"end":17,"loc":{"start":{"line":1,"column":14,"index":14},"end":{"line":1,"column":17,"index":17}},
+          "params": [
+            {
+              "type": "TSTypeParameter",
+              "start":15,"end":16,"loc":{"start":{"line":1,"column":15,"index":15},"end":{"line":1,"column":16,"index":16}},
+              "name": {
+                "type": "Identifier",
+                "start":15,"end":16,"loc":{"start":{"line":1,"column":15,"index":15},"end":{"line":1,"column":16,"index":16},"identifierName":"T"},
+                "name": "T"
+              }
+            }
+          ]
+        },
+        "typeAnnotation": {
+          "type": "TSConditionalType",
+          "start":20,"end":94,"loc":{"start":{"line":1,"column":20,"index":20},"end":{"line":1,"column":94,"index":94}},
+          "checkType": {
+            "type": "TSTypeReference",
+            "start":20,"end":21,"loc":{"start":{"line":1,"column":20,"index":20},"end":{"line":1,"column":21,"index":21}},
+            "typeName": {
+              "type": "Identifier",
+              "start":20,"end":21,"loc":{"start":{"line":1,"column":20,"index":20},"end":{"line":1,"column":21,"index":21},"identifierName":"T"},
+              "name": "T"
+            }
+          },
+          "extendsType": {
+            "type": "TSStringKeyword",
+            "start":30,"end":36,"loc":{"start":{"line":1,"column":30,"index":30},"end":{"line":1,"column":36,"index":36}}
+          },
+          "trueType": {
+            "type": "TSConditionalType",
+            "start":41,"end":85,"loc":{"start":{"line":1,"column":41,"index":41},"end":{"line":1,"column":85,"index":85}},
+            "checkType": {
+              "type": "TSInferType",
+              "start":41,"end":48,"loc":{"start":{"line":1,"column":41,"index":41},"end":{"line":1,"column":48,"index":48}},
+              "typeParameter": {
+                "type": "TSTypeParameter",
+                "start":47,"end":48,"loc":{"start":{"line":1,"column":47,"index":47},"end":{"line":1,"column":48,"index":48}},
+                "name": {
+                  "type": "Identifier",
+                  "start":47,"end":48,"loc":{"start":{"line":1,"column":47,"index":47},"end":{"line":1,"column":48,"index":48},"identifierName":"A"},
+                  "name": "A"
+                }
+              },
+              "extra": {
+                "parenthesized": true,
+                "parenStart": 40
+              }
+            },
+            "extendsType": {
+              "type": "TSInferType",
+              "start":58,"end":65,"loc":{"start":{"line":1,"column":58,"index":58},"end":{"line":1,"column":65,"index":65}},
+              "typeParameter": {
+                "type": "TSTypeParameter",
+                "start":64,"end":65,"loc":{"start":{"line":1,"column":64,"index":64},"end":{"line":1,"column":65,"index":65}},
+                "name": {
+                  "type": "Identifier",
+                  "start":64,"end":65,"loc":{"start":{"line":1,"column":64,"index":64},"end":{"line":1,"column":65,"index":65},"identifierName":"B"},
+                  "name": "B"
+                }
+              }
+            },
+            "trueType": {
+              "type": "TSInferType",
+              "start":68,"end":75,"loc":{"start":{"line":1,"column":68,"index":68},"end":{"line":1,"column":75,"index":75}},
+              "typeParameter": {
+                "type": "TSTypeParameter",
+                "start":74,"end":75,"loc":{"start":{"line":1,"column":74,"index":74},"end":{"line":1,"column":75,"index":75}},
+                "name": {
+                  "type": "Identifier",
+                  "start":74,"end":75,"loc":{"start":{"line":1,"column":74,"index":74},"end":{"line":1,"column":75,"index":75},"identifierName":"C"},
+                  "name": "C"
+                }
+              }
+            },
+            "falseType": {
+              "type": "TSInferType",
+              "start":78,"end":85,"loc":{"start":{"line":1,"column":78,"index":78},"end":{"line":1,"column":85,"index":85}},
+              "typeParameter": {
+                "type": "TSTypeParameter",
+                "start":84,"end":85,"loc":{"start":{"line":1,"column":84,"index":84},"end":{"line":1,"column":85,"index":85}},
+                "name": {
+                  "type": "Identifier",
+                  "start":84,"end":85,"loc":{"start":{"line":1,"column":84,"index":84},"end":{"line":1,"column":85,"index":85},"identifierName":"D"},
+                  "name": "D"
+                }
+              }
+            },
+            "extra": {
+              "parenthesized": true,
+              "parenStart": 39
+            }
+          },
+          "falseType": {
+            "type": "TSNeverKeyword",
+            "start":89,"end":94,"loc":{"start":{"line":1,"column":89,"index":89},"end":{"line":1,"column":94,"index":94}}
+          }
+        }
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start":96,"end":182,"loc":{"start":{"line":2,"column":0,"index":96},"end":{"line":2,"column":86,"index":182}},
+        "id": {
+          "type": "Identifier",
+          "start":101,"end":111,"loc":{"start":{"line":2,"column":5,"index":101},"end":{"line":2,"column":15,"index":111},"identifierName":"OuterFalse"},
+          "name": "OuterFalse"
+        },
+        "typeParameters": {
+          "type": "TSTypeParameterDeclaration",
+          "start":111,"end":114,"loc":{"start":{"line":2,"column":15,"index":111},"end":{"line":2,"column":18,"index":114}},
+          "params": [
+            {
+              "type": "TSTypeParameter",
+              "start":112,"end":113,"loc":{"start":{"line":2,"column":16,"index":112},"end":{"line":2,"column":17,"index":113}},
+              "name": {
+                "type": "Identifier",
+                "start":112,"end":113,"loc":{"start":{"line":2,"column":16,"index":112},"end":{"line":2,"column":17,"index":113},"identifierName":"T"},
+                "name": "T"
+              }
+            }
+          ]
+        },
+        "typeAnnotation": {
+          "type": "TSConditionalType",
+          "start":117,"end":181,"loc":{"start":{"line":2,"column":21,"index":117},"end":{"line":2,"column":85,"index":181}},
+          "checkType": {
+            "type": "TSTypeReference",
+            "start":117,"end":118,"loc":{"start":{"line":2,"column":21,"index":117},"end":{"line":2,"column":22,"index":118}},
+            "typeName": {
+              "type": "Identifier",
+              "start":117,"end":118,"loc":{"start":{"line":2,"column":21,"index":117},"end":{"line":2,"column":22,"index":118},"identifierName":"T"},
+              "name": "T"
+            }
+          },
+          "extendsType": {
+            "type": "TSStringKeyword",
+            "start":127,"end":133,"loc":{"start":{"line":2,"column":31,"index":127},"end":{"line":2,"column":37,"index":133}}
+          },
+          "trueType": {
+            "type": "TSNeverKeyword",
+            "start":136,"end":141,"loc":{"start":{"line":2,"column":40,"index":136},"end":{"line":2,"column":45,"index":141}}
+          },
+          "falseType": {
+            "type": "TSConditionalType",
+            "start":145,"end":180,"loc":{"start":{"line":2,"column":49,"index":145},"end":{"line":2,"column":84,"index":180}},
+            "checkType": {
+              "type": "TSTypeReference",
+              "start":145,"end":146,"loc":{"start":{"line":2,"column":49,"index":145},"end":{"line":2,"column":50,"index":146}},
+              "typeName": {
+                "type": "Identifier",
+                "start":145,"end":146,"loc":{"start":{"line":2,"column":49,"index":145},"end":{"line":2,"column":50,"index":146},"identifierName":"T"},
+                "name": "T"
+              }
+            },
+            "extendsType": {
+              "type": "TSInferType",
+              "start":155,"end":162,"loc":{"start":{"line":2,"column":59,"index":155},"end":{"line":2,"column":66,"index":162}},
+              "typeParameter": {
+                "type": "TSTypeParameter",
+                "start":161,"end":162,"loc":{"start":{"line":2,"column":65,"index":161},"end":{"line":2,"column":66,"index":162}},
+                "name": {
+                  "type": "Identifier",
+                  "start":161,"end":162,"loc":{"start":{"line":2,"column":65,"index":161},"end":{"line":2,"column":66,"index":162},"identifierName":"U"},
+                  "name": "U"
+                }
+              }
+            },
+            "trueType": {
+              "type": "TSInferType",
+              "start":165,"end":172,"loc":{"start":{"line":2,"column":69,"index":165},"end":{"line":2,"column":76,"index":172}},
+              "typeParameter": {
+                "type": "TSTypeParameter",
+                "start":171,"end":172,"loc":{"start":{"line":2,"column":75,"index":171},"end":{"line":2,"column":76,"index":172}},
+                "name": {
+                  "type": "Identifier",
+                  "start":171,"end":172,"loc":{"start":{"line":2,"column":75,"index":171},"end":{"line":2,"column":76,"index":172},"identifierName":"V"},
+                  "name": "V"
+                }
+              }
+            },
+            "falseType": {
+              "type": "TSNeverKeyword",
+              "start":175,"end":180,"loc":{"start":{"line":2,"column":79,"index":175},"end":{"line":2,"column":84,"index":180}}
+            },
+            "extra": {
+              "parenthesized": true,
+              "parenStart": 144
+            }
+          }
+        }
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start":183,"end":262,"loc":{"start":{"line":3,"column":0,"index":183},"end":{"line":3,"column":79,"index":262}},
+        "id": {
+          "type": "Identifier",
+          "start":188,"end":210,"loc":{"start":{"line":3,"column":5,"index":188},"end":{"line":3,"column":27,"index":210},"identifierName":"ConstraintHasValidCond"},
+          "name": "ConstraintHasValidCond"
+        },
+        "typeAnnotation": {
+          "type": "TSInferType",
+          "start":213,"end":261,"loc":{"start":{"line":3,"column":30,"index":213},"end":{"line":3,"column":78,"index":261}},
+          "typeParameter": {
+            "type": "TSTypeParameter",
+            "start":219,"end":261,"loc":{"start":{"line":3,"column":36,"index":219},"end":{"line":3,"column":78,"index":261}},
+            "name": {
+              "type": "Identifier",
+              "start":219,"end":220,"loc":{"start":{"line":3,"column":36,"index":219},"end":{"line":3,"column":37,"index":220},"identifierName":"U"},
+              "name": "U"
+            },
+            "constraint": {
+              "type": "TSConditionalType",
+              "start":230,"end":260,"loc":{"start":{"line":3,"column":47,"index":230},"end":{"line":3,"column":77,"index":260}},
+              "checkType": {
+                "type": "TSStringKeyword",
+                "start":230,"end":236,"loc":{"start":{"line":3,"column":47,"index":230},"end":{"line":3,"column":53,"index":236}}
+              },
+              "extendsType": {
+                "type": "TSInferType",
+                "start":245,"end":252,"loc":{"start":{"line":3,"column":62,"index":245},"end":{"line":3,"column":69,"index":252}},
+                "typeParameter": {
+                  "type": "TSTypeParameter",
+                  "start":251,"end":252,"loc":{"start":{"line":3,"column":68,"index":251},"end":{"line":3,"column":69,"index":252}},
+                  "name": {
+                    "type": "Identifier",
+                    "start":251,"end":252,"loc":{"start":{"line":3,"column":68,"index":251},"end":{"line":3,"column":69,"index":252},"identifierName":"V"},
+                    "name": "V"
+                  }
+                }
+              },
+              "trueType": {
+                "type": "TSLiteralType",
+                "start":255,"end":256,"loc":{"start":{"line":3,"column":72,"index":255},"end":{"line":3,"column":73,"index":256}},
+                "literal": {
+                  "type": "NumericLiteral",
+                  "start":255,"end":256,"loc":{"start":{"line":3,"column":72,"index":255},"end":{"line":3,"column":73,"index":256}},
+                  "extra": {
+                    "rawValue": 1,
+                    "raw": "1"
+                  },
+                  "value": 1
+                }
+              },
+              "falseType": {
+                "type": "TSLiteralType",
+                "start":259,"end":260,"loc":{"start":{"line":3,"column":76,"index":259},"end":{"line":3,"column":77,"index":260}},
+                "literal": {
+                  "type": "NumericLiteral",
+                  "start":259,"end":260,"loc":{"start":{"line":3,"column":76,"index":259},"end":{"line":3,"column":77,"index":260}},
+                  "extra": {
+                    "rawValue": 0,
+                    "raw": "0"
+                  },
+                  "value": 0
+                }
+              },
+              "extra": {
+                "parenthesized": true,
+                "parenStart": 229
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start":263,"end":354,"loc":{"start":{"line":4,"column":0,"index":263},"end":{"line":4,"column":91,"index":354}},
+        "id": {
+          "type": "Identifier",
+          "start":268,"end":287,"loc":{"start":{"line":4,"column":5,"index":268},"end":{"line":4,"column":24,"index":287},"identifierName":"OuterExtendsRestore"},
+          "name": "OuterExtendsRestore"
+        },
+        "typeParameters": {
+          "type": "TSTypeParameterDeclaration",
+          "start":287,"end":290,"loc":{"start":{"line":4,"column":24,"index":287},"end":{"line":4,"column":27,"index":290}},
+          "params": [
+            {
+              "type": "TSTypeParameter",
+              "start":288,"end":289,"loc":{"start":{"line":4,"column":25,"index":288},"end":{"line":4,"column":26,"index":289}},
+              "name": {
+                "type": "Identifier",
+                "start":288,"end":289,"loc":{"start":{"line":4,"column":25,"index":288},"end":{"line":4,"column":26,"index":289},"identifierName":"T"},
+                "name": "T"
+              }
+            }
+          ]
+        },
+        "typeAnnotation": {
+          "type": "TSConditionalType",
+          "start":293,"end":353,"loc":{"start":{"line":4,"column":30,"index":293},"end":{"line":4,"column":90,"index":353}},
+          "checkType": {
+            "type": "TSTypeReference",
+            "start":293,"end":294,"loc":{"start":{"line":4,"column":30,"index":293},"end":{"line":4,"column":31,"index":294}},
+            "typeName": {
+              "type": "Identifier",
+              "start":293,"end":294,"loc":{"start":{"line":4,"column":30,"index":293},"end":{"line":4,"column":31,"index":294},"identifierName":"T"},
+              "name": "T"
+            }
+          },
+          "extendsType": {
+            "type": "TSConditionalType",
+            "start":304,"end":334,"loc":{"start":{"line":4,"column":41,"index":304},"end":{"line":4,"column":71,"index":334}},
+            "checkType": {
+              "type": "TSStringKeyword",
+              "start":304,"end":310,"loc":{"start":{"line":4,"column":41,"index":304},"end":{"line":4,"column":47,"index":310}}
+            },
+            "extendsType": {
+              "type": "TSInferType",
+              "start":319,"end":326,"loc":{"start":{"line":4,"column":56,"index":319},"end":{"line":4,"column":63,"index":326}},
+              "typeParameter": {
+                "type": "TSTypeParameter",
+                "start":325,"end":326,"loc":{"start":{"line":4,"column":62,"index":325},"end":{"line":4,"column":63,"index":326}},
+                "name": {
+                  "type": "Identifier",
+                  "start":325,"end":326,"loc":{"start":{"line":4,"column":62,"index":325},"end":{"line":4,"column":63,"index":326},"identifierName":"A"},
+                  "name": "A"
+                }
+              }
+            },
+            "trueType": {
+              "type": "TSLiteralType",
+              "start":329,"end":330,"loc":{"start":{"line":4,"column":66,"index":329},"end":{"line":4,"column":67,"index":330}},
+              "literal": {
+                "type": "NumericLiteral",
+                "start":329,"end":330,"loc":{"start":{"line":4,"column":66,"index":329},"end":{"line":4,"column":67,"index":330}},
+                "extra": {
+                  "rawValue": 1,
+                  "raw": "1"
+                },
+                "value": 1
+              }
+            },
+            "falseType": {
+              "type": "TSLiteralType",
+              "start":333,"end":334,"loc":{"start":{"line":4,"column":70,"index":333},"end":{"line":4,"column":71,"index":334}},
+              "literal": {
+                "type": "NumericLiteral",
+                "start":333,"end":334,"loc":{"start":{"line":4,"column":70,"index":333},"end":{"line":4,"column":71,"index":334}},
+                "extra": {
+                  "rawValue": 0,
+                  "raw": "0"
+                },
+                "value": 0
+              }
+            },
+            "extra": {
+              "parenthesized": true,
+              "parenStart": 303
+            }
+          },
+          "trueType": {
+            "type": "TSInferType",
+            "start":338,"end":345,"loc":{"start":{"line":4,"column":75,"index":338},"end":{"line":4,"column":82,"index":345}},
+            "typeParameter": {
+              "type": "TSTypeParameter",
+              "start":344,"end":345,"loc":{"start":{"line":4,"column":81,"index":344},"end":{"line":4,"column":82,"index":345}},
+              "name": {
+                "type": "Identifier",
+                "start":344,"end":345,"loc":{"start":{"line":4,"column":81,"index":344},"end":{"line":4,"column":82,"index":345},"identifierName":"B"},
+                "name": "B"
+              }
+            }
+          },
+          "falseType": {
+            "type": "TSNeverKeyword",
+            "start":348,"end":353,"loc":{"start":{"line":4,"column":85,"index":348},"end":{"line":4,"column":90,"index":353}}
+          }
+        }
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start":355,"end":445,"loc":{"start":{"line":5,"column":0,"index":355},"end":{"line":5,"column":90,"index":445}},
+        "id": {
+          "type": "Identifier",
+          "start":360,"end":376,"loc":{"start":{"line":5,"column":5,"index":360},"end":{"line":5,"column":21,"index":376},"identifierName":"NestedCheckParen"},
+          "name": "NestedCheckParen"
+        },
+        "typeParameters": {
+          "type": "TSTypeParameterDeclaration",
+          "start":376,"end":379,"loc":{"start":{"line":5,"column":21,"index":376},"end":{"line":5,"column":24,"index":379}},
+          "params": [
+            {
+              "type": "TSTypeParameter",
+              "start":377,"end":378,"loc":{"start":{"line":5,"column":22,"index":377},"end":{"line":5,"column":23,"index":378}},
+              "name": {
+                "type": "Identifier",
+                "start":377,"end":378,"loc":{"start":{"line":5,"column":22,"index":377},"end":{"line":5,"column":23,"index":378},"identifierName":"T"},
+                "name": "T"
+              }
+            }
+          ]
+        },
+        "typeAnnotation": {
+          "type": "TSConditionalType",
+          "start":382,"end":444,"loc":{"start":{"line":5,"column":27,"index":382},"end":{"line":5,"column":89,"index":444}},
+          "checkType": {
+            "type": "TSTypeReference",
+            "start":382,"end":383,"loc":{"start":{"line":5,"column":27,"index":382},"end":{"line":5,"column":28,"index":383}},
+            "typeName": {
+              "type": "Identifier",
+              "start":382,"end":383,"loc":{"start":{"line":5,"column":27,"index":382},"end":{"line":5,"column":28,"index":383},"identifierName":"T"},
+              "name": "T"
+            }
+          },
+          "extendsType": {
+            "type": "TSConditionalType",
+            "start":394,"end":425,"loc":{"start":{"line":5,"column":39,"index":394},"end":{"line":5,"column":70,"index":425}},
+            "checkType": {
+              "type": "TSInferType",
+              "start":394,"end":401,"loc":{"start":{"line":5,"column":39,"index":394},"end":{"line":5,"column":46,"index":401}},
+              "typeParameter": {
+                "type": "TSTypeParameter",
+                "start":400,"end":401,"loc":{"start":{"line":5,"column":45,"index":400},"end":{"line":5,"column":46,"index":401}},
+                "name": {
+                  "type": "Identifier",
+                  "start":400,"end":401,"loc":{"start":{"line":5,"column":45,"index":400},"end":{"line":5,"column":46,"index":401},"identifierName":"U"},
+                  "name": "U"
+                }
+              },
+              "extra": {
+                "parenthesized": true,
+                "parenStart": 393
+              }
+            },
+            "extendsType": {
+              "type": "TSStringKeyword",
+              "start":411,"end":417,"loc":{"start":{"line":5,"column":56,"index":411},"end":{"line":5,"column":62,"index":417}}
+            },
+            "trueType": {
+              "type": "TSLiteralType",
+              "start":420,"end":421,"loc":{"start":{"line":5,"column":65,"index":420},"end":{"line":5,"column":66,"index":421}},
+              "literal": {
+                "type": "NumericLiteral",
+                "start":420,"end":421,"loc":{"start":{"line":5,"column":65,"index":420},"end":{"line":5,"column":66,"index":421}},
+                "extra": {
+                  "rawValue": 1,
+                  "raw": "1"
+                },
+                "value": 1
+              }
+            },
+            "falseType": {
+              "type": "TSLiteralType",
+              "start":424,"end":425,"loc":{"start":{"line":5,"column":69,"index":424},"end":{"line":5,"column":70,"index":425}},
+              "literal": {
+                "type": "NumericLiteral",
+                "start":424,"end":425,"loc":{"start":{"line":5,"column":69,"index":424},"end":{"line":5,"column":70,"index":425}},
+                "extra": {
+                  "rawValue": 0,
+                  "raw": "0"
+                },
+                "value": 0
+              }
+            },
+            "extra": {
+              "parenthesized": true,
+              "parenStart": 392
+            }
+          },
+          "trueType": {
+            "type": "TSUnknownKeyword",
+            "start":429,"end":436,"loc":{"start":{"line":5,"column":74,"index":429},"end":{"line":5,"column":81,"index":436}}
+          },
+          "falseType": {
+            "type": "TSNeverKeyword",
+            "start":439,"end":444,"loc":{"start":{"line":5,"column":84,"index":439},"end":{"line":5,"column":89,"index":444}}
+          }
+        }
+      },
+      {
+        "type": "TSTypeAliasDeclaration",
+        "start":446,"end":510,"loc":{"start":{"line":6,"column":0,"index":446},"end":{"line":6,"column":64,"index":510}},
+        "id": {
+          "type": "Identifier",
+          "start":451,"end":467,"loc":{"start":{"line":6,"column":5,"index":451},"end":{"line":6,"column":21,"index":467},"identifierName":"SpeculativeCheck"},
+          "name": "SpeculativeCheck"
+        },
+        "typeAnnotation": {
+          "type": "TSConditionalType",
+          "start":471,"end":508,"loc":{"start":{"line":6,"column":25,"index":471},"end":{"line":6,"column":62,"index":508}},
+          "checkType": {
+            "type": "TSInferType",
+            "start":471,"end":478,"loc":{"start":{"line":6,"column":25,"index":471},"end":{"line":6,"column":32,"index":478}},
+            "typeParameter": {
+              "type": "TSTypeParameter",
+              "start":477,"end":478,"loc":{"start":{"line":6,"column":31,"index":477},"end":{"line":6,"column":32,"index":478}},
+              "name": {
+                "type": "Identifier",
+                "start":477,"end":478,"loc":{"start":{"line":6,"column":31,"index":477},"end":{"line":6,"column":32,"index":478},"identifierName":"U"},
+                "name": "U"
+              }
+            }
+          },
+          "extendsType": {
+            "type": "TSInferType",
+            "start":488,"end":495,"loc":{"start":{"line":6,"column":42,"index":488},"end":{"line":6,"column":49,"index":495}},
+            "typeParameter": {
+              "type": "TSTypeParameter",
+              "start":494,"end":495,"loc":{"start":{"line":6,"column":48,"index":494},"end":{"line":6,"column":49,"index":495}},
+              "name": {
+                "type": "Identifier",
+                "start":494,"end":495,"loc":{"start":{"line":6,"column":48,"index":494},"end":{"line":6,"column":49,"index":495},"identifierName":"V"},
+                "name": "V"
+              }
+            },
+            "extra": {
+              "parenthesized": true,
+              "parenStart": 487
+            }
+          },
+          "trueType": {
+            "type": "TSTypeReference",
+            "start":499,"end":500,"loc":{"start":{"line":6,"column":53,"index":499},"end":{"line":6,"column":54,"index":500}},
+            "typeName": {
+              "type": "Identifier",
+              "start":499,"end":500,"loc":{"start":{"line":6,"column":53,"index":499},"end":{"line":6,"column":54,"index":500},"identifierName":"U"},
+              "name": "U"
+            }
+          },
+          "falseType": {
+            "type": "TSNeverKeyword",
+            "start":503,"end":508,"loc":{"start":{"line":6,"column":57,"index":503},"end":{"line":6,"column":62,"index":508}}
+          },
+          "extra": {
+            "parenthesized": true,
+            "parenStart": 470
+          }
+        }
+      }
+    ],
+    "directives": [],
+    "extra": {
+      "topLevelAwait": false
+    }
+  }
+}

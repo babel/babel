@@ -152,6 +152,8 @@ export const TSErrorTemplates = {
     "'override' modifier cannot appear on an index signature.",
   IndexSignatureHasStatic:
     "Index signatures cannot have the 'static' modifier.",
+  InferNotAllowed:
+    "'infer' declarations are only permitted in the 'extends' clause of a conditional type.",
   InitializerNotAllowedInAmbientContext:
     "Initializers are not allowed in ambient contexts.",
   InlineModuleDeclarationMustUseString:
@@ -1603,6 +1605,9 @@ export default function typescript(
     tsParseInferType(): N.TSInferType {
       const node = this.startNode<N.TSInferType>();
       this.expectContextual(tt._infer);
+      if (!this.state.inConditionalExtendsType) {
+        this.raise(TSErrors.InferNotAllowed, node);
+      }
       const typeParameter = this.startNode<N.TSTypeParameter>();
       typeParameter.name = this.tsParseTypeParameterName();
       typeParameter.constraint = this.match(tt._extends)
@@ -1903,9 +1908,8 @@ export default function typescript(
       const node = this.startNodeAtNode<N.TSConditionalType>(type);
       node.checkType = type;
 
-      node.extendsType = this.tsInConditionalTypesContext(
+      node.extendsType = this.tsInConditionalExtendsType(
         this.tsParseNonConditionalType,
-        /* disallow */ true,
       );
 
       // The guard above ensures conditional types are allowed in both branches.
@@ -2101,6 +2105,19 @@ export default function typescript(
         return cb.call(this);
       } finally {
         this.state.inDisallowConditionalTypesContext = wasDisallowed;
+      }
+    }
+
+    tsInConditionalExtendsType<T>(cb: (this: this) => T): T {
+      const wasDisallowed = this.state.inDisallowConditionalTypesContext;
+      const wasInConditionalExtends = this.state.inConditionalExtendsType;
+      this.state.inDisallowConditionalTypesContext = true;
+      this.state.inConditionalExtendsType = true;
+      try {
+        return cb.call(this);
+      } finally {
+        this.state.inDisallowConditionalTypesContext = wasDisallowed;
+        this.state.inConditionalExtendsType = wasInConditionalExtends;
       }
     }
 

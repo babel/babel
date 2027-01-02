@@ -1,0 +1,4 @@
+{
+  "errorRecovery": false,
+  "throws": "'infer' declarations are only permitted in the 'extends' clause of a conditional type. (1:9)"
+}

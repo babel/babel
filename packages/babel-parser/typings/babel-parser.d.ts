@@ -462,6 +462,7 @@ type ErrorInfoCompressed = {
   IndexSignatureHasDeclare: [];
   IndexSignatureHasOverride: [];
   IndexSignatureHasStatic: [];
+  InferNotAllowed: [];
   InitializerNotAllowedInAmbientContext: [];
   InlineModuleDeclarationMustUseString: [];
   InvalidHeritageClauseType: [{ token: "extends" | "implements" }];
