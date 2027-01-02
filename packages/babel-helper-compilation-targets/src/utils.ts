@@ -3,8 +3,7 @@ import { OptionValidator } from "@babel/helper-validator-option";
 import { unreleasedLabels } from "./targets.ts";
 import type { Target, Targets } from "./types.d.ts";
 
-const versionRegExp =
-  /^(?:\d+|\d(?:\d?\.\d+|\d{2,}(?:\.\d+)?))$/;
+const versionRegExp = /^(?:\d+|\d(?:\d?\.\d+|\d{2,}(?:\.\d+)?))$/;
 
 const v = new OptionValidator(PACKAGE_JSON.name);
 
