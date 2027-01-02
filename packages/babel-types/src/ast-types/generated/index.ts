@@ -1856,7 +1856,7 @@ export type TSDeclareMethod =
 export interface TSQualifiedName extends BaseNode {
   type: "TSQualifiedName";
   left: TSEntityName;
-  right: Identifier;
+  right: Identifier | PrivateName;
 }
 
 export interface TSCallSignatureDeclaration extends BaseNode {
@@ -3920,7 +3920,8 @@ export interface ParentMaps {
     | MemberExpression
     | ObjectProperty
     | OptionalMemberExpression
-    | TSDeclareMethod;
+    | TSDeclareMethod
+    | TSQualifiedName;
   Program: File | ModuleExpression;
   QualifiedTypeIdentifier:
     | DeclareExportDeclaration
