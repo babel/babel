@@ -367,6 +367,7 @@ describe("Babel should output the same AST as TypeScript-Estree", () => {
         "typescript/module-namespace/declare-module-attributes-comments/input.ts",
         "typescript/module-namespace/declare-module-attributes-line-break-after-with/input.ts",
         "typescript/module-namespace/declare-module-attributes-separators/input.ts",
+        "typescript/types/type-operator-namespace-reference/input.ts",
 
         // tsc parses an escaped `in` / `instanceof` after a class field
         // initializer as the binary operator instead of applying ASI
