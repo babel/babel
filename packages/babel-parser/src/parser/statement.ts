@@ -31,7 +31,6 @@ import {
 import { OptionFlags } from "../options.ts";
 import type { Token } from "../tokenizer/index.ts";
 import type { Position } from "../util/location.ts";
-import { createPositionWithColumnOffset } from "../util/location.ts";
 import type { Undone } from "./node.ts";
 import type Parser from "./index.ts";
 import { ParseBindingListFlags } from "./lval.ts";
@@ -102,6 +101,7 @@ export default abstract class StatementParser extends ExpressionParser {
       tt.eof,
       this.options.sourceType === "module" ? "module" : "script",
     );
+    this.next(); // eat EOF
     file.comments = this.comments;
 
     if (this.optionFlags & OptionFlags.Tokens) {
@@ -111,6 +111,7 @@ export default abstract class StatementParser extends ExpressionParser {
     return this.finishNode(file, "File");
   }
 
+  // Leave the end token for the caller to consume in the enclosing mode.
   parseProgram(
     this: Parser,
     program: Undone<N.Program>,
@@ -124,7 +125,6 @@ export default abstract class StatementParser extends ExpressionParser {
     if (!oldStrict) {
       this.setStrict(false);
     }
-    this.next();
     if (this.inModule) {
       if (
         !(this.optionFlags & OptionFlags.AllowUndeclaredExports) &&
@@ -136,19 +136,7 @@ export default abstract class StatementParser extends ExpressionParser {
       }
       this.addExtra(program, "topLevelAwait", this.state.hasTopLevelAwait);
     }
-    let finishedProgram: N.Program;
-    if (end === tt.eof) {
-      // finish at eof for top level program
-      finishedProgram = this.finishNode(program, "Program");
-    } else {
-      // finish immediately before the end token
-      finishedProgram = this.finishNodeAt(
-        program,
-        "Program",
-        createPositionWithColumnOffset(this.state.startLoc, -1),
-      );
-    }
-    return finishedProgram;
+    return this.finishNodeAt(program, "Program", this.state.startLoc);
   }
 
   /**

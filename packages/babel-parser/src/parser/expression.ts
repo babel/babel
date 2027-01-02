@@ -3277,19 +3277,27 @@ export default abstract class ExpressionParser extends LValParser {
     }
     // start program node immediately after `{`
     const program = this.startNodeAt<N.Program>(this.state.endLoc);
-    this.next(); // eat `{`
 
     const revertScopes = this.initializeScopes(/** inModule */ true);
     this.enterInitialScopes();
 
-    // A module block has its own source type regardless of the enclosing file.
+    // Set strictness before consuming each brace so it applies to the next token.
+    const { strict, strictErrors, hasTopLevelAwait } = this.state;
     const outerSawUnambiguousESM = this.sawUnambiguousESM;
+    this.state.strict = strict || this.options.strictMode !== false;
+    this.state.strictErrors = new Map();
+    this.state.hasTopLevelAwait = false;
     try {
+      this.next(); // eat `{`
       node.body = this.parseProgram(program, tt.braceR, "module");
     } finally {
+      this.state.strict = strict;
+      this.state.strictErrors = strictErrors;
+      this.state.hasTopLevelAwait = hasTopLevelAwait;
       this.sawUnambiguousESM = outerSawUnambiguousESM;
       revertScopes();
     }
+    this.next(); // eat `}`
     return this.finishNode<N.ModuleExpression>(node, "ModuleExpression");
   }
 

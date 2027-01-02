@@ -1,0 +1,4 @@
+module {}     ;
+module {}
+;
+module {} /* outside */;
