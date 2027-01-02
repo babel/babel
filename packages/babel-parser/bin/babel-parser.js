@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { parse } from "..";
+import { parse } from "../lib/index.js";
 import { readFileSync } from "node:fs";
 
 const filename = process.argv[2];
