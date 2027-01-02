@@ -63,6 +63,10 @@ const FAILURES = [
   "importAttributesKeyword/legacy-module-attributes-to-assert/input.js",
   "importAttributesKeyword/legacy-module-attributes-to-with/input.js",
 
+  // The `;` and line break separators of TS ambient module attributes are
+  // printed as `,`
+  "typescript/module-namespace-attributes-separators/input.js",
+
   // These tests are about old proposals
   "types/Decorator/input.js",
 ];

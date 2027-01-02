@@ -2172,8 +2172,9 @@ export interface TSModuleDeclaration extends BaseNode {
   type: "TSModuleDeclaration";
   id: TSEntityName | StringLiteral;
   body?: TSModuleBlock | null;
-  declare?: boolean | null;
   kind: "global" | "namespace" | "module";
+  declare?: boolean | null;
+  attributes?: ImportAttribute[] | null;
 }
 
 export interface TSModuleBlock extends BaseNode {
@@ -3533,7 +3534,8 @@ export interface ParentMaps {
     | DeclareExportDeclaration
     | ExportAllDeclaration
     | ExportNamedDeclaration
-    | ImportDeclaration;
+    | ImportDeclaration
+    | TSModuleDeclaration;
   ImportDeclaration: ParentMaps["BreakStatement"];
   ImportDefaultSpecifier: ImportDeclaration;
   ImportExpression: ParentMaps["ArrayExpression"];

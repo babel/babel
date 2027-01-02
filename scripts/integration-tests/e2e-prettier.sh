@@ -49,6 +49,10 @@ perl -0pi -e 's/const allowedReasonCodesArray = \[/const allowedReasonCodesArray
 # Temporarily ignore tests, use `rm -f path/to/format.test.js`
 # rm -f path/to/format.test.js
 
+# https://github.com/babel/babel/pull/18864 parses import attributes of TS
+# ambient module declarations, so babel-ts no longer throws on them
+perl -0pi -e 's#\n[ \t]*"babel-ts": \[[^\]]*\],##' tests/format/typescript/module-declaration/attributes/format.test.js
+
 yarn test "tests/format/(jsx?|misc|typescript|flow)/" --update-snapshot
 
 cleanup
