@@ -1,0 +1,7 @@
+{
+  "plugins": [
+    "transform-logical-assignment-operators",
+    "transform-exponentiation-operator",
+    ["transform-class-properties", { "loose": true }]
+  ]
+}
