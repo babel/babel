@@ -13,6 +13,7 @@ import {
   isJSXIdentifier,
   isJSXMemberExpression,
   isMemberExpression,
+  isPattern as nodeIsPattern,
   isRestElement as nodeIsRestElement,
   isReferenced as nodeIsReferenced,
   isScope as nodeIsScope,
@@ -141,7 +142,12 @@ export function isExpression(this: NodePath<t.Node | null>): boolean {
 }
 
 export function isScope(this: NodePath<t.Node | null>): boolean {
-  return nodeIsScope(this.node, this.parent);
+  return (
+    nodeIsScope(this.node, this.parent) ||
+    (nodeIsPattern(this.node) &&
+      nodeIsRestElement(this.parent) &&
+      this.parentPath.listKey === "params")
+  );
 }
 
 export function isReferenced(this: NodePath<t.Node | null>): boolean {
