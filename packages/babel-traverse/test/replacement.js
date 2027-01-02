@@ -352,4 +352,200 @@ describe("path/replacement", function () {
       });
     });
   });
+
+  describe("queued descendant with replaced ancestor", function () {
+    it("skips detached queued descendant when ancestor is replaced reusing body", function () {
+      const ast = parse(
+        `const logger = { log(...args) { return args; } };\nconst args = 1;`,
+      );
+      let programScope;
+      let fnScope;
+      let insertedPath;
+      const visitedVars = [];
+
+      traverse(ast, {
+        Program(path) {
+          programScope = path.scope;
+        },
+        ObjectMethod(path) {
+          const returnPath = path.get("body.body.0");
+          const [loopPath] = returnPath.insertBefore(
+            t.forStatement(
+              t.variableDeclaration("var", [
+                t.variableDeclarator(
+                  t.identifier("args"),
+                  t.arrayExpression([]),
+                ),
+              ]),
+              null,
+              null,
+              t.blockStatement([]),
+            ),
+          );
+          insertedPath = loopPath;
+          const func = t.functionExpression(
+            null,
+            [],
+            path.node.body,
+            path.node.generator,
+            path.node.async,
+          );
+          path.replaceWith(t.objectProperty(path.node.key, func));
+        },
+        FunctionExpression(path) {
+          fnScope = path.scope;
+        },
+        VariableDeclaration(path) {
+          visitedVars.push(path.node.declarations[0].id.name);
+        },
+      });
+
+      expect(programScope.hasOwnBinding("args")).toBe(true);
+      expect(programScope.getOwnBinding("args").kind).toBe("const");
+      expect(fnScope.hasOwnBinding("args")).toBe(true);
+      expect(fnScope.getOwnBinding("args").kind).toBe("var");
+      expect(insertedPath.contexts).toHaveLength(0);
+      expect(visitedVars).toEqual(["logger", "args", "args"]);
+    });
+
+    it("still visits legitimate inserted nodes when ancestor is not detached", function () {
+      const ast = parse(`const logger = { log() { return 1; } };`);
+      let visitedInserted = 0;
+      let insertedPath;
+
+      traverse(ast, {
+        ReturnStatement(path) {
+          if (insertedPath) return;
+          const [stmtPath] = path.insertBefore(
+            t.variableDeclaration("var", [
+              t.variableDeclarator(t.identifier("x"), t.numericLiteral(1)),
+            ]),
+          );
+          insertedPath = stmtPath;
+        },
+        VariableDeclaration(path) {
+          if (path.node.declarations[0].id.name === "x") {
+            visitedInserted++;
+          }
+        },
+      });
+
+      expect(visitedInserted).toBe(1);
+      expect(insertedPath.contexts).toHaveLength(0);
+    });
+
+    it("skips detached queued descendant inserted during priority queue traversal", function () {
+      const ast = parse(
+        `const logger = { log(...args) { return args; } };\nconst args = 1;`,
+      );
+      let programScope;
+      let fnScope;
+      let insertedPath;
+      let stage = 0;
+
+      traverse(ast, {
+        Program(path) {
+          programScope = path.scope;
+        },
+        ObjectMethod(path) {
+          if (stage === 0) {
+            stage = 1;
+            path.replaceWith(
+              t.objectMethod(
+                "method",
+                path.node.key,
+                path.node.params,
+                path.node.body,
+              ),
+            );
+            return;
+          }
+          if (stage === 1) {
+            stage = 2;
+            const returnPath = path.get("body.body.0");
+            const [loopPath] = returnPath.insertBefore(
+              t.forStatement(
+                t.variableDeclaration("var", [
+                  t.variableDeclarator(
+                    t.identifier("args"),
+                    t.arrayExpression([]),
+                  ),
+                ]),
+                null,
+                null,
+                t.blockStatement([]),
+              ),
+            );
+            insertedPath = loopPath;
+            const func = t.functionExpression(
+              null,
+              [],
+              path.node.body,
+              path.node.generator,
+              path.node.async,
+            );
+            path.replaceWith(t.objectProperty(path.node.key, func));
+          }
+        },
+        FunctionExpression(path) {
+          fnScope = path.scope;
+        },
+      });
+
+      expect(stage).toBe(2);
+      expect(programScope.hasOwnBinding("args")).toBe(true);
+      expect(programScope.getOwnBinding("args").kind).toBe("const");
+      expect(fnScope.hasOwnBinding("args")).toBe(true);
+      expect(fnScope.getOwnBinding("args").kind).toBe("var");
+      expect(insertedPath.contexts).toHaveLength(0);
+    });
+
+    it("skips detached queued descendant when parent list container is removed", function () {
+      const ast = parse(`{ 1; }`);
+      let visitedInserted = 0;
+      let insertedPath;
+
+      traverse(ast, {
+        BlockStatement(path) {
+          const [stmtPath] = path
+            .get("body.0")
+            .insertBefore(t.expressionStatement(t.stringLiteral("detached")));
+          insertedPath = stmtPath;
+          path.replaceWith(t.emptyStatement());
+        },
+        StringLiteral(path) {
+          if (path.node.value === "detached") {
+            visitedInserted++;
+          }
+        },
+      });
+
+      expect(visitedInserted).toBe(0);
+      expect(insertedPath.contexts).toHaveLength(0);
+    });
+
+    it("still rejects genuine duplicate declarations", function () {
+      const ast = parse(`const args = 1;`);
+      expect(() => {
+        traverse(ast, {
+          Program(path) {
+            path.pushContainer(
+              "body",
+              t.forStatement(
+                t.variableDeclaration("var", [
+                  t.variableDeclarator(
+                    t.identifier("args"),
+                    t.numericLiteral(2),
+                  ),
+                ]),
+                null,
+                null,
+                t.blockStatement([]),
+              ),
+            );
+          },
+        });
+      }).toThrow(/Duplicate declaration "args"/);
+    });
+  });
 });
