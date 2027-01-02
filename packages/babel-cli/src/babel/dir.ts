@@ -153,7 +153,10 @@ export default async function ({
     startTime = null;
   }, 100);
 
-  if (cliOptions.watch) watcher.enable();
+  if (cliOptions.watch) {
+    // Even ignored directories may contain assets that must be copied.
+    watcher.enable(cliOptions.copyFiles ? undefined : babelOptions.ignore);
+  }
 
   if (!cliOptions.skipInitialBuild) {
     if (cliOptions.deleteDirOnStart) {

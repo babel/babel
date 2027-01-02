@@ -1,6 +1,8 @@
 import path from "node:path";
 import { type ChokidarOptions, FSWatcher } from "chokidar";
 
+import type { InputOptions } from "@babel/core";
+
 const fileToDeps = new Map<string, Set<string>>();
 const depToFiles = new Map<string, Set<string>>();
 
@@ -9,7 +11,7 @@ let watcher: FSWatcher;
 const watchQueue = new Set<string>();
 let hasStarted = false;
 
-export function enable() {
+export function enable(ignore?: InputOptions["ignore"]) {
   isWatchMode = true;
 
   const options: ChokidarOptions = {
@@ -20,12 +22,29 @@ export function enable() {
       pollInterval: 10,
     },
   };
+  // Chokidar does not expand Babel globs. Prune literal paths only.
+  const ignoredPaths = ignore
+    ?.filter(
+      (item): item is string => typeof item === "string" && !item.includes("*"),
+    )
+    .map(item => path.resolve(item));
+  if (ignoredPaths?.length) {
+    options.ignored = filename => {
+      const absolute = path.resolve(filename);
+      // Plugins can explicitly depend on files outside the compilation set.
+      if (depToFiles.has(absolute)) return false;
+      return ignoredPaths.some(
+        dir => absolute === dir || absolute.startsWith(dir + path.sep),
+      );
+    };
+  }
   watcher = new FSWatcher(options);
   watcher.on("error", err => {
     console.error(err);
     process.exitCode = 1;
   });
   watcher.on("unlink", unwatchFile);
+  return watcher;
 }
 
 export function startWatcher() {
