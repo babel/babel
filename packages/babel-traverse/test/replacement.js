@@ -19,6 +19,48 @@ function getPath(code) {
 
 describe("path/replacement", function () {
   describe("replaceWith", function () {
+    function getExport(code) {
+      let exportPath;
+      traverse(parse(code, { sourceType: "module" }), {
+        ExportNamedDeclaration(path) {
+          exportPath = path;
+        },
+      });
+      return exportPath;
+    }
+
+    it("crawls the new scope of a lifted declaration", function () {
+      const exportPath = getExport("export function f(a) { return a; }");
+      exportPath.get("declaration.params.0").replaceWith(t.identifier("b"));
+
+      exportPath.replaceWith(exportPath.node.declaration);
+
+      expect(Object.keys(exportPath.scope.bindings)).toEqual(["b"]);
+    });
+
+    it("gives a lifted declaration bindings under the new path", function () {
+      const exportPath = getExport("export function f(a) { return a; }");
+
+      exportPath.replaceWith(exportPath.node.declaration);
+
+      const binding = exportPath.scope.getBinding("a");
+      expect(binding.path.parentPath).toBe(exportPath);
+      expect(binding.referencePaths[0].getPathLocation()).toBe(
+        "program.body[0].body.body[0].argument",
+      );
+    });
+
+    it("crawls the nested scopes of a lifted expression", function () {
+      const init = getPath("const x = ok && [a => a];").get(
+        "declarations.0.init",
+      );
+      init.get("right.elements.0.params.0").replaceWith(t.identifier("b"));
+
+      init.replaceWith(init.node.right);
+
+      expect(Object.keys(init.get("elements.0").scope.bindings)).toEqual(["b"]);
+    });
+
     it("replaces declaration in ExportDefaultDeclaration node", function () {
       const ast = parse("export default function() {};", {
         sourceType: "module",

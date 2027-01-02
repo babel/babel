@@ -1,7 +1,7 @@
 // This file contains methods responsible for removing a node.
 
 import { hooks } from "./lib/removal-hooks.ts";
-import { getCachedPaths } from "../cache.ts";
+import { deleteCachedPath } from "../cache.ts";
 import { _replaceWith } from "./replacement.ts";
 import type NodePath from "./index.ts";
 import { REMOVED, SHOULD_SKIP } from "./index.ts";
@@ -55,7 +55,7 @@ export function remove(this: NodePath<t.Node | null>) {
 function markRemoved(path: NodePath<t.Node | null>) {
   path._traverseFlags |= SHOULD_SKIP | REMOVED;
   if (path.parent) {
-    getCachedPaths(path)?.delete(path.node!);
+    deleteCachedPath(path.parent, path.parentPath, path.node);
   }
   path.node = null;
 }

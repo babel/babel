@@ -23,6 +23,15 @@ function generateCode(path) {
 
 describe("conversion", function () {
   describe("ensureBlock", function () {
+    it("registers the bindings of a new block body", function () {
+      const label = getPath("a();");
+      const program = label.parentPath;
+      label.replaceWith(parse("a: { var _x }").program.body[0]);
+      label.ensureBlock();
+      expect(program.scope.hasOwnBinding("_x")).toBe(true);
+      expect(program.scope.generateUid("x")).toBe("_x2");
+    });
+
     it("throws converting node without body to block", function () {
       const rootPath = getPath("true;");
 

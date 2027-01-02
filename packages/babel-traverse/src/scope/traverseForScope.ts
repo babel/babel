@@ -9,6 +9,8 @@ export default function traverseForScope(
   path: NodePath,
   visitors: Visitor,
   state: any,
+  // Called with each scope path, before its visitors
+  onScope?: (scope: NodePath["scope"]) => void,
 ) {
   const exploded = explode(visitors);
 
@@ -42,17 +44,9 @@ export default function traverseForScope(
     }
 
     const path =
-      inPath ||
-      NodePath.get({
-        hub,
-        parentPath,
-        parent,
-        container,
-        listKey,
-        key,
-      });
+      inPath || NodePath._get(hub, parentPath, parent, container, listKey, key);
 
-    _forceSetScope.call(path);
+    if (_forceSetScope.call(path) && onScope) onScope(path.scope);
 
     const visitor = exploded[node.type];
     if (visitor?.enter) {
